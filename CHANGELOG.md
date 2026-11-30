@@ -36,6 +36,7 @@
   - Fix fractional duration division, `24:00:00` timezone offset preservation, `fn:deep-equal` node comparisons, `fn:substring` Unicode codepoint slicing, `fn:nilled` (`xsi:nil`), `map:merge` duplicate handling, and regex capture group positioning.
   - Optimize sequence evaluation, `fn:innermost`/`fn:outermost`, `XPathContext` chaining, and `XmlFollowingIterator` / `XmlNodesExtension` allocations.
 - Migrate the entire test suite to `package:checks` 0.4.0 and reach 100% line coverage.
+- Add package agent skills (`skills/xml-dom`, `skills/xml-building`, `skills/xml-streaming`, and `skills/xml-xpath`) covering DOM operations, `XmlBuilder`, streaming/byte decoding, and XPath 3.1.
 
 ## 7.1.0
 
