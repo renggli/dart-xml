@@ -35,7 +35,10 @@ extension XmlComparisonExtension on XmlNode {
   /// Compares the document position of this node and [other].
   ///
   /// Returns an [XmlDocumentPosition] representing the relative position of the
-  /// compared node [other] relative to the reference node (this node).
+  /// compared node [other] relative to the reference node (this node). For
+  /// example, [XmlDocumentPosition.isFollowing] is `true` if [other] comes
+  /// after this node, and [XmlDocumentPosition.isContainedBy] is `true` if
+  /// [other] is a descendant of this node.
   ///
   /// Implementation note: The code takes great care to avoid unnecessary memory
   /// allocations (intermediate lists) since this code might be called a lot.

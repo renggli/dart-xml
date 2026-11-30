@@ -153,8 +153,8 @@ final isSame = nodeA.isEqualNode(nodeB);
 
 // Bitmask position comparison:
 final position = nodeA.compareDocumentPosition(nodeB);
-if (position.isPreceding) {
-  print('nodeA precedes nodeB in document order');
+if (position.isFollowing) {
+  print('nodeB follows nodeA in document order');
 }
 ```
 

@@ -146,12 +146,12 @@ document.rootElement.prepend(XmlElement(XmlName('header')));
 ## Node Comparison & Document Position
 
 - Use `nodeA.isEqualNode(nodeB)` for deep structural comparison (including resolved `namespaceUri`).
-- Use `nodeA.compareDocumentPosition(nodeB)` for W3C DOM Level 3 / DOM4 bitmask flags (`isSame`, `isDisconnected`, `isPreceding`, `isFollowing`, `isContains`, `isContainedBy`, `isImplementationSpecific`).
+- Use `nodeA.compareDocumentPosition(nodeB)` for W3C DOM Level 3 / DOM4 bitmask flags (`isSame`, `isDisconnected`, `isPreceding`, `isFollowing`, `isContains`, `isContainedBy`, `isImplementationSpecific`). The flags describe `nodeB` relative to `nodeA`: `isFollowing` means `nodeB` comes after `nodeA`, and `isContainedBy` means `nodeB` is a descendant of `nodeA`.
 
 ```dart
 final pos = nodeA.compareDocumentPosition(nodeB);
-if (pos.isPreceding) {
-  print('nodeA precedes nodeB');
+if (pos.isFollowing) {
+  print('nodeB follows nodeA');
 }
 ```
 
