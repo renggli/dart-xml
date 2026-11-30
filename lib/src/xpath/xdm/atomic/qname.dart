@@ -4,8 +4,6 @@ import '../../exceptions/evaluation_exception.dart';
 import '../atomic.dart';
 import '../types.dart';
 
-export '../../../xml/utils/name_parser.dart' show isValidNCName, isValidQName;
-
 /// Represents an xs:QName atomic value.
 final class XPathQName extends XPathAtomic {
   const new(this.value);

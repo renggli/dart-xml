@@ -12,6 +12,9 @@ import 'writer.dart';
 
 /// A visitor that writes XML nodes correctly indented and with whitespaces
 /// adapted.
+///
+/// Automatically preserves whitespace inside elements with `xml:space="preserve"`
+/// (and restores pretty formatting for `xml:space="default"`).
 class XmlPrettyWriter extends XmlWriter {
   /// Creates an [XmlPrettyWriter] writing to [buffer].
   new(

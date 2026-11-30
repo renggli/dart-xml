@@ -18,6 +18,9 @@ class XmlDocument extends XmlNode with XmlHasChildren<XmlNode> {
   /// Parses an [XmlDocument] from the given [input] string.
   ///
   /// Throws an [XmlParserException] or [XmlTagException] if the input is invalid.
+  /// Automatically strips a leading UTF-8 byte order mark (BOM) if present. If
+  /// [validateAttributes] is `true`, validates that attributes on elements and
+  /// declarations are unique and throws an [XmlTagException] otherwise.
   ///
   /// For example, the following code prints `Hello World`:
   ///
@@ -131,6 +134,13 @@ class XmlDocument extends XmlNode with XmlHasChildren<XmlNode> {
   ///
   /// Checks attributes named `id`, `xml:id`, or attributes declared with type `ID`
   /// in the document type declaration's internal subset.
+  ///
+  /// For example:
+  ///
+  /// ```dart
+  /// final document = XmlDocument.parse('<root><item xml:id="x1"/></root>');
+  /// print(document.getElementById('x1')); // <item xml:id="x1"/>
+  /// ```
   XmlElement? getElementById(String id) {
     final dtdIds = <String, Set<String>>{};
     final subset = doctypeElement?.internalSubset;

@@ -10,7 +10,8 @@ import 'iterator.dart';
 /// An [Iterable] of [XmlEvent] instances over an XML input string.
 ///
 /// Iteration can throw an [XmlParserException] if the input is malformed,
-/// an [XmlTagException] if tag nesting is invalid and [validateNesting] is `true`,
+/// an [XmlTagException] if tag nesting is invalid and [validateNesting] is `true`
+/// (or if duplicate attributes are found when [validateAttributes] is `true`),
 /// or an [XmlNamespaceException] if namespace constraints are violated and
 /// [validateNamespace] is `true`.
 ///

@@ -67,10 +67,14 @@ abstract class XmlName with XmlHasVisitor, XmlHasWriter {
   @Deprecated(
     'Use `XmlName(String qualified, {String? namespaceUri})` instead, or if a '
     'const constructor is needed `XmlName.parts(String local, {String? prefix, '
-    'String? namespaceUri}).',
+    'String? namespaceUri})`.',
   )
   const factory qualified(String qualified, {String? namespaceUri}) =
       _DeprecatedXmlName;
+
+  /// Creates an [XmlName] by parsing the provided [qualified] name.
+  @Deprecated('Use `XmlName(String qualified)` instead.')
+  const factory fromString(String qualified) = _DeprecatedXmlName;
 
   const new _();
 

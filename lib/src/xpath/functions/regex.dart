@@ -6,8 +6,6 @@ import '../../xml/utils/cache.dart';
 import '../exceptions/error_code.dart';
 import '../exceptions/evaluation_exception.dart';
 
-export 'regex_replace.dart';
-
 /// All Unicode blocks defined in W3C XML Schema Part 2: Datatypes Second Edition.
 const xmlSchemaBlocks = <String, (int, int)>{
   'BasicLatin': (0x0000, 0x007F),

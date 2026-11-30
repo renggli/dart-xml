@@ -1,6 +1,7 @@
 import 'package:checks/checks.dart';
 import 'package:test/scaffolding.dart';
 import 'package:xml/src/xpath/functions/regex.dart';
+import 'package:xml/src/xpath/functions/regex_replace.dart';
 import 'package:xml/xpath.dart';
 
 import '../../utils/checks.dart';

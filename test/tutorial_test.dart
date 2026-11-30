@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:checks/checks.dart';
 import 'package:test/scaffolding.dart';
 import 'package:xml/xml.dart';
@@ -28,6 +30,23 @@ void main() {
       check(document.toString()).equals(bookshelfXml);
       check(document.toXmlString(pretty: true, indent: '\t'))
           .startsWith('<?xml version="1.0"?>');
+    });
+    test('printing with xml:space="preserve"', () {
+      final preserved = XmlDocument.parse(
+        '<root><pre xml:space="preserve">  keep   spaces  </pre></root>',
+      );
+      check(preserved.toXmlString(pretty: true)).equals(
+        '<root>\n'
+        '  <pre xml:space="preserve">  keep   spaces  </pre>\n'
+        '</root>',
+      );
+    });
+    test('printing with repairNamespaces', () {
+      final element = XmlElement(
+        XmlName('root', namespaceUri: 'https://example.com/ns'),
+      );
+      check(element.toXmlString(repairNamespaces: true))
+          .equals('<root xmlns="https://example.com/ns"/>');
     });
   });
   group('traversing and querying', () {
@@ -102,6 +121,37 @@ void main() {
       final title = document.findAllElements('title').first;
       check(title.xpathGenerate())
           .equals('/Q{}bookshelf[1]/Q{}book[1]/Q{}title[1]');
+    });
+    test('find element by id', () {
+      final doc = XmlDocument.parse(
+        '<root><item id="a"/><item xml:id="b"/></root>',
+      );
+      check(doc.getElementById('a')?.name.local).equals('item');
+      check(doc.getElementById('b')?.getAttribute('xml:id')).equals('b');
+      check(doc.getElementById('missing')).isNull;
+    });
+    test('structural mutation helpers', () {
+      final doc = XmlDocument.parse('<root><b/></root>');
+      final b = doc.rootElement.getElement('b')!;
+      b.before(XmlElement(XmlName('a')));
+      b.after(XmlElement(XmlName('c')));
+      doc.rootElement.prepend(XmlElement(XmlName('start')));
+      check(doc.rootElement.childElements.map((e) => e.name.local))
+          .deepEquals(['start', 'a', 'b', 'c']);
+      b.wrap(XmlElement(XmlName('wrapper')));
+      check(doc.rootElement.getElement('wrapper')?.getElement('b')).isNotNull();
+      doc.rootElement.getElement('wrapper')!.unwrap();
+      check(doc.rootElement.childElements.map((e) => e.name.local))
+          .deepEquals(['start', 'a', 'b', 'c']);
+    });
+    test('namespace lookup', () {
+      final doc = XmlDocument.parse(
+        '<bk:bookshelf xmlns:bk="https://example.com/books"/>',
+      );
+      check(doc.rootElement.lookupNamespaceUri('bk'))
+          .equals('https://example.com/books');
+      check(doc.rootElement.lookupPrefix('https://example.com/books'))
+          .equals('bk');
     });
   });
   group('building', () {
@@ -181,6 +231,16 @@ void main() {
         'Voyages extraordinaries',
       ]);
     });
+    test('autoDeclareNamespaces', () {
+      final builder = XmlBuilder(autoDeclareNamespaces: true);
+      builder.element(
+        'book',
+        namespaceUri: 'https://example.com/books',
+        nest: 'Title',
+      );
+      check(builder.buildDocument().toXmlString())
+          .equals('<book xmlns="https://example.com/books">Title</book>');
+    });
   });
   group('event-driven', () {
     test('iterable', () {
@@ -215,6 +275,21 @@ void main() {
         'Learning XML\n'
         '39.95\n'
         '132.00',
+      );
+    });
+    test('byte stream', () async {
+      final stream = Stream.fromIterable([utf8.encode(bookshelfXml)]);
+      final result = await stream
+          .toXmlEvents()
+          .normalizeEvents()
+          .selectSubtreeEvents((event) => event.name == 'title')
+          .toXmlNodes()
+          .expand((nodes) => nodes)
+          .map((node) => node.innerText)
+          .join('\n');
+      check(result).equals(
+        'Growing a Language\n'
+        'Learning XML',
       );
     });
     test('stream select subtree', () async {

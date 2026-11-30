@@ -15,6 +15,12 @@ mixin XmlHasWriter implements XmlHasVisitor {
   /// The [entityMapping] defines how character entities are encoded into the
   /// resulting output.
   ///
+  /// If [repairNamespaces] is `true`, in-scope namespaces are tracked and
+  /// missing `xmlns` declarations are automatically synthesized on elements.
+  ///
+  /// When [pretty] is `true`, elements with `xml:space="preserve"` automatically
+  /// preserve whitespace (and `xml:space="default"` restores pretty formatting).
+  ///
   /// The remaining options are used for pretty printing only:
   ///
   /// - The option [indent] defines the indention of nodes, by default nodes
@@ -25,7 +31,8 @@ mixin XmlHasWriter implements XmlHasVisitor {
   ///   this is `0`.
   /// - If the predicate [preserveWhitespace] returns `true`, the whitespace
   ///   characters within the node and its children are preserved by switching
-  ///   to non-pretty mode. By default all whitespace is normalized.
+  ///   to non-pretty mode. By default all non-`xml:space="preserve"` whitespace
+  ///   is normalized.
   /// - If the predicate [indentAttribute] returns `true`, the attribute
   ///   will be begin on a new line. Has no effect within elements where
   ///   whitespace are preserved.
@@ -33,8 +40,6 @@ mixin XmlHasWriter implements XmlHasVisitor {
   ///   using the provided [Comparator].
   /// - If the predicate [spaceBeforeSelfClose] returns `true`, self-closing
   ///   elements will be closed with a space before the slash (`<example />`).
-  /// - If [repairNamespaces] is `true`, in-scope namespaces are tracked and
-  ///   missing `xmlns` declarations are automatically synthesized on elements.
   ///
   String toXmlString({
     bool pretty = false,

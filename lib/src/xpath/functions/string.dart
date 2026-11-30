@@ -8,6 +8,7 @@ import '../xdm/function_item.dart';
 import '../xdm/item.dart';
 import '../xdm/sequence.dart';
 import 'regex.dart';
+import 'regex_replace.dart';
 
 /// https://www.w3.org/TR/xpath-functions-31/#func-codepoints-to-string
 final fnCodepointsToString = XPathFunctionItem.fn1(

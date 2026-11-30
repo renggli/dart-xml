@@ -24,6 +24,9 @@ import 'visitor.dart';
 /// A visitor that writes XML nodes exactly as they were parsed.
 class XmlWriter with XmlVisitor {
   /// Creates an [XmlWriter] writing to [buffer].
+  ///
+  /// If [repairNamespaces] is `true`, in-scope namespaces are tracked and
+  /// missing `xmlns` declarations are automatically synthesized on elements.
   new(
     this.buffer, {
     XmlEntityMapping? entityMapping,
@@ -32,6 +35,8 @@ class XmlWriter with XmlVisitor {
 
   final StringSink buffer;
   final XmlEntityMapping entityMapping;
+
+  /// Whether missing `xmlns` declarations are synthesized during serialization.
   final bool repairNamespaces;
 
   Map<String, String>? _namespaceScope;

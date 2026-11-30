@@ -14,10 +14,6 @@ import 'json_parser.dart';
 import 'json_serializer.dart';
 import 'uri.dart';
 
-export 'json_options.dart';
-export 'json_parser.dart';
-export 'json_serializer.dart';
-
 XPathString? _expectOptionalString(XPathSequence seq, String funcName) {
   if (seq.length > 1) {
     throw XPathEvaluationException(

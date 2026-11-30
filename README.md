@@ -66,7 +66,12 @@ print(document.toString());
 
 // Formatted pretty printing with custom indentation:
 print(document.toXmlString(pretty: true, indent: '  '));
+
+// Automatically synthesize missing xmlns declarations when serializing:
+print(document.toXmlString(repairNamespaces: true));
 ```
+
+Pretty printing automatically preserves whitespace inside elements carrying `xml:space="preserve"`.
 
 ### File I/O
 
@@ -92,6 +97,8 @@ Nodes provide mutable lists for structural manipulation:
 - `children`: Direct child nodes of this node.
 
 Lists support standard `List` methods (`add`, `addAll`, `insert`, `remove`). Inserting nodes automatically detaches them from any existing parent and moves them into position. Fragments (`XmlDocumentFragment`) are expanded in-place.
+
+Additional helpers simplify structural mutations (`remove`, `replace`, `before`, `after`, `wrap`, `unwrap`, and `prepend` on elements) and in-scope namespace resolution (`lookupNamespaceUri` and `lookupPrefix`).
 
 ### Traversal Axes
 
@@ -121,6 +128,7 @@ Find elements by tag name:
 - `getElement(String name)`: First direct child element with matching name, or `null`.
 - `findElements(String name)`: Direct child elements matching name.
 - `findAllElements(String name)`: Recursive descendants matching name.
+- `getElementById(String id)` (on `XmlDocument`): First element matching `id`, `xml:id`, or DTD-declared `ID` attribute.
 
 ```dart
 // Find all titles:
@@ -270,6 +278,8 @@ buildBook(builder, 'Voyages extraordinaires', 'fr', 18.20);
 document.rootElement.children.add(builder.buildFragment());
 ```
 
+Pass `autoDeclareNamespaces: true` to `XmlBuilder` to automatically declare `xmlns` bindings when using undeclared namespace URIs.
+
 ## Event-Driven Streaming
 
 For large files or streaming network sources where buffering an entire DOM tree in memory is impractical, use the event-driven SAX parser:
@@ -292,13 +302,12 @@ parseEvents(bookshelfXml)
 
 ### Asynchronous Streams
 
-Process asynchronous streams from files or HTTP connections using stream transformers:
+Process asynchronous byte or string streams from files or HTTP connections using stream transformers. Byte streams automatically detect and strip Byte Order Marks (BOM) and resolve XML encoding declarations:
 
 ```dart
 final file = File('large_sitemap.xml');
 
 await file.openRead()
-    .transform(utf8.decoder)
     .toXmlEvents()
     .normalizeEvents()
     .selectSubtreeEvents((event) => event.name == 'loc')

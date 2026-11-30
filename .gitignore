@@ -9,4 +9,5 @@
 .qt3tests/
 *.iml
 coverage/
+doc/api/
 pubspec.lock

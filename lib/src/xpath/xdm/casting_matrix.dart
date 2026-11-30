@@ -1,4 +1,5 @@
 import '../../xml/utils/name.dart';
+import '../../xml/utils/name_parser.dart';
 import '../../xml/utils/token.dart';
 import '../evaluation/namespaces.dart';
 import '../exceptions/error_code.dart';

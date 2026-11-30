@@ -64,6 +64,10 @@ class XmlEventDecoder extends Converter<String, List<XmlEvent>> {
   /// throws an [XmlTagException] if there is a mismatch or tags are not closed.
   /// In case of an error, iteration can be resumed with the next event.
   ///
+  /// If [validateAttributes] is `true`, the parser validates that attributes on
+  /// elements and declarations are unique and throws an [XmlTagException] if a
+  /// duplicate attribute is encountered.
+  ///
   /// Furthermore, the following annotations can be enabled if needed:
   ///
   /// - If [withLocation] is `true`, each event is annotated with the starting

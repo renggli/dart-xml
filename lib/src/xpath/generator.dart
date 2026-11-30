@@ -19,6 +19,9 @@ extension XPathGenerator on XmlNode {
   /// namespace URI use `Q{uri}` notation followed by a 1-based positional index
   /// among matching sibling elements.
   ///
+  /// If [byId] specifies a fully qualified attribute name, the presence of
+  /// that attribute causes the generation of a shorter lookup expression.
+  ///
   /// For example:
   ///
   /// ```dart
@@ -26,7 +29,7 @@ extension XPathGenerator on XmlNode {
   /// final secondItem = document.findAllElements('item').last;
   /// print(secondItem.xpathGenerate()); // /Q{}root[1]/Q{}item[2]
   /// ```
-  String xpathGenerate() => xpathNodePath(this);
+  String xpathGenerate({String? byId}) => xpathNodePath(this, byId: byId);
 }
 
 /// Generates the canonical XPath 3.1 path for [node] per W3C `fn:path`.
@@ -34,13 +37,25 @@ extension XPathGenerator on XmlNode {
 /// Returns `/` for an [XmlDocument]. For elements, attributes, text nodes,
 /// comments, processing instructions, and namespaces, produces an absolute
 /// path if the root is an [XmlDocument], or a relative path otherwise.
-String xpathNodePath(XmlNode node) {
+///
+/// If [byId] specifies a fully qualified attribute name, stops traversal at the
+/// nearest element carrying that attribute and emits a predicate lookup.
+String xpathNodePath(XmlNode node, {String? byId}) {
   if (node is XmlDocument) return '/';
   final components = <String>[];
   XmlNode? current = node;
   while (current != null && current is! XmlDocument) {
     switch (current) {
       case XmlElement():
+        if (byId != null) {
+          final attribute = current.getAttributeNode(byId);
+          if (attribute != null) {
+            components.add(
+              '//*[@$byId=${_xpathStringLiteral(attribute.value)}]',
+            );
+            return components.reversed.join('/');
+          }
+        }
         final local = current.name.local;
         final prefix = current.name.prefix;
         final uri = current.name.namespaceUri;
@@ -130,4 +145,16 @@ String xpathNodePath(XmlNode node) {
   final isDocRoot = node.root is XmlDocument;
   final path = components.reversed.join('/');
   return isDocRoot ? '/$path' : path;
+}
+
+String _xpathStringLiteral(String value) {
+  if (!value.contains('"')) return '"$value"';
+  if (!value.contains("'")) return "'$value'";
+  final segments = value.split("'");
+  final parts = <String>[];
+  for (var i = 0; i < segments.length; i++) {
+    if (i > 0) parts.add('"\'"');
+    if (segments[i].isNotEmpty) parts.add("'${segments[i]}'");
+  }
+  return 'concat(${parts.join(', ')})';
 }

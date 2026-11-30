@@ -10,12 +10,31 @@ import '../event.dart';
 extension XmlByteStreamDecoderExtension on Stream<List<int>> {
   /// Decodes a byte stream into a string stream, automatically detecting and
   /// stripping byte order marks (BOM) and resolving encoding declarations.
+  ///
+  /// For example:
+  ///
+  /// ```dart
+  /// final text = await File('books.xml').openRead().decodeXmlStream().join();
+  /// ```
   Stream<String> decodeXmlStream({Encoding? defaultEncoding}) =>
       cast<List<int>>().transform(
         XmlByteStreamDecoder(defaultEncoding: defaultEncoding),
       );
 
   /// Converts a byte stream into a sequence of [XmlEvent] objects.
+  ///
+  /// Automatically detects and strips Byte Order Marks (BOM) and resolves XML
+  /// encoding declarations before parsing events.
+  ///
+  /// For example:
+  ///
+  /// ```dart
+  /// await File('books.xml')
+  ///     .openRead()
+  ///     .toXmlEvents()
+  ///     .normalizeEvents()
+  ///     .forEach(print);
+  /// ```
   Stream<List<XmlEvent>> toXmlEvents({
     Encoding? defaultEncoding,
     XmlEntityMapping? entityMapping,
@@ -41,6 +60,8 @@ extension XmlByteStreamDecoderExtension on Stream<List<int>> {
 /// A [StreamTransformer] that decodes a byte stream to a string stream,
 /// detecting and stripping Byte Order Marks (BOM) and sniffing XML encoding.
 class XmlByteStreamDecoder extends StreamTransformerBase<List<int>, String> {
+  /// Creates a byte stream decoder with an optional [defaultEncoding] fallback
+  /// (defaults to UTF-8 when no BOM or XML encoding declaration is found).
   const new({this.defaultEncoding});
 
   /// Fallback encoding when no BOM or declaration encoding is found.

@@ -1,7 +1,6 @@
 /// XML flatten.
 library;
 
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:args/args.dart' as args;
@@ -70,10 +69,7 @@ Future<void> main(List<String> arguments) async {
   }
 
   for (final file in files) {
-    var stream = file
-        .openRead()
-        .transform(utf8.decoder)
-        .toXmlEvents(withLocation: true);
+    var stream = file.openRead().toXmlEvents(withLocation: true);
     if (normalize) {
       stream = stream.normalizeEvents();
     }

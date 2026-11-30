@@ -65,6 +65,10 @@ export 'src/xml_events/visitor.dart' show XmlEventVisitor;
 /// document consists of an optional declaration, an optional doctype, and a
 /// single root element.
 ///
+/// If [validateAttributes] is `true`, the parser validates that attributes on
+/// elements and declarations are unique and throws an [XmlTagException] if a
+/// duplicate attribute is encountered.
+///
 /// Furthermore, the following annotations can be enabled if needed:
 ///
 /// - If [withBuffer] is `true`, each event is annotated with the input buffer.

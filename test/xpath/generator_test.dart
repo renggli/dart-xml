@@ -83,6 +83,39 @@ void main() {
     check(bNode.xpathGenerate()).equals('/Q{}root[1]/Q{}b[1]');
     check(cNode.xpathGenerate()).equals('/Q{}root[1]/Q{}b[1]/Q{}c[1]');
   });
+  test('byId', () {
+    final document = XmlDocument.parse('''
+        <root>
+          <a id="1"/>
+          <b id="2">
+            <c/>
+          </b>
+          <d id='with "double" quotes'/>
+          <e id="with 'single' and &quot;double&quot; quotes"/>
+        </root>
+      ''');
+    final root = document.rootElement;
+    final aNode = root.findElements('a').first;
+    final bNode = root.findElements('b').first;
+    final cNode = bNode.findElements('c').first;
+    final dNode = root.findElements('d').first;
+    final eNode = root.findElements('e').first;
+    check(aNode.xpathGenerate(byId: 'id')).equals('//*[@id="1"]');
+    check(bNode.xpathGenerate(byId: 'id')).equals('//*[@id="2"]');
+    check(cNode.xpathGenerate(byId: 'id')).equals('//*[@id="2"]/Q{}c[1]');
+    check(dNode.xpathGenerate(byId: 'id'))
+        .equals('''//*[@id='with "double" quotes']''');
+    check(eNode.xpathGenerate(byId: 'id')).equals(
+      '''//*[@id=concat('with ', "'", 'single', "'", ' and "double" quotes')]''',
+    );
+    for (final node in [aNode, bNode, cNode, dNode, eNode]) {
+      final expression = node.xpathGenerate(byId: 'id');
+      check(
+        because: expression,
+        document.xpath(expression).single,
+      ).equals(node);
+    }
+  });
   group('examples', () {
     for (final MapEntry(key: key, value: value) in allXml.entries) {
       test(key, () {

@@ -5,9 +5,6 @@ import '../xdm/sequence.dart';
 import 'serialization_parameters.dart';
 import 'serialization_writers.dart';
 
-export 'serialization_parameters.dart';
-export 'serialization_writers.dart';
-
 /// https://www.w3.org/TR/xpath-functions-31/#func-serialize
 final fnSerialize = XPathFunctionItem.overloaded(XmlName('fn:serialize'), {
   1: XPathFunctionItem.fn1(

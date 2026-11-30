@@ -57,4 +57,10 @@ void main() {
     check(fragment.children).isEmpty;
     check(element.children).length.equals(2);
   });
+  test('validateAttributes', () {
+    const input = '<a x="1" x="2"/>';
+    check(XmlDocumentFragment.parse(input).children).length.equals(1);
+    check(() => XmlDocumentFragment.parse(input, validateAttributes: true))
+        .throws<XmlTagException>();
+  });
 }

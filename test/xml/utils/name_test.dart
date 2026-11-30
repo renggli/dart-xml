@@ -140,6 +140,16 @@ void main() {
         ..extendedQualified.equals('Q{$namespaceUri}bar')
         ..asString.equals('foo:bar');
     });
+    test('deprecated XmlName.fromString', () {
+      // ignore: deprecated_member_use_from_same_package
+      check(const XmlName.fromString('foo:bar'))
+        ..qualified.equals('foo:bar')
+        ..prefix.equals('foo')
+        ..local.equals('bar')
+        ..namespaceUri.isNull
+        ..extendedQualified.equals('foo:bar')
+        ..asString.equals('foo:bar');
+    });
   });
   group('comparison', () {
     final original = XmlName('foo:bar', namespaceUri: namespaceUri);
