@@ -4,6 +4,7 @@ library;
 
 import 'src/xml/entities/default_mapping.dart';
 import 'src/xml/entities/entity_mapping.dart';
+import 'src/xml/exceptions/attribute_exception.dart';
 import 'src/xml/exceptions/namespace_exception.dart';
 import 'src/xml/exceptions/parser_exception.dart';
 import 'src/xml/exceptions/tag_exception.dart';
@@ -66,8 +67,8 @@ export 'src/xml_events/visitor.dart' show XmlEventVisitor;
 /// single root element.
 ///
 /// If [validateAttributes] is `true`, the parser validates that attributes on
-/// elements and declarations are unique and throws an [XmlTagException] if a
-/// duplicate attribute is encountered.
+/// elements and declarations are unique and throws an [XmlAttributeException]
+/// if a duplicate attribute is encountered.
 ///
 /// Furthermore, the following annotations can be enabled if needed:
 ///

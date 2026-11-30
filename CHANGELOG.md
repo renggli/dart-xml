@@ -11,7 +11,7 @@
   - Normalize whitespace in attribute values per XML 1.0 §3.3.3 before entity decoding (thanks to [EduardoSA8006](https://github.com/EduardoSA8006), [#225](https://github.com/renggli/dart-xml/pull/225)).
   - Decode unterminated entities in linear time (thanks to [EduardoSA8006](https://github.com/EduardoSA8006), [#222](https://github.com/renggli/dart-xml/pull/222)).
   - Add an optimized parser for XML name tokens (thanks to [EduardoSA8006](https://github.com/EduardoSA8006), [#224](https://github.com/renggli/dart-xml/pull/224)).
-  - Add optional `validateAttributes` parameter across `XmlDocument.parse`, `XmlDocumentFragment.parse`, `parseEvents`, `XmlEventIterable`, `XmlEventDecoder`, `XmlEventCodec`, and `XmlByteStreamDecoderExtension.toXmlEvents` to detect duplicate attributes via `XmlTagException.duplicateAttribute`.
+  - Add optional `validateAttributes` parameter across `XmlDocument.parse`, `XmlDocumentFragment.parse`, `parseEvents`, `XmlEventIterable`, `XmlEventDecoder`, `XmlEventCodec`, and `XmlByteStreamDecoderExtension.toXmlEvents` to detect duplicate attributes via `XmlAttributeException.duplicateAttribute`, and optional `validateNamespace` parameter on `XmlDocument.parse` and `XmlDocumentFragment.parse` to reject undeclared namespace prefixes via `XmlNamespaceException`.
   - Add `getAttribute`, `getAttributeNode`, and `hasAttribute` accessors on `XmlStartElementEvent`.
   - Validate unclosed elements when closing `XmlSubtreeSelector`.
 - DOM, `XmlBuilder`, and serialization enhancements:

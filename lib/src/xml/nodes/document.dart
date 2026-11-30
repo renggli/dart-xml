@@ -3,6 +3,8 @@ import '../../xml_events/iterable.dart';
 import '../builder/builder.dart';
 import '../entities/entity_mapping.dart';
 import '../enums/node_type.dart';
+import '../exceptions/attribute_exception.dart';
+import '../exceptions/namespace_exception.dart';
 import '../exceptions/parser_exception.dart';
 import '../exceptions/tag_exception.dart';
 import '../extensions/descendants.dart';
@@ -17,10 +19,14 @@ import 'node.dart';
 class XmlDocument extends XmlNode with XmlHasChildren<XmlNode> {
   /// Parses an [XmlDocument] from the given [input] string.
   ///
-  /// Throws an [XmlParserException] or [XmlTagException] if the input is invalid.
-  /// Automatically strips a leading UTF-8 byte order mark (BOM) if present. If
+  /// Throws an [XmlParserException] or [XmlTagException] if the input is
+  /// invalid. Automatically strips a leading UTF-8 byte order mark (BOM) if
+  /// present.
+  ///
+  /// If [validateNamespace] is `true`, validates that namespace prefixes are
+  /// declared and throws an [XmlNamespaceException] otherwise. If
   /// [validateAttributes] is `true`, validates that attributes on elements and
-  /// declarations are unique and throws an [XmlTagException] otherwise.
+  /// declarations are unique and throws an [XmlAttributeException] otherwise.
   ///
   /// For example, the following code prints `Hello World`:
   ///
@@ -34,6 +40,7 @@ class XmlDocument extends XmlNode with XmlHasChildren<XmlNode> {
   factory parse(
     String input, {
     XmlEntityMapping? entityMapping,
+    bool validateNamespace = false,
     bool validateAttributes = false,
   }) {
     final sanitizedInput = input.startsWith('\uFEFF')
@@ -44,6 +51,7 @@ class XmlDocument extends XmlNode with XmlHasChildren<XmlNode> {
       entityMapping: entityMapping,
       validateDocument: true,
       validateNesting: true,
+      validateNamespace: validateNamespace,
       validateAttributes: validateAttributes,
       withNamespace: true,
     );

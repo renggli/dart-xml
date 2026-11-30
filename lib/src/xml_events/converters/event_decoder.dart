@@ -4,6 +4,7 @@ import 'package:petitparser/stream.dart';
 
 import '../../xml/entities/default_mapping.dart';
 import '../../xml/entities/entity_mapping.dart';
+import '../../xml/exceptions/attribute_exception.dart';
 import '../../xml/exceptions/namespace_exception.dart';
 import '../../xml/exceptions/parser_exception.dart';
 import '../../xml/exceptions/tag_exception.dart';
@@ -65,8 +66,8 @@ class XmlEventDecoder extends Converter<String, List<XmlEvent>> {
   /// In case of an error, iteration can be resumed with the next event.
   ///
   /// If [validateAttributes] is `true`, the parser validates that attributes on
-  /// elements and declarations are unique and throws an [XmlTagException] if a
-  /// duplicate attribute is encountered.
+  /// elements and declarations are unique and throws an [XmlAttributeException]
+  /// if a duplicate attribute is encountered.
   ///
   /// Furthermore, the following annotations can be enabled if needed:
   ///

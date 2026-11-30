@@ -3,6 +3,8 @@ import '../../xml_events/iterable.dart';
 import '../builder/builder.dart';
 import '../entities/entity_mapping.dart';
 import '../enums/node_type.dart';
+import '../exceptions/attribute_exception.dart';
+import '../exceptions/namespace_exception.dart';
 import '../exceptions/parser_exception.dart';
 import '../exceptions/tag_exception.dart';
 import '../mixins/has_children.dart';
@@ -15,14 +17,19 @@ class XmlDocumentFragment extends XmlNode with XmlHasChildren<XmlNode> {
   ///
   /// Throws an [XmlParserException] or [XmlTagException] if the input is
   /// invalid. Automatically strips a leading UTF-8 byte order mark (BOM) if
-  /// present. If [validateAttributes] is `true`, validates that attributes on
-  /// each element are unique and throws an [XmlTagException] otherwise.
+  /// present.
+  ///
+  /// If [validateNamespace] is `true`, validates that namespace prefixes are
+  /// declared and throws an [XmlNamespaceException] otherwise. If
+  /// [validateAttributes] is `true`, validates that attributes on each element
+  /// are unique and throws an [XmlAttributeException] otherwise.
   ///
   /// Note: It is the responsibility of the caller to provide a standard Dart
   /// [String] using the default UTF-16 encoding.
   factory parse(
     String input, {
     XmlEntityMapping? entityMapping,
+    bool validateNamespace = false,
     bool validateAttributes = false,
   }) {
     final sanitizedInput = input.startsWith('\uFEFF')
@@ -32,6 +39,7 @@ class XmlDocumentFragment extends XmlNode with XmlHasChildren<XmlNode> {
       sanitizedInput,
       entityMapping: entityMapping,
       validateNesting: true,
+      validateNamespace: validateNamespace,
       validateAttributes: validateAttributes,
       withNamespace: true,
     );

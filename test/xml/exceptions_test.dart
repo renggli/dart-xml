@@ -211,4 +211,49 @@ void main() {
       check(exception.toString()).equals('XmlNamespaceException: Prefix error');
     });
   });
+  group('XmlAttributeException', () {
+    test('with properties', () {
+      final exception = XmlAttributeException(
+        'Attribute error',
+        attributeName: 'id',
+        buffer: '<root id="1" id="2"/>',
+        position: 6,
+      );
+      check(exception)
+        ..message.equals('Attribute error')
+        ..attributeName.equals('id')
+        ..buffer.equals('<root id="1" id="2"/>')
+        ..position.equals(6)
+        ..line.equals(1)
+        ..column.equals(7);
+      check(exception.source).equals('<root id="1" id="2"/>');
+      check(exception.offset).equals(6);
+      check(exception.toString())
+          .equals('XmlAttributeException: Attribute error at 1:7');
+    });
+    test('duplicateAttribute factory', () {
+      final exception = XmlAttributeException.duplicateAttribute(
+        'id',
+        buffer: '<root id="1" id="2"/>',
+        position: 0,
+      );
+      check(exception)
+        ..message.equals('Duplicate attribute "id"')
+        ..attributeName.equals('id')
+        ..buffer.equals('<root id="1" id="2"/>')
+        ..position.equals(0)
+        ..line.equals(1)
+        ..column.equals(1);
+      check(exception.toString())
+          .equals('XmlAttributeException: Duplicate attribute "id" at 1:1');
+    });
+    test('without location', () {
+      final exception = XmlAttributeException('Attribute error');
+      check(exception.attributeName).isNull;
+      check(exception.source).isNull;
+      check(exception.offset).isNull;
+      check(exception.toString())
+          .equals('XmlAttributeException: Attribute error');
+    });
+  });
 }

@@ -10,6 +10,7 @@ export 'src/xml/entities/entity_mapping.dart' show XmlEntityMapping;
 export 'src/xml/entities/null_mapping.dart' show XmlNullEntityMapping;
 export 'src/xml/enums/attribute_type.dart' show XmlAttributeType;
 export 'src/xml/enums/node_type.dart' show XmlNodeType;
+export 'src/xml/exceptions/attribute_exception.dart' show XmlAttributeException;
 export 'src/xml/exceptions/exception.dart' show XmlException;
 export 'src/xml/exceptions/format_exception.dart' show XmlFormatException;
 export 'src/xml/exceptions/namespace_exception.dart' show XmlNamespaceException;

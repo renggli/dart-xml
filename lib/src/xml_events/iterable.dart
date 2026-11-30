@@ -1,5 +1,6 @@
 import '../xml/entities/default_mapping.dart';
 import '../xml/entities/entity_mapping.dart';
+import '../xml/exceptions/attribute_exception.dart';
 import '../xml/exceptions/namespace_exception.dart';
 import '../xml/exceptions/parser_exception.dart';
 import '../xml/exceptions/tag_exception.dart';
@@ -9,15 +10,15 @@ import 'iterator.dart';
 
 /// An [Iterable] of [XmlEvent] instances over an XML input string.
 ///
-/// Iteration can throw an [XmlParserException] if the input is malformed,
-/// an [XmlTagException] if tag nesting is invalid and [validateNesting] is `true`
-/// (or if duplicate attributes are found when [validateAttributes] is `true`),
-/// or an [XmlNamespaceException] if namespace constraints are violated and
-/// [validateNamespace] is `true`.
+/// Iteration can throw an [XmlParserException] if the input is malformed, an
+/// [XmlTagException] if tag nesting is invalid and [validateNesting] is `true`,
+/// an [XmlAttributeException] if duplicate attributes are found and
+/// [validateAttributes] is `true`, or an [XmlNamespaceException] if namespace
+/// constraints are violated and [validateNamespace] is `true`.
 ///
-/// When [validateDocument] is `false` (default), the input may contain arbitrary
-/// XML fragments or multiple sibling root elements. When `true`, input must follow
-/// full XML document structure.
+/// When [validateDocument] is `false` (default), the input may contain
+/// arbitrary XML fragments or multiple sibling root elements. When `true`,
+/// input must follow full XML document structure.
 class XmlEventIterable extends Iterable<XmlEvent> {
   /// Creates an iterable of [XmlEvent]s over the given [input] string.
   new(

@@ -1,5 +1,6 @@
 import 'package:collection/collection.dart';
 
+import '../../xml/exceptions/attribute_exception.dart';
 import '../../xml/exceptions/namespace_exception.dart';
 import '../../xml/exceptions/parser_exception.dart';
 import '../../xml/exceptions/tag_exception.dart';
@@ -74,9 +75,8 @@ class XmlAnnotator {
       final names = <String>{};
       for (final attribute in event.attributes) {
         if (!names.add(attribute.name)) {
-          throw XmlTagException.duplicateAttribute(
+          throw XmlAttributeException.duplicateAttribute(
             attribute.name,
-            event.name,
             buffer: buffer,
             position: start,
           );
@@ -86,9 +86,8 @@ class XmlAnnotator {
       final names = <String>{};
       for (final attribute in event.attributes) {
         if (!names.add(attribute.name)) {
-          throw XmlTagException.duplicateAttribute(
+          throw XmlAttributeException.duplicateAttribute(
             attribute.name,
-            'xml',
             buffer: buffer,
             position: start,
           );

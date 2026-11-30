@@ -360,6 +360,72 @@ Condition<XmlNamespaceException> isXmlNamespaceException({
   return subject;
 }
 
+/// Domain-specific checks on [XmlAttributeException].
+extension XmlAttributeExceptionChecks on Subject<XmlAttributeException> {
+  Subject<String> get message => has('message', (e) => e.message);
+  Subject<String?> get attributeName =>
+      has('attributeName', (e) => e.attributeName);
+  Subject<String?> get buffer => has('buffer', (e) => e.buffer);
+  Subject<int?> get position => has('position', (e) => e.position);
+  Subject<int> get line => has('line', (e) => e.line);
+  Subject<int> get column => has('column', (e) => e.column);
+}
+
+Condition<XmlAttributeException> isXmlAttributeException({
+  Object? message,
+  String? attributeName,
+  Condition<String?>? attributeNameCondition,
+  Object? buffer,
+  Object? position,
+  Object? line,
+  Object? column,
+}) {
+  final subject = Condition.it<XmlAttributeException>();
+  if (message != null) {
+    if (message is String) {
+      subject.message.contains(message);
+    } else if (message is Condition<String>) {
+      subject.message.which(message);
+    }
+  } else {
+    subject.message.isNotEmpty;
+  }
+  if (attributeName != null) {
+    subject.attributeName.equals(attributeName);
+  } else if (attributeNameCondition != null) {
+    subject.attributeName.which(attributeNameCondition);
+  }
+  if (buffer != null) {
+    if (buffer is Condition<String?>) {
+      subject.buffer.which(buffer);
+    } else {
+      subject.buffer.equals(buffer as String?);
+    }
+  }
+  if (position != null) {
+    if (position is Condition<int?>) {
+      subject.position.which(position);
+    } else {
+      subject.position.equals(position as int?);
+    }
+  }
+  if (line != null) {
+    if (line is Condition<int>) {
+      subject.line.which(line);
+    } else {
+      subject.line.equals(line as int);
+    }
+  }
+  if (column != null) {
+    if (column is Condition<int>) {
+      subject.column.which(column);
+    } else {
+      subject.column.equals(column as int);
+    }
+  }
+  return subject;
+}
+
 /// Domain-specific checks on [XPathParserException].
 extension XPathParserExceptionChecks on Subject<XPathParserException> {
   Subject<String> get message => has('message', (e) => e.message);

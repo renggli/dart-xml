@@ -284,8 +284,10 @@ void main() {
         iterable: (input) => parseEvents(input, validateAttributes: true),
         stream: (input) => input.toXmlEvents(validateAttributes: true),
         codec: XmlEventCodec(validateAttributes: true),
-        matcher: isXmlTagException(
-          message: 'Duplicate attribute "role" on element <user>',
+        matcher: isXmlAttributeException(
+          message: 'Duplicate attribute "role"',
+          attributeName: 'role',
+          position: 0,
         ),
       );
     });
@@ -295,8 +297,10 @@ void main() {
         iterable: (input) => parseEvents(input, validateAttributes: true),
         stream: (input) => input.toXmlEvents(validateAttributes: true),
         codec: XmlEventCodec(validateAttributes: true),
-        matcher: isXmlTagException(
-          message: 'Duplicate attribute "version" on element <xml>',
+        matcher: isXmlAttributeException(
+          message: 'Duplicate attribute "version"',
+          attributeName: 'version',
+          position: 0,
         ),
       );
     });
