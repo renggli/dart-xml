@@ -4,7 +4,7 @@
 
 - Dart 3.14 requirement.
 - Streaming, byte decoding, and XML 1.0 compliance:
-  - Delegate `XmlEventIterator` and `XmlEventDecoder` to the generic streaming and iteration infrastructure in `package:petitparser/stream.dart`.
+  - Delegate `XmlEventIterable` and `XmlEventDecoder` to the generic streaming and iteration infrastructure in `package:petitparser/stream.dart`.
   - Add `XmlByteStreamDecoder` and `XmlByteStreamDecoderExtension` (`decodeXmlStream`, `toXmlEvents`) on `Stream<List<int>>` with BOM stripping and XML encoding sniffing across byte-stream chunk boundaries (thanks to [palmoni5](https://github.com/palmoni5), [#215](https://github.com/renggli/dart-xml/pull/215)).
   - Strip leading UTF-8 BOMs automatically in `XmlDocument.parse` and `XmlDocumentFragment.parse`.
   - Normalize XML 1.0 §2.11 end-of-line sequences (`\r\n` and standalone `\r` to `\n`) (reported by [driftwoodstudio](https://github.com/driftwoodstudio), [#220](https://github.com/renggli/dart-xml/issues/220)).

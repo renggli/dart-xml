@@ -1,3 +1,5 @@
+import 'package:petitparser/stream.dart';
+
 import '../xml/entities/default_mapping.dart';
 import '../xml/entities/entity_mapping.dart';
 import '../xml/exceptions/attribute_exception.dart';
@@ -6,7 +8,7 @@ import '../xml/exceptions/parser_exception.dart';
 import '../xml/exceptions/tag_exception.dart';
 import 'annotations/annotator.dart';
 import 'event.dart';
-import 'iterator.dart';
+import 'parser.dart';
 
 /// An [Iterable] of [XmlEvent] instances over an XML input string.
 ///
@@ -46,10 +48,8 @@ class XmlEventIterable extends Iterable<XmlEvent> {
   final bool withParent;
 
   @override
-  Iterator<XmlEvent> get iterator => XmlEventIterator(
-    input,
-    entityMapping,
-    XmlAnnotator(
+  Iterator<XmlEvent> get iterator {
+    final annotator = XmlAnnotator(
       validateNesting: validateNesting,
       validateNamespace: validateNamespace,
       validateDocument: validateDocument,
@@ -58,6 +58,19 @@ class XmlEventIterable extends Iterable<XmlEvent> {
       withLocation: withLocation,
       withNamespace: withNamespace,
       withParent: withParent,
-    ),
-  );
+    );
+    return ParseIterator<XmlEvent>(
+      eventParserCache[entityMapping],
+      input,
+      onMatch: annotator.annotate,
+      onError: (failure) {
+        throw XmlParserException(
+          failure.message,
+          buffer: failure.buffer,
+          position: failure.position,
+        );
+      },
+      onClose: annotator.close,
+    );
+  }
 }

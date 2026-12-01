@@ -121,7 +121,6 @@ class XmlEventDecoder extends Converter<String, List<XmlEvent>> {
     return ParseDecoderSink<XmlEvent>(
       eventParserCache[entityMapping],
       sink,
-      contiguous: true,
       onMatch: (event, {required start, required stop, required buffer}) {
         annotator.annotate(event, start: start, stop: stop);
       },

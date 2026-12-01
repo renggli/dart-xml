@@ -1,6 +1,6 @@
 import 'package:checks/checks.dart';
 import 'package:petitparser/core.dart';
-import 'package:petitparser/matcher.dart' show AcceptParser;
+import 'package:petitparser/matcher.dart' show AcceptParserExtension;
 import 'package:test/scaffolding.dart';
 import 'package:xml/src/xml/utils/character_data_parser.dart';
 import 'package:xml/xml.dart';
