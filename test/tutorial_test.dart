@@ -117,6 +117,17 @@ void main() {
       final result = document.xpathEvaluate('sum(//book/price)').single;
       check(result.toValue() as num).isCloseTo(69.94, 0.01);
     });
+    test('evaluate xpath expression with configuration', () {
+      final config = XPathConfiguration(
+        variables: {'taxRate': 0.08},
+        namespaceUris: {'bk': 'https://example.com/books'},
+      );
+      final result = document.xpathEvaluate(
+        'sum(//book/price) * (1 + \$taxRate)',
+        configuration: config,
+      );
+      check(result.single.toValue() as num).isCloseTo(69.94 * 1.08, 0.01);
+    });
     test('generate xpath expression', () {
       final title = document.findAllElements('title').first;
       check(title.xpathGenerate())

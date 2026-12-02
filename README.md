@@ -218,13 +218,13 @@ print(title.xpathGenerate()); // /Q{}bookshelf[1]/Q{}book[1]/Q{}title[1]
 Pass an `XPathConfiguration` to customize variables, extension functions, namespaces, and document loaders:
 
 ```dart
-final config = XPathConfiguration.standard(
+final config = XPathConfiguration(
   variables: {'taxRate': 0.08},
-  namespaces: {'bk': 'https://example.com/books'},
+  namespaceUris: {'bk': 'https://example.com/books'},
 );
 
 final result = document.xpathEvaluate(
-  '//book/price * (1 + \$taxRate)',
+  'sum(//book/price) * (1 + \$taxRate)',
   configuration: config,
 );
 ```
