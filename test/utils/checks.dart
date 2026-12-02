@@ -100,7 +100,7 @@ extension XmlNameChecks on Subject<XmlName> {
 /// Domain-specific checks on [XmlParentException].
 extension XmlParentExceptionChecks on Subject<XmlParentException> {
   Subject<String> get message => has('message', (e) => e.message);
-  Subject<Object> get node => has('node', (e) => e.node);
+  Subject<XmlNode> get node => has('node', (e) => e.node);
   Subject<XmlNode?> get parent => has('parent', (e) => e.parent);
 }
 
@@ -120,10 +120,10 @@ Condition<XmlParentException> isXmlParentException({
     subject.message.isNotEmpty;
   }
   if (node != null) {
-    if (node is Condition<Object>) {
+    if (node is Condition<XmlNode>) {
       subject.node.which(node);
     } else {
-      subject.node.equals(node);
+      subject.node.equals(node as XmlNode);
     }
   }
   if (parent != null) {

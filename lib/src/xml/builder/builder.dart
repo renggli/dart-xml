@@ -141,14 +141,14 @@ class XmlBuilder {
       );
     }
     final externalId = publicId != null && systemId != null
-        ? DtdExternalId.public(
+        ? XmlDtdExternalId.public(
             publicId,
             XmlAttributeType.DOUBLE_QUOTE,
             systemId,
             XmlAttributeType.DOUBLE_QUOTE,
           )
         : publicId == null && systemId != null
-        ? DtdExternalId.system(systemId, XmlAttributeType.DOUBLE_QUOTE)
+        ? XmlDtdExternalId.system(systemId, XmlAttributeType.DOUBLE_QUOTE)
         : null;
     _nodes.last.children.add(XmlDoctype(name, externalId, internalSubset));
   }

@@ -26,7 +26,7 @@ class XmlDoctype extends XmlNode with XmlHasParent<XmlNode> {
   final String name;
 
   /// The external ID of the declaration referencing a DTD, or `null`.
-  final DtdExternalId? externalId;
+  final XmlDtdExternalId? externalId;
 
   /// The complete internal subset of declarations as a [String], or `null`.
   final String? internalSubset;

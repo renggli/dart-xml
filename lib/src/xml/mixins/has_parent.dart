@@ -25,7 +25,7 @@ mixin XmlParentBase {
 }
 
 /// Mixin for nodes with a parent.
-mixin XmlHasParent<T extends XmlNode> implements XmlParentBase {
+mixin XmlHasParent<T extends XmlNode> on XmlNode {
   T? _parent;
 
   @override

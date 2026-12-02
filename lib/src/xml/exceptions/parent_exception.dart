@@ -1,4 +1,3 @@
-import '../mixins/has_parent.dart';
 import '../nodes/node.dart';
 import 'exception.dart';
 
@@ -8,7 +7,7 @@ class XmlParentException extends XmlException {
   new(super.message, {required this.node, this.parent});
 
   /// Ensures that [node] has a parent and returns that node.
-  static XmlNode checkParent(XmlParentBase node) {
+  static XmlNode checkParent(XmlNode node) {
     final parent = node.parent;
     if (parent == null) {
       throw XmlParentException('Node has no parent', node: node);
@@ -17,7 +16,7 @@ class XmlParentException extends XmlException {
   }
 
   /// Ensures that [node] has no parent.
-  static void checkNoParent(XmlParentBase node) {
+  static void checkNoParent(XmlNode node) {
     if (node.parent != null) {
       throw XmlParentException(
         'Node already has a parent, copy or remove it first',
@@ -28,7 +27,7 @@ class XmlParentException extends XmlException {
   }
 
   /// Ensures that [node] has a matching parent.
-  static void checkMatchingParent(XmlParentBase node, XmlNode parent) {
+  static void checkMatchingParent(XmlNode node, XmlNode parent) {
     if (node.parent != parent) {
       // If this exception is ever thrown, this is likely a bug in the internal
       // code of the library.
@@ -40,7 +39,7 @@ class XmlParentException extends XmlException {
     }
   }
 
-  final XmlParentBase node;
+  final XmlNode node;
   final XmlNode? parent;
 
   @override

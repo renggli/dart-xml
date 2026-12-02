@@ -18,7 +18,7 @@ import 'functions/map.dart';
 import 'item.dart';
 
 /// Base class for all sequences in the XDM 3.1 data model.
-abstract class XPathSequence extends Iterable<XPathItem> {
+sealed class XPathSequence extends Iterable<XPathItem> {
   const new _();
 
   /// Canonical empty sequence.

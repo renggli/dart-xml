@@ -178,18 +178,22 @@ class XmlEventParser {
 
   // DTD entities
 
-  Parser<DtdExternalId> doctypeExternalId() => [
+  Parser<XmlDtdExternalId> doctypeExternalId() => [
     ref0(doctypeExternalIdSystem),
     ref0(doctypeExternalIdPublic),
   ].toChoiceParser();
 
-  Parser<DtdExternalId> doctypeExternalIdSystem() => seq3(
-    XmlToken.doctypeSystemId.toParser(),
-    ref0(space),
-    ref0(attributeValue),
-  ).map3((_, _, attribute) => DtdExternalId.system(attribute.$1, attribute.$2));
+  Parser<XmlDtdExternalId> doctypeExternalIdSystem() =>
+      seq3(
+        XmlToken.doctypeSystemId.toParser(),
+        ref0(space),
+        ref0(attributeValue),
+      ).map3(
+        (_, _, attribute) =>
+            XmlDtdExternalId.system(attribute.$1, attribute.$2),
+      );
 
-  Parser<DtdExternalId> doctypeExternalIdPublic() =>
+  Parser<XmlDtdExternalId> doctypeExternalIdPublic() =>
       seq5(
         XmlToken.doctypePublicId.toParser(),
         ref0(space),
@@ -197,7 +201,7 @@ class XmlEventParser {
         ref0(space),
         ref0(attributeValue),
       ).map5(
-        (_, _, publicAttribute, _, systemAttribute) => DtdExternalId.public(
+        (_, _, publicAttribute, _, systemAttribute) => XmlDtdExternalId.public(
           publicAttribute.$1,
           publicAttribute.$2,
           systemAttribute.$1,

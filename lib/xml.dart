@@ -3,7 +3,8 @@
 library;
 
 export 'src/xml/builder/builder.dart' show XmlBuilder;
-export 'src/xml/dtd/external_id.dart' show DtdExternalId;
+// ignore: deprecated_member_use_from_same_package
+export 'src/xml/dtd/external_id.dart' show DtdExternalId, XmlDtdExternalId;
 export 'src/xml/entities/default_mapping.dart'
     show XmlDefaultEntityMapping, defaultEntityMapping;
 export 'src/xml/entities/entity_mapping.dart' show XmlEntityMapping;

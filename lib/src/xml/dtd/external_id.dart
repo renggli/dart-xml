@@ -10,17 +10,17 @@ import '../utils/token.dart';
 ///
 /// ```dart
 /// // SYSTEM "note.dtd"
-/// final systemId = DtdExternalId.system('note.dtd', XmlAttributeType.DOUBLE_QUOTE);
+/// final systemId = XmlDtdExternalId.system('note.dtd', XmlAttributeType.DOUBLE_QUOTE);
 ///
 /// // PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"
-/// final publicId = DtdExternalId.public(
+/// final publicId = XmlDtdExternalId.public(
 ///   '-//W3C//DTD XHTML 1.0 Strict//EN',
 ///   XmlAttributeType.DOUBLE_QUOTE,
 ///   'http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd',
 ///   XmlAttributeType.DOUBLE_QUOTE,
 /// );
 /// ```
-class DtdExternalId {
+class XmlDtdExternalId {
   /// Creates an external ID with a public identifier and a system identifier.
   new public(
     String this.publicId,
@@ -70,7 +70,11 @@ class DtdExternalId {
 
   @override
   bool operator ==(Object other) =>
-      other is DtdExternalId &&
+      other is XmlDtdExternalId &&
       publicId == other.publicId &&
       systemId == other.systemId;
 }
+
+/// Deprecated alias for [XmlDtdExternalId].
+@Deprecated('Use `XmlDtdExternalId` instead')
+typedef DtdExternalId = XmlDtdExternalId;

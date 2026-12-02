@@ -12,7 +12,7 @@ class XmlDoctypeEvent extends XmlEvent {
   final String name;
 
   /// The external ID of the declaration, or `null`.
-  final DtdExternalId? externalId;
+  final XmlDtdExternalId? externalId;
 
   /// The complete internal subset of the declaration as a [String], or `null`.
   final String? internalSubset;

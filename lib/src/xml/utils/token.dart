@@ -1,5 +1,5 @@
 /// Shared tokens for XML reading and writing.
-class XmlToken {
+abstract final class XmlToken {
   static const doubleQuote = '"';
   static const singleQuote = "'";
   static const equals = '=';

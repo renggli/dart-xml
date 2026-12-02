@@ -10,7 +10,7 @@ import 'token.dart';
 
 /// XML entity name.
 @immutable
-abstract class XmlName with XmlHasVisitor, XmlHasWriter {
+sealed class XmlName with XmlHasVisitor, XmlHasWriter {
   /// Creates an [XmlName] from a [qualified] name and an optional [namespaceUri].
   factory(String qualified, {String? namespaceUri}) {
     final (:prefix, :local) = splitQualifiedName(qualified);
