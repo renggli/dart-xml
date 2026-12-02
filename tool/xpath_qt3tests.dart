@@ -85,7 +85,7 @@ void main(List<String> arguments) {
 
   if (argResults.flag('help')) {
     stdout.writeln(
-      'Usage: dart run bin/xpath_qt3tests.dart [options] [patterns]\n\n'
+      'Usage: dart run tool/xpath_qt3tests.dart [options] [patterns]\n\n'
       'Positional arguments are treated as test case filters.\n\n'
       '${parser.usage}',
     );

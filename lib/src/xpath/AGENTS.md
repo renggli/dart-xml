@@ -5,7 +5,7 @@ Adhere to the official XPath 3.1 standard at all times:
 - XML Path Language (XPath) 3.1: <https://www.w3.org/TR/xpath-31/>
 - XPath Functions and Operators 3.1: <https://www.w3.org/TR/xpath-functions-31/>
 
-The official QT3 test suite can be run with the command `dart run bin/xpath_qt3tests.dart`. Regressions in the QT3 test suite are not acceptable.
+The official QT3 test suite can be run with the command `dart run tool/xpath_qt3tests.dart`. Regressions in the QT3 test suite are not acceptable.
 
 ## Overall Design
 
