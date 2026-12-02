@@ -186,56 +186,16 @@ class SerializationParameters {
           );
 
         case 'cdata-section-elements':
-          final list = <XmlName>[];
-          final rawItems = <XPathItem>[];
-          for (final it in valSeq) {
-            if (it is XPathArray) {
-              for (final member in it.members) {
-                rawItems.addAll(member);
-              }
-            } else {
-              rawItems.add(it);
-            }
-          }
-          for (final it in rawItems) {
-            if (it is XPathQName) {
-              list.add(it.value);
-            } else if (it is XPathString || it is XPathUntypedAtomic) {
-              list.add(XmlName.parse(it.stringValue));
-            } else {
-              throw XPathEvaluationException(
-                XPathErrorCode.XPTY0004,
-                'cdata-section-elements items must be QNames',
-              );
-            }
-          }
-          params.cdataSectionElements = list;
+          params.cdataSectionElements = _getQNameListOption(
+            valSeq,
+            'cdata-section-elements',
+          );
 
         case 'suppress-indentation':
-          final list = <XmlName>[];
-          final rawItems = <XPathItem>[];
-          for (final it in valSeq) {
-            if (it is XPathArray) {
-              for (final member in it.members) {
-                rawItems.addAll(member);
-              }
-            } else {
-              rawItems.add(it);
-            }
-          }
-          for (final it in rawItems) {
-            if (it is XPathQName) {
-              list.add(it.value);
-            } else if (it is XPathString || it is XPathUntypedAtomic) {
-              list.add(XmlName.parse(it.stringValue));
-            } else {
-              throw XPathEvaluationException(
-                XPathErrorCode.XPTY0004,
-                'suppress-indentation items must be QNames',
-              );
-            }
-          }
-          params.suppressIndentation = list;
+          params.suppressIndentation = _getQNameListOption(
+            valSeq,
+            'suppress-indentation',
+          );
 
         case 'use-character-maps':
           if (valSeq.length != 1 || valSeq.first is! XPathMap) {
@@ -498,6 +458,36 @@ class SerializationParameters {
       XPathErrorCode.XPTY0004,
       'Option "$name" must be a string',
     );
+  }
+
+  static List<XmlName> _getQNameListOption(
+    XPathSequence valSeq,
+    String optionName,
+  ) {
+    final list = <XmlName>[];
+    final rawItems = <XPathItem>[];
+    for (final it in valSeq) {
+      if (it is XPathArray) {
+        for (final member in it.members) {
+          rawItems.addAll(member);
+        }
+      } else {
+        rawItems.add(it);
+      }
+    }
+    for (final it in rawItems) {
+      if (it is XPathQName) {
+        list.add(it.value);
+      } else if (it is XPathString || it is XPathUntypedAtomic) {
+        list.add(XmlName.parse(it.stringValue));
+      } else {
+        throw XPathEvaluationException(
+          XPathErrorCode.XPTY0004,
+          '$optionName items must be QNames',
+        );
+      }
+    }
+    return list;
   }
 
   static bool _getBooleanOption(XPathSequence seq, String name) {

@@ -75,26 +75,7 @@ class PathExpression implements XPathExpression {
       var nodes = <XPathItem>[...steps.first.call(context)];
       for (final step in steps.skip(1)) {
         final innerNodes = <XPathItem>[];
-        var hasNodes = false;
-        var hasNonNodes = false;
-        for (final node in nodes) {
-          if (node is XPathNode) {
-            inner.item = node;
-            for (final item in step(inner)) {
-              if (item is XPathNode) {
-                hasNodes = true;
-              } else {
-                hasNonNodes = true;
-              }
-              if (hasNodes && hasNonNodes) {
-                _throwPathOperatorMixedNodes();
-              }
-              innerNodes.add(item);
-            }
-          } else {
-            _throwPathOperatorRequiresNodes(node);
-          }
-        }
+        _evaluatePathStep(nodes, step, inner, innerNodes.add);
         nodes = innerNodes;
       }
       return XPathSequence(nodes);
@@ -102,29 +83,38 @@ class PathExpression implements XPathExpression {
       var nodes = <XPathItem>{...steps.first.call(context)};
       for (final step in steps.skip(1)) {
         final innerNodes = <XPathItem>{};
-        var hasNodes = false;
-        var hasNonNodes = false;
-        for (final node in nodes) {
-          if (node is XPathNode) {
-            inner.item = node;
-            for (final item in step(inner)) {
-              if (item is XPathNode) {
-                hasNodes = true;
-              } else {
-                hasNonNodes = true;
-              }
-              if (hasNodes && hasNonNodes) {
-                _throwPathOperatorMixedNodes();
-              }
-              innerNodes.add(item);
-            }
-          } else {
-            _throwPathOperatorRequiresNodes(node);
-          }
-        }
+        _evaluatePathStep(nodes, step, inner, innerNodes.add);
         nodes = innerNodes;
       }
       return XPathSequence(_sortAndDeduplicate(nodes));
+    }
+  }
+}
+
+void _evaluatePathStep(
+  Iterable<XPathItem> nodes,
+  XPathExpression step,
+  XPathContext inner,
+  void Function(XPathItem) add,
+) {
+  var hasNodes = false;
+  var hasNonNodes = false;
+  for (final node in nodes) {
+    if (node is XPathNode) {
+      inner.item = node;
+      for (final item in step(inner)) {
+        if (item is XPathNode) {
+          hasNodes = true;
+        } else {
+          hasNonNodes = true;
+        }
+        if (hasNodes && hasNonNodes) {
+          _throwPathOperatorMixedNodes();
+        }
+        add(item);
+      }
+    } else {
+      _throwPathOperatorRequiresNodes(node);
     }
   }
 }

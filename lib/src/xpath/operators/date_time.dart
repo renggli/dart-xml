@@ -86,22 +86,6 @@ int _daysInMonth(int year, int month) {
   return days[month];
 }
 
-XPathDateTime _wrapDateTime(DateTime result, XPathDateTime original) {
-  final offset = original.timezoneOffsetMinutes;
-  return XPathDateTime.fromParts(
-    year: original.year != null ? result.year : null,
-    month: original.month != null ? result.month : null,
-    day: original.day != null ? result.day : null,
-    hour: original.hour != null ? result.hour : null,
-    minute: original.minute != null ? result.minute : null,
-    second: original.second != null ? result.second : null,
-    millisecond: result.millisecond,
-    microsecond: result.microsecond,
-    timezoneOffsetMinutes: offset,
-    type: original.type,
-  );
-}
-
 /// https://www.w3.org/TR/xpath-functions-31/#func-add-duration-to-dateTime
 XPathSequence opAddDurationToDateTime(XPathSequence left, XPathSequence right) {
   if (left.isEmpty || right.isEmpty) return XPathSequence.empty;
@@ -109,7 +93,7 @@ XPathSequence opAddDurationToDateTime(XPathSequence left, XPathSequence right) {
   final dur = right.single as XPathDuration;
   var result = _addMonthsToDateTime(dt.toDateTime(), dur.totalMonths);
   result = result.add(dur.toDuration());
-  return XPathSequence.single(_wrapDateTime(result, dt));
+  return XPathSequence.single(wrapDateTime(result, dt));
 }
 
 /// https://www.w3.org/TR/xpath-functions-31/#func-subtract-duration-from-dateTime
@@ -122,7 +106,7 @@ XPathSequence opSubtractDurationFromDateTime(
   final dur = right.single as XPathDuration;
   var result = _addMonthsToDateTime(dt.toDateTime(), -dur.totalMonths);
   result = result.subtract(dur.toDuration());
-  return XPathSequence.single(_wrapDateTime(result, dt));
+  return XPathSequence.single(wrapDateTime(result, dt));
 }
 
 // ---------------------------------------------------------------------------

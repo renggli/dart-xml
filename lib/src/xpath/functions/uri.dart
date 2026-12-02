@@ -1,5 +1,6 @@
 import 'dart:core';
 
+import '../../xml/nodes/node.dart';
 import '../../xml/utils/name.dart';
 import '../evaluation/context.dart';
 import '../exceptions/error_code.dart';
@@ -198,19 +199,26 @@ final fnUriCollection = XPathFunctionItem.overloaded(
   },
 );
 
+XPathSequence _resolveCollectionUris(
+  XPathContext context,
+  List<XmlNode> nodes,
+) {
+  final uris = <XPathItem>[];
+  for (final node in nodes) {
+    for (final entry in context.configuration.documents.entries) {
+      if (identical(entry.value, node)) {
+        uris.add(XPathAnyUri(entry.key));
+        break;
+      }
+    }
+  }
+  return XPathSequence(uris);
+}
+
 XPathSequence _fnUriCollection0(XPathContext context) {
   final nodes = context.configuration.collections[''];
   if (nodes != null) {
-    final uris = <XPathItem>[];
-    for (final node in nodes) {
-      for (final entry in context.configuration.documents.entries) {
-        if (identical(entry.value, node)) {
-          uris.add(XPathAnyUri(entry.key));
-          break;
-        }
-      }
-    }
-    return XPathSequence(uris);
+    return _resolveCollectionUris(context, nodes);
   }
   throw XPathEvaluationException(
     XPathErrorCode.FODC0002,
@@ -236,16 +244,7 @@ XPathSequence _fnUriCollection1(XPathContext context, XPathSequence uriSeq) {
       context.configuration.collections[resolved] ??
       context.configuration.collections[uriStr];
   if (nodes != null) {
-    final uris = <XPathItem>[];
-    for (final node in nodes) {
-      for (final entry in context.configuration.documents.entries) {
-        if (identical(entry.value, node)) {
-          uris.add(XPathAnyUri(entry.key));
-          break;
-        }
-      }
-    }
-    return XPathSequence(uris);
+    return _resolveCollectionUris(context, nodes);
   }
   throw XPathEvaluationException(
     XPathErrorCode.FODC0002,

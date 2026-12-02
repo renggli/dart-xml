@@ -478,20 +478,15 @@ class JsonParser {
     }
   }
 
-  XPathSequence _parseArrayToXPath() {
-    _pos++; // consume '['
-    _skipWhitespace();
-    final items = <XPathSequence>[];
-
+  void _parseArrayElements(void Function() parseElement) {
     if (_peek() == 0x5D) {
       // ']'
       _pos++;
-      return XPathSequence.single(XPathArray(items));
+      return;
     }
 
     while (true) {
-      final value = _parseValueToXPath();
-      items.add(value);
+      parseElement();
       _skipWhitespace();
       final nextCh = _peek();
       if (nextCh == 0x2C) {
@@ -505,11 +500,11 @@ class JsonParser {
             );
           }
           _pos++;
-          break;
+          return;
         }
       } else if (nextCh == 0x5D) {
         _pos++;
-        break;
+        return;
       } else {
         throw XPathEvaluationException(
           XPathErrorCode.FOJS0001,
@@ -517,7 +512,13 @@ class JsonParser {
         );
       }
     }
+  }
 
+  XPathSequence _parseArrayToXPath() {
+    _pos++; // consume '['
+    _skipWhitespace();
+    final items = <XPathSequence>[];
+    _parseArrayElements(() => items.add(_parseValueToXPath()));
     return XPathSequence.single(XPathArray(items));
   }
 
@@ -537,40 +538,7 @@ class JsonParser {
       namespaceUri: jsonNamespace,
       namespaceUris: nsMap,
       attributes: attributes,
-      nest: () {
-        if (_peek() == 0x5D) {
-          _pos++;
-          return;
-        }
-
-        while (true) {
-          _parseValueToXml(builder);
-          _skipWhitespace();
-          final nextCh = _peek();
-          if (nextCh == 0x2C) {
-            _pos++;
-            _skipWhitespace();
-            if (_peek() == 0x5D) {
-              if (!options.liberal) {
-                throw XPathEvaluationException(
-                  XPathErrorCode.FOJS0001,
-                  'Trailing comma in JSON array',
-                );
-              }
-              _pos++;
-              break;
-            }
-          } else if (nextCh == 0x5D) {
-            _pos++;
-            break;
-          } else {
-            throw XPathEvaluationException(
-              XPathErrorCode.FOJS0001,
-              'Expected "," or "]" in JSON array',
-            );
-          }
-        }
-      },
+      nest: () => _parseArrayElements(() => _parseValueToXml(builder)),
     );
   }
 

@@ -476,40 +476,35 @@ XPathSequence _evalSubstringAfter(String? arg1, String? arg2) {
   return XPathSequence.single(XPathString(s1.substring(index + s2.length)));
 }
 
+String _requireStringArg(XPathSequence sequence, String label) {
+  final value = _asString(sequence.atomize().firstOrNull);
+  if (value == null) {
+    throw XPathEvaluationException(
+      XPathErrorCode.XPTY0004,
+      '$label cannot be the empty sequence',
+    );
+  }
+  return value;
+}
+
 /// https://www.w3.org/TR/xpath-functions-31/#func-matches
 final fnMatches = XPathFunctionItem.overloaded(XmlName('fn:matches'), {
-  2: XPathFunctionItem.fn2(XmlName('fn:matches'), (context, input, pattern) {
-    final p = _asString(pattern.atomize().firstOrNull);
-    if (p == null) {
-      throw XPathEvaluationException(
-        XPathErrorCode.XPTY0004,
-        'Pattern cannot be the empty sequence',
-      );
-    }
-    return _evalMatches(_asString(input.atomize().firstOrNull), p, null);
-  }),
-  3: XPathFunctionItem.fn3(XmlName('fn:matches'), (
-    context,
-    input,
-    pattern,
-    flags,
-  ) {
-    final p = _asString(pattern.atomize().firstOrNull);
-    if (p == null) {
-      throw XPathEvaluationException(
-        XPathErrorCode.XPTY0004,
-        'Pattern cannot be the empty sequence',
-      );
-    }
-    final f = _asString(flags.atomize().firstOrNull);
-    if (f == null) {
-      throw XPathEvaluationException(
-        XPathErrorCode.XPTY0004,
-        'Flags cannot be the empty sequence',
-      );
-    }
-    return _evalMatches(_asString(input.atomize().firstOrNull), p, f);
-  }),
+  2: XPathFunctionItem.fn2(
+    XmlName('fn:matches'),
+    (context, input, pattern) => _evalMatches(
+      _asString(input.atomize().firstOrNull),
+      _requireStringArg(pattern, 'Pattern'),
+      null,
+    ),
+  ),
+  3: XPathFunctionItem.fn3(
+    XmlName('fn:matches'),
+    (context, input, pattern, flags) => _evalMatches(
+      _asString(input.atomize().firstOrNull),
+      _requireStringArg(pattern, 'Pattern'),
+      _requireStringArg(flags, 'Flags'),
+    ),
+  ),
 });
 
 XPathSequence _evalMatches(String? input, String pattern, String? flags) {
@@ -520,52 +515,25 @@ XPathSequence _evalMatches(String? input, String pattern, String? flags) {
 
 /// https://www.w3.org/TR/xpath-functions-31/#func-replace
 final fnReplace = XPathFunctionItem.overloaded(XmlName('fn:replace'), {
-  3: XPathFunctionItem.fn3(XmlName('fn:replace'), (
-    context,
-    input,
-    pattern,
-    replacement,
-  ) {
-    final p = _asString(pattern.atomize().firstOrNull);
-    if (p == null) {
-      throw XPathEvaluationException(
-        XPathErrorCode.XPTY0004,
-        'Pattern cannot be the empty sequence',
-      );
-    }
-    final r = _asString(replacement.atomize().firstOrNull);
-    if (r == null) {
-      throw XPathEvaluationException(
-        XPathErrorCode.XPTY0004,
-        'Replacement cannot be the empty sequence',
-      );
-    }
-    return _evalReplace(_asString(input.atomize().firstOrNull), p, r, null);
-  }),
-  4: XPathFunctionItem.fnN(XmlName('fn:replace'), 4, (context, args) {
-    final p = _asString(args[1].atomize().firstOrNull);
-    if (p == null) {
-      throw XPathEvaluationException(
-        XPathErrorCode.XPTY0004,
-        'Pattern cannot be the empty sequence',
-      );
-    }
-    final r = _asString(args[2].atomize().firstOrNull);
-    if (r == null) {
-      throw XPathEvaluationException(
-        XPathErrorCode.XPTY0004,
-        'Replacement cannot be the empty sequence',
-      );
-    }
-    final f = _asString(args[3].atomize().firstOrNull);
-    if (f == null) {
-      throw XPathEvaluationException(
-        XPathErrorCode.XPTY0004,
-        'Flags cannot be the empty sequence',
-      );
-    }
-    return _evalReplace(_asString(args[0].atomize().firstOrNull), p, r, f);
-  }),
+  3: XPathFunctionItem.fn3(
+    XmlName('fn:replace'),
+    (context, input, pattern, replacement) => _evalReplace(
+      _asString(input.atomize().firstOrNull),
+      _requireStringArg(pattern, 'Pattern'),
+      _requireStringArg(replacement, 'Replacement'),
+      null,
+    ),
+  ),
+  4: XPathFunctionItem.fnN(
+    XmlName('fn:replace'),
+    4,
+    (context, args) => _evalReplace(
+      _asString(args[0].atomize().firstOrNull),
+      _requireStringArg(args[1], 'Pattern'),
+      _requireStringArg(args[2], 'Replacement'),
+      _requireStringArg(args[3], 'Flags'),
+    ),
+  ),
 });
 
 XPathSequence _evalReplace(
@@ -593,38 +561,22 @@ final fnTokenize = XPathFunctionItem.overloaded(XmlName('fn:tokenize'), {
     (context, input) =>
         _evalTokenize(_asString(input.atomize().firstOrNull), null, null),
   ),
-  2: XPathFunctionItem.fn2(XmlName('fn:tokenize'), (context, input, pattern) {
-    final p = _asString(pattern.atomize().firstOrNull);
-    if (p == null) {
-      throw XPathEvaluationException(
-        XPathErrorCode.XPTY0004,
-        'Pattern cannot be the empty sequence',
-      );
-    }
-    return _evalTokenize(_asString(input.atomize().firstOrNull), p, null);
-  }),
-  3: XPathFunctionItem.fn3(XmlName('fn:tokenize'), (
-    context,
-    input,
-    pattern,
-    flags,
-  ) {
-    final p = _asString(pattern.atomize().firstOrNull);
-    if (p == null) {
-      throw XPathEvaluationException(
-        XPathErrorCode.XPTY0004,
-        'Pattern cannot be the empty sequence',
-      );
-    }
-    final f = _asString(flags.atomize().firstOrNull);
-    if (f == null) {
-      throw XPathEvaluationException(
-        XPathErrorCode.XPTY0004,
-        'Flags cannot be the empty sequence',
-      );
-    }
-    return _evalTokenize(_asString(input.atomize().firstOrNull), p, f);
-  }),
+  2: XPathFunctionItem.fn2(
+    XmlName('fn:tokenize'),
+    (context, input, pattern) => _evalTokenize(
+      _asString(input.atomize().firstOrNull),
+      _requireStringArg(pattern, 'Pattern'),
+      null,
+    ),
+  ),
+  3: XPathFunctionItem.fn3(
+    XmlName('fn:tokenize'),
+    (context, input, pattern, flags) => _evalTokenize(
+      _asString(input.atomize().firstOrNull),
+      _requireStringArg(pattern, 'Pattern'),
+      _requireStringArg(flags, 'Flags'),
+    ),
+  ),
 });
 
 XPathSequence _evalTokenize(String? input, String? pattern, String? flags) {

@@ -48,11 +48,12 @@ class LetExpression implements XPathExpression {
   }
 }
 
-class SomeExpression implements XPathExpression {
-  const new(this.bindings, this.body);
+abstract class _QuantifiedExpression implements XPathExpression {
+  const new(this.bindings, this.body, {required this.shortCircuit});
 
   final List<XPathBinding> bindings;
   final XPathExpression body;
+  final bool shortCircuit;
 
   @override
   XPathSequence call(XPathContext context) {
@@ -64,11 +65,11 @@ class SomeExpression implements XPathExpression {
           final nextContext = currentContext.copy(
             variables: {binding.name: XPathSequence.single(item)},
           );
-          if (loop(index + 1, nextContext)) {
-            return true;
+          if (loop(index + 1, nextContext) == shortCircuit) {
+            return shortCircuit;
           }
         }
-        return false;
+        return !shortCircuit;
       } else {
         return body(currentContext).effectiveBooleanValue;
       }
@@ -80,36 +81,12 @@ class SomeExpression implements XPathExpression {
   }
 }
 
-class EveryExpression implements XPathExpression {
-  const new(this.bindings, this.body);
+class SomeExpression extends _QuantifiedExpression {
+  const new(super.bindings, super.body) : super(shortCircuit: true);
+}
 
-  final List<XPathBinding> bindings;
-  final XPathExpression body;
-
-  @override
-  XPathSequence call(XPathContext context) {
-    bool loop(int index, XPathContext currentContext) {
-      if (index < bindings.length) {
-        final binding = bindings[index];
-        final sequence = binding.expression(currentContext);
-        for (final item in sequence) {
-          final nextContext = currentContext.copy(
-            variables: {binding.name: XPathSequence.single(item)},
-          );
-          if (!loop(index + 1, nextContext)) {
-            return false;
-          }
-        }
-        return true;
-      } else {
-        return body(currentContext).effectiveBooleanValue;
-      }
-    }
-
-    return loop(0, context)
-        ? XPathSequence.trueSequence
-        : XPathSequence.falseSequence;
-  }
+class EveryExpression extends _QuantifiedExpression {
+  const new(super.bindings, super.body) : super(shortCircuit: false);
 }
 
 class IfExpression implements XPathExpression {

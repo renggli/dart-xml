@@ -573,7 +573,9 @@ class XPathRegexTransformGrammar extends GrammarDefinition<String> {
     pattern('1-9').seq(digit().starString()).flatten(),
   ).map2((slash, digit) => '$slash$digit');
 
-  Parser<String> unicodeProperty() =>
+  Parser<String> unicodeProperty() => _unicodeProperty(inClass: false);
+
+  Parser<String> _unicodeProperty({required bool inClass}) =>
       seq3(
         string(r'\p{').or(string(r'\P{')),
         pattern('^}').plusString(),
@@ -593,6 +595,9 @@ class XPathRegexTransformGrammar extends GrammarDefinition<String> {
           final startHex = range.$1.toRadixString(16);
           final endHex = range.$2.toRadixString(16);
           final r = r'\u{' + startHex + r'}-\u{' + endHex + r'}';
+          if (inClass) {
+            return prefix == r'\p{' ? r : '^$r';
+          }
           return prefix == r'\p{' ? '[$r]' : '[^$r]';
         }
         if (p.isEmpty || !_validCategories.contains(p)) {
@@ -656,34 +661,5 @@ class XPathRegexTransformGrammar extends GrammarDefinition<String> {
   Parser<String> charClassSub() =>
       seq2(char('-'), ref0(charClass)).map2((dash, sub) => '$dash$sub');
 
-  Parser<String> unicodePropertyInClass() =>
-      seq3(
-        string(r'\p{').or(string(r'\P{')),
-        pattern('^}').plusString(),
-        char('}'),
-      ).map3((prefix, prop, _) {
-        var p = prop;
-        if (isFlagX) p = p.replaceAll(RegExp(r'\s+'), '');
-        if (p.startsWith('Is')) {
-          final blockName = p.substring(2);
-          final range = xmlSchemaBlocks[blockName];
-          if (range == null) {
-            throw XPathEvaluationException(
-              XPathErrorCode.FORX0002,
-              'Invalid property name: $p',
-            );
-          }
-          final startHex = range.$1.toRadixString(16);
-          final endHex = range.$2.toRadixString(16);
-          final r = r'\u{' + startHex + r'}-\u{' + endHex + r'}';
-          return prefix == r'\p{' ? r : '^$r';
-        }
-        if (p.isEmpty || !_validCategories.contains(p)) {
-          throw XPathEvaluationException(
-            XPathErrorCode.FORX0002,
-            'Invalid property name: $p',
-          );
-        }
-        return '$prefix$p}';
-      });
+  Parser<String> unicodePropertyInClass() => _unicodeProperty(inClass: true);
 }

@@ -165,113 +165,31 @@ final fnRound = XPathFunctionItem.overloaded(XmlName('fn:round'), {
   ),
 });
 
-XPathSequence _evalRound(XPathNumeric? arg, XPathInteger? precision) {
-  if (arg == null) return XPathSequence.empty;
-  if (precision != null && precision.value > BigInt.from(1000)) {
-    return XPathSequence.single(arg);
-  }
-  if (precision != null && precision.value < BigInt.from(-1000)) {
-    return XPathSequence.single(switch (arg) {
-      final XPathDouble d => XPathDouble(
-        d.value.isNegative ? -0.0 : 0.0,
-        d.type,
-      ),
-      final XPathInteger i => XPathInteger(BigInt.zero, i.type),
-      XPathDecimal _ => XPathDecimal.zero,
-    });
-  }
-  final p = precision?.asInt ?? 0;
-  if (arg is XPathDouble) {
-    final val = arg.value;
-    if (val.isNaN || val.isInfinite || val == 0.0) {
-      return XPathSequence.single(arg);
-    }
-    if (p > 324) return XPathSequence.single(arg);
-    if (p < -324) {
-      return XPathSequence.single(
-        XPathDouble(val.isNegative ? -0.0 : 0.0, arg.type),
-      );
-    }
-    if (val.abs() >= 9007199254740992.0 && p >= 0) {
-      return XPathSequence.single(arg);
-    }
-    final factor = math.pow(10.0, p);
-    final scaled = val * factor;
-    if (scaled.isInfinite) {
-      return XPathSequence.single(arg);
-    }
-    final floor = scaled.floorToDouble();
-    final diff = scaled - floor;
-    final rounded = (diff >= 0.5) ? floor + 1.0 : floor;
-    var result = rounded / factor;
-    if (result == 0.0 && val.isNegative) {
-      result = -0.0;
-    }
-    if (arg.type == xsFloat) {
-      result = roundToFloat(result);
-    }
-    return XPathSequence.single(XPathDouble(result, arg.type));
-  } else if (arg is XPathInteger) {
-    if (p >= 0) return XPathSequence.single(arg);
-    final shift = -p;
-    if (shift > 100) {
-      return XPathSequence.single(XPathInteger(BigInt.zero, arg.type));
-    }
-    final factor = BigInt.from(10).pow(shift);
-    final v = arg.value;
-    final q = v ~/ factor;
-    final r = v.remainder(factor);
-    final BigInt roundedQ;
-    if (v >= BigInt.zero) {
-      roundedQ = (r * BigInt.two >= factor) ? q + BigInt.one : q;
-    } else {
-      roundedQ = ((-r) * BigInt.two > factor) ? q - BigInt.one : q;
-    }
-    return XPathSequence.single(XPathInteger(roundedQ * factor, arg.type));
-  } else {
-    final d = arg as XPathDecimal;
-    final shift = d.scale - p;
-    if (shift <= 0) return XPathSequence.single(d);
-    if (shift > 100) {
-      return XPathSequence.single(XPathDecimal.zero);
-    }
-    final factor = BigInt.from(10).pow(shift);
-    final v = d.unscaledValue;
-    final q = v ~/ factor;
-    final r = v.remainder(factor);
-    final BigInt roundedQ;
-    if (v >= BigInt.zero) {
-      roundedQ = (r * BigInt.two >= factor) ? q + BigInt.one : q;
-    } else {
-      roundedQ = ((-r) * BigInt.two > factor) ? q - BigInt.one : q;
-    }
-    if (p < 0) {
-      final mult = BigInt.from(10).pow(-p);
-      return XPathSequence.single(XPathDecimal(roundedQ * mult, 0));
-    }
-    return XPathSequence.single(XPathDecimal(roundedQ, p));
-  }
-}
-
 /// https://www.w3.org/TR/xpath-functions-31/#func-round-half-to-even
 final fnRoundHalfToEven = XPathFunctionItem.overloaded(
   XmlName('fn:round-half-to-even'),
   {
     1: XPathFunctionItem.fn1(
       XmlName('fn:round-half-to-even'),
-      (context, arg) => _evalRoundHalfToEven(_coerceNumericArg(arg), null),
+      (context, arg) =>
+          _evalRound(_coerceNumericArg(arg), null, halfToEven: true),
     ),
     2: XPathFunctionItem.fn2(
       XmlName('fn:round-half-to-even'),
-      (context, arg, precision) => _evalRoundHalfToEven(
+      (context, arg, precision) => _evalRound(
         _coerceNumericArg(arg),
         _coerceIntegerArg(precision),
+        halfToEven: true,
       ),
     ),
   },
 );
 
-XPathSequence _evalRoundHalfToEven(XPathNumeric? arg, XPathInteger? precision) {
+XPathSequence _evalRound(
+  XPathNumeric? arg,
+  XPathInteger? precision, {
+  bool halfToEven = false,
+}) {
   if (arg == null) return XPathSequence.empty;
   if (precision != null && precision.value > BigInt.from(1000)) {
     return XPathSequence.single(arg);
@@ -309,13 +227,14 @@ XPathSequence _evalRoundHalfToEven(XPathNumeric? arg, XPathInteger? precision) {
     final floor = scaled.floorToDouble();
     final diff = scaled - floor;
     final double rounded;
-    if ((diff - 0.5).abs() < 1e-12) {
-      final isEven = (floor % 2.0).abs() == 0.0;
-      rounded = isEven ? floor : floor + 1.0;
-    } else if (diff > 0.5) {
-      rounded = floor + 1.0;
+    if (halfToEven) {
+      if ((diff - 0.5).abs() < 1e-12) {
+        rounded = (floor % 2.0).abs() == 0.0 ? floor : floor + 1.0;
+      } else {
+        rounded = diff > 0.5 ? floor + 1.0 : floor;
+      }
     } else {
-      rounded = floor;
+      rounded = diff >= 0.5 ? floor + 1.0 : floor;
     }
     var result = rounded / factor;
     if (result == 0.0 && val.isNegative) {
@@ -332,29 +251,7 @@ XPathSequence _evalRoundHalfToEven(XPathNumeric? arg, XPathInteger? precision) {
       return XPathSequence.single(XPathInteger(BigInt.zero, arg.type));
     }
     final factor = BigInt.from(10).pow(shift);
-    final v = arg.value;
-    final q = v ~/ factor;
-    final r = v.remainder(factor);
-    final BigInt roundedQ;
-    if (v >= BigInt.zero) {
-      final comp = (r * BigInt.two).compareTo(factor);
-      if (comp > 0) {
-        roundedQ = q + BigInt.one;
-      } else if (comp < 0) {
-        roundedQ = q;
-      } else {
-        roundedQ = q.isEven ? q : q + BigInt.one;
-      }
-    } else {
-      final comp = ((-r) * BigInt.two).compareTo(factor);
-      if (comp > 0) {
-        roundedQ = q - BigInt.one;
-      } else if (comp < 0) {
-        roundedQ = q;
-      } else {
-        roundedQ = q.isEven ? q : q - BigInt.one;
-      }
-    }
+    final roundedQ = _roundBigInt(arg.value, factor, halfToEven: halfToEven);
     return XPathSequence.single(XPathInteger(roundedQ * factor, arg.type));
   } else {
     final d = arg as XPathDecimal;
@@ -364,34 +261,38 @@ XPathSequence _evalRoundHalfToEven(XPathNumeric? arg, XPathInteger? precision) {
       return XPathSequence.single(XPathDecimal.zero);
     }
     final factor = BigInt.from(10).pow(shift);
-    final v = d.unscaledValue;
-    final q = v ~/ factor;
-    final r = v.remainder(factor);
-    final BigInt roundedQ;
-    if (v >= BigInt.zero) {
-      final comp = (r * BigInt.two).compareTo(factor);
-      if (comp > 0) {
-        roundedQ = q + BigInt.one;
-      } else if (comp < 0) {
-        roundedQ = q;
-      } else {
-        roundedQ = q.isEven ? q : q + BigInt.one;
-      }
-    } else {
-      final comp = ((-r) * BigInt.two).compareTo(factor);
-      if (comp > 0) {
-        roundedQ = q - BigInt.one;
-      } else if (comp < 0) {
-        roundedQ = q;
-      } else {
-        roundedQ = q.isEven ? q : q - BigInt.one;
-      }
-    }
+    final roundedQ = _roundBigInt(
+      d.unscaledValue,
+      factor,
+      halfToEven: halfToEven,
+    );
     if (p < 0) {
       final mult = BigInt.from(10).pow(-p);
       return XPathSequence.single(XPathDecimal(roundedQ * mult, 0));
     }
     return XPathSequence.single(XPathDecimal(roundedQ, p));
+  }
+}
+
+BigInt _roundBigInt(BigInt value, BigInt factor, {required bool halfToEven}) {
+  final q = value ~/ factor;
+  final r = value.remainder(factor);
+  if (value >= BigInt.zero) {
+    final comp = (r * BigInt.two).compareTo(factor);
+    if (halfToEven) {
+      if (comp > 0) return q + BigInt.one;
+      if (comp < 0) return q;
+      return q.isEven ? q : q + BigInt.one;
+    }
+    return comp >= 0 ? q + BigInt.one : q;
+  } else {
+    final comp = ((-r) * BigInt.two).compareTo(factor);
+    if (halfToEven) {
+      if (comp > 0) return q - BigInt.one;
+      if (comp < 0) return q;
+      return q.isEven ? q : q - BigInt.one;
+    }
+    return comp > 0 ? q - BigInt.one : q;
   }
 }
 

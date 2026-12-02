@@ -5,6 +5,7 @@ import '../../xml/nodes/node.dart';
 import '../../xml/nodes/text.dart';
 import '../exceptions/error_code.dart';
 import '../exceptions/evaluation_exception.dart';
+import 'json_escape.dart';
 
 class XmlToJsonSerializer {
   new({this.indent = false});
@@ -268,109 +269,77 @@ class XmlToJsonSerializer {
   }
 
   String _serializeJsonStringContent(String text, {required bool isEscaped}) {
-    final sb = StringBuffer();
-    sb.write('"');
-    if (!isEscaped) {
-      for (var i = 0; i < text.length; i++) {
-        final ch = text.codeUnitAt(i);
+    if (!isEscaped) return escapeJsonString(text);
+    final sb = StringBuffer('"');
+    var i = 0;
+    while (i < text.length) {
+      final ch = text.codeUnitAt(i);
+      if (ch == 0x5C) {
+        if (i + 1 >= text.length) {
+          throw XPathEvaluationException(
+            XPathErrorCode.FOJS0007,
+            'Unterminated escape sequence in escaped string',
+          );
+        }
+        final next = text.codeUnitAt(i + 1);
+        if (next == 0x22 ||
+            next == 0x5C ||
+            next == 0x2F ||
+            next == 0x62 ||
+            next == 0x66 ||
+            next == 0x6E ||
+            next == 0x72 ||
+            next == 0x74) {
+          sb.writeCharCode(0x5C);
+          sb.writeCharCode(next);
+          i += 2;
+        } else if (next == 0x75) {
+          if (i + 5 >= text.length) {
+            throw XPathEvaluationException(
+              XPathErrorCode.FOJS0007,
+              'Incomplete \\uXXXX escape in escaped string',
+            );
+          }
+          final hex = text.substring(i + 2, i + 6);
+          final code = int.tryParse(hex, radix: 16);
+          if (code == null) {
+            throw XPathEvaluationException(
+              XPathErrorCode.FOJS0007,
+              'Invalid hex in \\uXXXX escape in escaped string',
+            );
+          }
+          sb.write('\\u$hex');
+          i += 6;
+        } else {
+          throw XPathEvaluationException(
+            XPathErrorCode.FOJS0007,
+            'Invalid escape sequence in escaped string: \\${String.fromCharCode(next)}',
+          );
+        }
+      } else if (ch == 0x22) {
+        sb.write(r'\"');
+        i++;
+      } else if (ch < 0x20 || (ch >= 0x7F && ch <= 0x9F)) {
         switch (ch) {
-          case 0x22: // "
-            sb.write(r'\"');
-          case 0x5C: // \
-            sb.write(r'\\');
-          case 0x2F: // /
-            sb.write(r'\/');
-          case 0x08: // \b
+          case 0x08:
             sb.write(r'\b');
-          case 0x0C: // \f
+          case 0x0C:
             sb.write(r'\f');
-          case 0x0A: // \n
+          case 0x0A:
             sb.write(r'\n');
-          case 0x0D: // \r
+          case 0x0D:
             sb.write(r'\r');
-          case 0x09: // \t
+          case 0x09:
             sb.write(r'\t');
           default:
-            if (ch < 0x20 || (ch >= 0x7F && ch <= 0x9F)) {
-              sb.write(
-                '\\u${ch.toRadixString(16).toUpperCase().padLeft(4, '0')}',
-              );
-            } else {
-              sb.writeCharCode(ch);
-            }
-        }
-      }
-    } else {
-      var i = 0;
-      while (i < text.length) {
-        final ch = text.codeUnitAt(i);
-        if (ch == 0x5C) {
-          if (i + 1 >= text.length) {
-            throw XPathEvaluationException(
-              XPathErrorCode.FOJS0007,
-              'Unterminated escape sequence in escaped string',
+            sb.write(
+              '\\u${ch.toRadixString(16).toUpperCase().padLeft(4, '0')}',
             );
-          }
-          final next = text.codeUnitAt(i + 1);
-          if (next == 0x22 ||
-              next == 0x5C ||
-              next == 0x2F ||
-              next == 0x62 ||
-              next == 0x66 ||
-              next == 0x6E ||
-              next == 0x72 ||
-              next == 0x74) {
-            sb.writeCharCode(0x5C);
-            sb.writeCharCode(next);
-            i += 2;
-          } else if (next == 0x75) {
-            if (i + 5 >= text.length) {
-              throw XPathEvaluationException(
-                XPathErrorCode.FOJS0007,
-                'Incomplete \\uXXXX escape in escaped string',
-              );
-            }
-            final hex = text.substring(i + 2, i + 6);
-            final code = int.tryParse(hex, radix: 16);
-            if (code == null) {
-              throw XPathEvaluationException(
-                XPathErrorCode.FOJS0007,
-                'Invalid hex in \\uXXXX escape in escaped string',
-              );
-            }
-            sb.write('\\u$hex');
-            i += 6;
-          } else {
-            throw XPathEvaluationException(
-              XPathErrorCode.FOJS0007,
-              'Invalid escape sequence in escaped string: \\${String.fromCharCode(next)}',
-            );
-          }
-        } else if (ch == 0x22) {
-          sb.write(r'\"');
-          i++;
-        } else if (ch < 0x20 || (ch >= 0x7F && ch <= 0x9F)) {
-          switch (ch) {
-            case 0x08:
-              sb.write(r'\b');
-            case 0x0C:
-              sb.write(r'\f');
-            case 0x0A:
-              sb.write(r'\n');
-            case 0x0D:
-              sb.write(r'\r');
-            case 0x09:
-              sb.write(r'\t');
-            default:
-              sb.write(
-                '\\u${ch.toRadixString(16).toUpperCase().padLeft(4, '0')}',
-              );
-          }
-          i++;
-        } else {
-          sb.writeCharCode(ch);
-          i++;
         }
+        i++;
+      } else {
+        sb.writeCharCode(ch);
+        i++;
       }
     }
     sb.write('"');

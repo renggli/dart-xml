@@ -334,11 +334,11 @@ final class XPathDateTime extends XPathAtomic {
 
   /// Adds a [duration] to this date-time.
   XPathDateTime add(Duration duration) =>
-      _wrapDateTime(toDateTime().add(duration), this);
+      wrapDateTime(toDateTime().add(duration), this);
 
   /// Subtracts a [duration] from this date-time.
   XPathDateTime subtract(Duration duration) =>
-      _wrapDateTime(toDateTime().subtract(duration), this);
+      wrapDateTime(toDateTime().subtract(duration), this);
 
   /// Calculates the difference between this and [other] date-time.
   Duration difference(XPathDateTime other) =>
@@ -492,33 +492,20 @@ final class XPathDateTime extends XPathAtomic {
     final match = _dateTimeRegExp.firstMatch(value);
     if (match == null) return null;
 
-    final tzStr = match.namedGroup('timezone');
-    final offset = _parseTimezoneOffsetMinutes(tzStr);
-    if (tzStr != null && offset == null) return null;
+    final tz = _parseTimezoneGroup(match);
+    if (!tz.valid) return null;
+    final offset = tz.offset;
     if (type == xsDateTimeStamp && offset == null) return null;
 
-    final yr = int.tryParse(match.namedGroup('year') ?? '');
+    final yr = int.tryParse(match.namedGroup('year')!);
     if (yr == null) return null;
 
-    final mo = int.tryParse(match.namedGroup('month') ?? '');
-    if (mo == null) return null;
-
-    final dy = int.tryParse(match.namedGroup('day') ?? '');
-    if (dy == null) return null;
-
-    final hr = int.tryParse(match.namedGroup('hour') ?? '');
-    if (hr == null) return null;
-
-    final mn = int.tryParse(match.namedGroup('minute') ?? '');
-    if (mn == null) return null;
-
-    final scDouble = double.tryParse(match.namedGroup('second') ?? '');
-    if (scDouble == null) return null;
-
-    final sc = scDouble.truncate();
-    final frac = scDouble - sc;
-    final ms = (frac * 1000).truncate();
-    final us = ((frac * 1000000) - (ms * 1000)).round();
+    final mo = int.parse(match.namedGroup('month')!);
+    final dy = int.parse(match.namedGroup('day')!);
+    final hr = int.parse(match.namedGroup('hour')!);
+    final mn = int.parse(match.namedGroup('minute')!);
+    final scDouble = double.parse(match.namedGroup('second')!);
+    final (:second, :millisecond, :microsecond) = _splitSeconds(scDouble);
 
     if (!_validateDateTime(yr, mo, dy, hr, mn, scDouble)) return null;
 
@@ -542,7 +529,18 @@ final class XPathDateTime extends XPathAtomic {
       );
     }
 
-    return XPathDateTime(yr, mo, dy, hr, mn, sc, ms, us, offset, type);
+    return XPathDateTime(
+      yr,
+      mo,
+      dy,
+      hr,
+      mn,
+      second,
+      millisecond,
+      microsecond,
+      offset,
+      type,
+    );
   }
 
   /// Attempts to parse a string representation of an xs:dateTimeStamp.
@@ -554,22 +552,18 @@ final class XPathDateTime extends XPathAtomic {
     final match = _dateRegExp.firstMatch(value);
     if (match == null) return null;
 
-    final tzStr = match.namedGroup('timezone');
-    final offset = _parseTimezoneOffsetMinutes(tzStr);
-    if (tzStr != null && offset == null) return null;
+    final tz = _parseTimezoneGroup(match);
+    if (!tz.valid) return null;
 
-    final yr = int.tryParse(match.namedGroup('year') ?? '');
+    final yr = int.tryParse(match.namedGroup('year')!);
     if (yr == null) return null;
 
-    final mo = int.tryParse(match.namedGroup('month') ?? '');
-    if (mo == null) return null;
-
-    final dy = int.tryParse(match.namedGroup('day') ?? '');
-    if (dy == null) return null;
+    final mo = int.parse(match.namedGroup('month')!);
+    final dy = int.parse(match.namedGroup('day')!);
 
     if (!_validateDateTime(yr, mo, dy, 0, 0, 0.0)) return null;
 
-    return XPathDateTime.date(yr, mo, dy, offset);
+    return XPathDateTime.date(yr, mo, dy, tz.offset);
   }
 
   /// Attempts to parse a string representation of a time.
@@ -577,31 +571,28 @@ final class XPathDateTime extends XPathAtomic {
     final match = _timeRegExp.firstMatch(value);
     if (match == null) return null;
 
-    final tzStr = match.namedGroup('timezone');
-    final offset = _parseTimezoneOffsetMinutes(tzStr);
-    if (tzStr != null && offset == null) return null;
+    final tz = _parseTimezoneGroup(match);
+    if (!tz.valid) return null;
 
-    final hr = int.tryParse(match.namedGroup('hour') ?? '');
-    if (hr == null) return null;
-
-    final mn = int.tryParse(match.namedGroup('minute') ?? '');
-    if (mn == null) return null;
-
-    final scDouble = double.tryParse(match.namedGroup('second') ?? '');
-    if (scDouble == null) return null;
-
-    final sc = scDouble.truncate();
-    final frac = scDouble - sc;
-    final ms = (frac * 1000).truncate();
-    final us = ((frac * 1000000) - (ms * 1000)).round();
+    final hr = int.parse(match.namedGroup('hour')!);
+    final mn = int.parse(match.namedGroup('minute')!);
+    final scDouble = double.parse(match.namedGroup('second')!);
+    final (:second, :millisecond, :microsecond) = _splitSeconds(scDouble);
 
     if (!_validateDateTime(1970, 1, 1, hr, mn, scDouble)) return null;
 
     if (hr == 24) {
-      return XPathDateTime.time(0, 0, 0, 0, 0, offset);
+      return XPathDateTime.time(0, 0, 0, 0, 0, tz.offset);
     }
 
-    return XPathDateTime.time(hr, mn, sc, ms, us, offset);
+    return XPathDateTime.time(
+      hr,
+      mn,
+      second,
+      millisecond,
+      microsecond,
+      tz.offset,
+    );
   }
 
   /// Attempts to parse a string representation of a gYearMonth.
@@ -609,19 +600,17 @@ final class XPathDateTime extends XPathAtomic {
     final match = _yearMonthRegExp.firstMatch(value);
     if (match == null) return null;
 
-    final tzStr = match.namedGroup('timezone');
-    final offset = _parseTimezoneOffsetMinutes(tzStr);
-    if (tzStr != null && offset == null) return null;
+    final tz = _parseTimezoneGroup(match);
+    if (!tz.valid) return null;
 
-    final yr = int.tryParse(match.namedGroup('year') ?? '');
+    final yr = int.tryParse(match.namedGroup('year')!);
     if (yr == null) return null;
 
-    final mo = int.tryParse(match.namedGroup('month') ?? '');
-    if (mo == null) return null;
+    final mo = int.parse(match.namedGroup('month')!);
 
     if (!_validateDateTime(yr, mo, 1, 0, 0, 0.0)) return null;
 
-    return XPathDateTime.yearMonth(yr, mo, offset);
+    return XPathDateTime.yearMonth(yr, mo, tz.offset);
   }
 
   /// Attempts to parse a string representation of a gYear.
@@ -629,16 +618,15 @@ final class XPathDateTime extends XPathAtomic {
     final match = _yearRegExp.firstMatch(value);
     if (match == null) return null;
 
-    final tzStr = match.namedGroup('timezone');
-    final offset = _parseTimezoneOffsetMinutes(tzStr);
-    if (tzStr != null && offset == null) return null;
+    final tz = _parseTimezoneGroup(match);
+    if (!tz.valid) return null;
 
-    final yr = int.tryParse(match.namedGroup('year') ?? '');
+    final yr = int.tryParse(match.namedGroup('year')!);
     if (yr == null) return null;
 
     if (!_validateDateTime(yr, 1, 1, 0, 0, 0.0)) return null;
 
-    return XPathDateTime.year(yr, offset);
+    return XPathDateTime.year(yr, tz.offset);
   }
 
   /// Attempts to parse a string representation of a gMonthDay.
@@ -646,19 +634,15 @@ final class XPathDateTime extends XPathAtomic {
     final match = _monthDayRegExp.firstMatch(value);
     if (match == null) return null;
 
-    final tzStr = match.namedGroup('timezone');
-    final offset = _parseTimezoneOffsetMinutes(tzStr);
-    if (tzStr != null && offset == null) return null;
+    final tz = _parseTimezoneGroup(match);
+    if (!tz.valid) return null;
 
-    final mo = int.tryParse(match.namedGroup('month') ?? '');
-    if (mo == null) return null;
-
-    final dy = int.tryParse(match.namedGroup('day') ?? '');
-    if (dy == null) return null;
+    final mo = int.parse(match.namedGroup('month')!);
+    final dy = int.parse(match.namedGroup('day')!);
 
     if (!_validateDateTime(1972, mo, dy, 0, 0, 0.0)) return null;
 
-    return XPathDateTime.monthDay(mo, dy, offset);
+    return XPathDateTime.monthDay(mo, dy, tz.offset);
   }
 
   /// Attempts to parse a string representation of a gMonth.
@@ -666,14 +650,13 @@ final class XPathDateTime extends XPathAtomic {
     final match = _monthRegExp.firstMatch(value);
     if (match == null) return null;
 
-    final tzStr = match.namedGroup('timezone');
-    final offset = _parseTimezoneOffsetMinutes(tzStr);
-    if (tzStr != null && offset == null) return null;
+    final tz = _parseTimezoneGroup(match);
+    if (!tz.valid) return null;
 
-    final mo = int.tryParse(match.namedGroup('month') ?? '');
-    if (mo == null || mo < 1 || mo > 12) return null;
+    final mo = int.parse(match.namedGroup('month')!);
+    if (mo < 1 || mo > 12) return null;
 
-    return XPathDateTime.month(mo, offset);
+    return XPathDateTime.month(mo, tz.offset);
   }
 
   /// Attempts to parse a string representation of a gDay.
@@ -681,18 +664,33 @@ final class XPathDateTime extends XPathAtomic {
     final match = _dayRegExp.firstMatch(value);
     if (match == null) return null;
 
-    final tzStr = match.namedGroup('timezone');
-    final offset = _parseTimezoneOffsetMinutes(tzStr);
-    if (tzStr != null && offset == null) return null;
+    final tz = _parseTimezoneGroup(match);
+    if (!tz.valid) return null;
 
-    final dy = int.tryParse(match.namedGroup('day') ?? '');
-    if (dy == null || dy < 1 || dy > 31) return null;
+    final dy = int.parse(match.namedGroup('day')!);
+    if (dy < 1 || dy > 31) return null;
 
-    return XPathDateTime.day(dy, offset);
+    return XPathDateTime.day(dy, tz.offset);
   }
 }
 
-XPathDateTime _wrapDateTime(DateTime result, XPathDateTime original) {
+({bool valid, int? offset}) _parseTimezoneGroup(RegExpMatch match) {
+  final tzStr = match.namedGroup('timezone');
+  final offset = _parseTimezoneOffsetMinutes(tzStr);
+  return (valid: tzStr == null || offset != null, offset: offset);
+}
+
+({int second, int millisecond, int microsecond}) _splitSeconds(
+  double scDouble,
+) {
+  final second = scDouble.truncate();
+  final frac = scDouble - second;
+  final millisecond = (frac * 1000).truncate();
+  final microsecond = ((frac * 1000000) - (millisecond * 1000)).round();
+  return (second: second, millisecond: millisecond, microsecond: microsecond);
+}
+
+XPathDateTime wrapDateTime(DateTime result, XPathDateTime original) {
   final offset = original.timezoneOffsetMinutes;
   return XPathDateTime.fromParts(
     year: original.year != null ? result.year : null,
