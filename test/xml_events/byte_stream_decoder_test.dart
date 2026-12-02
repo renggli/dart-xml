@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -203,6 +204,56 @@ void main() {
       check(events[0]).isA<XmlStartElementEvent>();
       check(events[1]).isA<XmlTextEvent>();
       check(events[2]).isA<XmlEndElementEvent>();
+    });
+
+    test('oversized xml declaration hits prolog buffer cap', () async {
+      final xml = '<?xml ${' ' * 4200}?><root/>';
+      final decoded = await Stream.fromIterable(
+        utf8.encode(xml).map((b) => [b]),
+      ).decodeXmlStream().join();
+      check(decoded).equals(xml);
+    });
+
+    test('xml-like prefix with non-l fifth byte flushes immediately', () async {
+      const xml = '<?xmx version="1.0"?><root/>';
+      final decoded = await Stream.fromIterable(
+        utf8.encode(xml).map((b) => [b]),
+      ).decodeXmlStream().join();
+      check(decoded).equals(xml);
+    });
+
+    test('empty chunk in utf-16 stream after initialization', () async {
+      const xml = '<root>hello</root>';
+      final beBytes = <int>[0xFE, 0xFF];
+      for (final codeUnit in xml.codeUnits) {
+        beBytes.add((codeUnit >> 8) & 0xFF);
+        beBytes.add(codeUnit & 0xFF);
+      }
+      final decoded = await Stream.fromIterable([
+        beBytes.sublist(0, 8),
+        <int>[],
+        beBytes.sublist(8),
+      ]).decodeXmlStream().join();
+      check(decoded).equals(xml);
+    });
+
+    test('pause and resume decoded stream subscription', () async {
+      const xml = '<root><child>hello</child></root>';
+      final chunks = utf8.encode(xml).map((b) => [b]);
+      final buffer = StringBuffer();
+      final completer = Completer<void>();
+      late StreamSubscription<String> subscription;
+      subscription = Stream.fromIterable(chunks).decodeXmlStream().listen(
+        (chunk) {
+          buffer.write(chunk);
+          subscription.pause();
+          scheduleMicrotask(subscription.resume);
+        },
+        onDone: completer.complete,
+        onError: completer.completeError,
+      );
+      await completer.future;
+      check(buffer.toString()).equals(xml);
     });
   });
 

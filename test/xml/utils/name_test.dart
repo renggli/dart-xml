@@ -177,5 +177,9 @@ void main() {
       check(differentNamespace == original).isFalse;
       check(original.hashCode == differentNamespace.hashCode).isFalse;
     });
+    test('non-XmlName comparison', () {
+      // ignore: unrelated_type_equality_checks
+      check(original == 'foo:bar').isFalse;
+    });
   });
 }
