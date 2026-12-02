@@ -6,6 +6,7 @@ import '../nodes/text.dart';
 import 'descendants.dart';
 import 'mutator.dart';
 
+/// Extension providing text and XML string accessors on [XmlNode].
 extension XmlStringExtension on XmlNode {
   /// The concatenated text value of this node and its descendants.
   ///

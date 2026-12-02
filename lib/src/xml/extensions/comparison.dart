@@ -7,6 +7,7 @@ import '../nodes/node.dart';
 import '../nodes/processing.dart';
 import 'parent.dart';
 
+/// Extension providing equality and document-position comparisons on [XmlNode].
 extension XmlComparisonExtension on XmlNode {
   /// Whether this node is equal to [other].
   ///

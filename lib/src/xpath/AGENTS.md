@@ -24,27 +24,26 @@ The data model is rooted in `XPathItem`:
 
 ```mermaid
 graph TD
-    XPathSequence["XPathSequence (Iterable<XPathItem>)"]
-    XPathItem["XPathItem (sealed)"]
+    XPathSequence["XPathSequence (sealed, Iterable<XPathItem>)"]
+    XPathItem["XPathItem (abstract interface)"]
     XPathNode["XPathNode (XmlNode wrapper)"]
-    XPathAtomic["XPathAtomic (sealed, Comparable)"]
-    XPathFunctionItem["XPathFunctionItem (sealed, arity)"]
+    XPathAtomic["XPathAtomic (abstract, Comparable)"]
+    XPathFunctionItem["XPathFunctionItem (abstract, arity)"]
 
     XPathSequence -->|contains 0..N| XPathItem
     XPathItem --> XPathNode
     XPathItem --> XPathAtomic
     XPathItem --> XPathFunctionItem
 
-    XPathAtomic --> XPathNumeric["XPathNumeric (abstract)"]
+    XPathAtomic --> XPathNumeric["XPathNumeric (sealed)"]
     XPathNumeric --> XPathInteger["XPathInteger (BigInt)"]
     XPathNumeric --> XPathDecimal["XPathDecimal (BigInt, scale)"]
     XPathNumeric --> XPathDouble["XPathDouble (double)"]
-    XPathNumeric --> XPathFloat["XPathFloat (double clamped)"]
 
     XPathAtomic --> XPathString["XPathString / XPathUntypedAtomic / XPathAnyUri"]
     XPathAtomic --> XPathBoolean["XPathBoolean (true / false const)"]
-    XPathAtomic --> XPathBinary["XPathBase64Binary / XPathHexBinary"]
-    XPathAtomic --> XPathTemporal["XPathDateTime / XPathDate / XPathTime / XPathDuration"]
+    XPathAtomic --> XPathBinary["XPathBinary"]
+    XPathAtomic --> XPathTemporal["XPathDateTime / XPathDuration"]
     XPathAtomic --> XPathQName["XPathQName"]
 
     XPathFunctionItem --> XPathFunction["XPathFunction (builtin / inline)"]

@@ -63,7 +63,7 @@ final args.ArgParser _argumentParser = args.ArgParser()
   );
 
 void _printUsage([int exitCode = 0]) {
-  stdout.writeln('Usage: ip_lookup -s [query]');
+  stdout.writeln('Usage: ip_api [options] [query]');
   stdout.writeln();
   stdout.writeln(_argumentParser.usage);
   exit(exitCode);

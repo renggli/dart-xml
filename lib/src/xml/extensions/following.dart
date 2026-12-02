@@ -4,6 +4,7 @@ import '../nodes/attribute.dart';
 import '../nodes/element.dart';
 import '../nodes/node.dart';
 
+/// Extension providing following-node traversal on [XmlNode].
 extension XmlFollowingExtension on XmlNode {
   /// A lazy [Iterable] of the nodes following this node in document order.
   Iterable<XmlNode> get following => XmlFollowingIterable(this);

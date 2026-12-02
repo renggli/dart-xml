@@ -3,6 +3,7 @@ import '../nodes/attribute.dart';
 import '../nodes/element.dart';
 import '../nodes/node.dart';
 
+/// Extension providing sibling navigation on [XmlNode].
 extension XmlSiblingExtension on XmlNode {
   /// The siblings of this node in a [List].
   ///

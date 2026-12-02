@@ -3,6 +3,7 @@ import '../nodes/node.dart';
 import '../utils/name_matcher.dart';
 import 'descendants.dart';
 
+/// Extension providing element lookup methods on [XmlNode].
 extension XmlFindExtension on XmlNode {
   /// Returns a lazy [Iterable] of the direct child elements in document
   /// order with the specified tag [name] and [namespaceUri].

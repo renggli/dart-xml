@@ -3,6 +3,7 @@ import 'dart:collection';
 import '../nodes/element.dart';
 import '../nodes/node.dart';
 
+/// Extension providing descendant traversal on [XmlNode].
 extension XmlDescendantsExtension on XmlNode {
   /// A lazy [Iterable] of the descendants of this node in document order.
   Iterable<XmlNode> get descendants => XmlDescendantsIterable(this);

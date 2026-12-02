@@ -3,6 +3,7 @@ import 'dart:collection';
 import '../nodes/element.dart';
 import '../nodes/node.dart';
 
+/// Extension providing ancestor traversal on [XmlNode].
 extension XmlAncestorsExtension on XmlNode {
   /// A lazy [Iterable] of the ancestors of this node in reverse document order.
   Iterable<XmlNode> get ancestors => XmlAncestorsIterable(this);

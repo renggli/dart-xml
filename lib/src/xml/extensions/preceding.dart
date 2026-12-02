@@ -4,6 +4,7 @@ import '../nodes/element.dart';
 import '../nodes/node.dart';
 import 'parent.dart';
 
+/// Extension providing preceding-node traversal on [XmlNode].
 extension XmlPrecedingExtension on XmlNode {
   /// A lazy [Iterable] of the nodes preceding this node in document order.
   Iterable<XmlNode> get preceding => XmlPrecedingIterable(this);

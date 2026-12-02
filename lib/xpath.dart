@@ -117,6 +117,7 @@ export 'src/xpath/xdm/types.dart'
         xsUntypedAtomic,
         xsYearMonthDuration;
 
+/// Extension providing XPath 3.1 evaluation methods on [XmlNode].
 extension XPathExtension on XmlNode {
   /// Returns an iterable over the nodes matching the provided XPath
   /// [expression].

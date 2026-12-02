@@ -2,6 +2,7 @@ import '../nodes/document.dart';
 import '../nodes/element.dart';
 import '../nodes/node.dart';
 
+/// Extension providing parent and root accessors on [XmlNode].
 extension XmlParentExtension on XmlNode {
   /// The root of the tree in which this node is found, whether that's
   /// a document or another element.

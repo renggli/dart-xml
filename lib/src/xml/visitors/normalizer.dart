@@ -6,6 +6,7 @@ import '../nodes/text.dart';
 import '../utils/predicate.dart';
 import 'visitor.dart';
 
+/// Extension providing subtree normalization on [XmlNode].
 extension XmlNormalizerExtension on XmlNode {
   /// Puts all child nodes into a normalized form.
   ///

@@ -39,7 +39,7 @@ final args.ArgParser _argumentParser = args.ArgParser()
   ..addOption(
     'indent',
     abbr: 'i',
-    help: 'Customize the indention when pretty printing.',
+    help: 'Customize the indentation when pretty printing.',
     defaultsTo: '  ',
   )
   ..addOption(
