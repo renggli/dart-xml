@@ -1,6 +1,5 @@
 import 'package:checks/checks.dart';
 import 'package:test/scaffolding.dart';
-import 'package:xml/src/xpath/evaluation/cardinality.dart';
 import 'package:xml/src/xpath/functions/node.dart';
 import 'package:xml/src/xpath/xdm/function_item.dart';
 import 'package:xml/xpath.dart';
@@ -152,6 +151,10 @@ void main() {
       check(standardTypes['map(*)']).equals(xsMap);
       check(standardTypes['array(*)']).equals(xsArray);
       check(standardTypes['non-existent-type']).isNull;
+    });
+    test('standardTypes is unmodifiable', () {
+      check(() => standardTypes['custom'] = xsString)
+          .throws<UnsupportedError>();
     });
   });
 

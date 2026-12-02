@@ -8,30 +8,114 @@ import 'src/xpath/xdm/functions/function.dart';
 import 'src/xpath/xdm/item.dart';
 import 'src/xpath/xdm/sequence.dart';
 
-export 'src/xml/utils/name_parser.dart' show isValidNCName, isValidQName;
-export 'src/xpath/evaluation/configuration.dart';
+export 'src/xpath/evaluation/cardinality.dart' show XPathCardinality;
+export 'src/xpath/evaluation/configuration.dart'
+    show XPathConfiguration, XPathTraceCallback, XPathUnparsedTextLoader;
 export 'src/xpath/evaluation/context.dart' show XPathContext;
-export 'src/xpath/exceptions/error_code.dart';
-export 'src/xpath/exceptions/evaluation_exception.dart';
-export 'src/xpath/exceptions/parser_exception.dart';
+export 'src/xpath/exceptions/error_code.dart' show XPathErrorCode;
+export 'src/xpath/exceptions/evaluation_exception.dart'
+    show XPathEvaluationException;
+export 'src/xpath/exceptions/parser_exception.dart' show XPathParserException;
 export 'src/xpath/generator.dart' show XPathGenerator;
-export 'src/xpath/xdm/atomic.dart';
-export 'src/xpath/xdm/atomic/binary.dart';
-export 'src/xpath/xdm/atomic/boolean.dart';
-export 'src/xpath/xdm/atomic/date_time.dart';
-export 'src/xpath/xdm/atomic/duration.dart';
-export 'src/xpath/xdm/atomic/numeric.dart';
+export 'src/xpath/xdm/atomic.dart' show XPathAtomic;
+export 'src/xpath/xdm/atomic/binary.dart' show XPathBinary;
+export 'src/xpath/xdm/atomic/boolean.dart' show XPathBoolean;
+export 'src/xpath/xdm/atomic/date_time.dart' show XPathDateTime;
+export 'src/xpath/xdm/atomic/duration.dart' show XPathDuration;
+export 'src/xpath/xdm/atomic/numeric.dart'
+    show XPathDecimal, XPathDouble, XPathInteger, XPathNumeric;
 export 'src/xpath/xdm/atomic/qname.dart' show XPathQName;
 export 'src/xpath/xdm/atomic/string.dart'
     show XPathAnyUri, XPathString, XPathUntypedAtomic;
-export 'src/xpath/xdm/function_item.dart' show XPathFunctionItem;
+export 'src/xpath/xdm/function_item.dart'
+    show
+        XPathFunction0,
+        XPathFunction1,
+        XPathFunction2,
+        XPathFunction3,
+        XPathFunctionItem,
+        XPathFunctionN;
 export 'src/xpath/xdm/functions/array.dart' show XPathArray;
 export 'src/xpath/xdm/functions/function.dart'
-    show XPathFunction, XPathFunctionCallback, XPathWrappedFunctionExtension;
+    show XPathFunction, XPathWrappedFunctionExtension;
 export 'src/xpath/xdm/functions/map.dart' show XPathMap;
 export 'src/xpath/xdm/item.dart' show XPathItem, XPathNode;
 export 'src/xpath/xdm/sequence.dart' show XPathSequence;
-export 'src/xpath/xdm/types.dart';
+export 'src/xpath/xdm/types.dart'
+    show
+        XPathArrayType,
+        XPathFunctionType,
+        XPathMapType,
+        XPathSequenceType,
+        XPathType,
+        allStandardTypes,
+        standardTypes,
+        xsAny,
+        xsAnyAtomicType,
+        xsAnyURI,
+        xsArray,
+        xsAttribute,
+        xsBase64Binary,
+        xsBoolean,
+        xsByte,
+        xsComment,
+        xsDate,
+        xsDateTime,
+        xsDateTimeStamp,
+        xsDayTimeDuration,
+        xsDecimal,
+        xsDocument,
+        xsDouble,
+        xsDuration,
+        xsENTITIES,
+        xsENTITY,
+        xsElement,
+        xsEmptySequence,
+        xsError,
+        xsFloat,
+        xsFunction,
+        xsGDay,
+        xsGMonth,
+        xsGMonthDay,
+        xsGYear,
+        xsGYearMonth,
+        xsHexBinary,
+        xsID,
+        xsIDREF,
+        xsIDREFS,
+        xsInt,
+        xsInteger,
+        xsItem,
+        xsLanguage,
+        xsLong,
+        xsMap,
+        xsNCName,
+        xsNMTOKENS,
+        xsNMToken,
+        xsNOTATION,
+        xsName,
+        xsNamespace,
+        xsNegativeInteger,
+        xsNode,
+        xsNonNegativeInteger,
+        xsNonPositiveInteger,
+        xsNormalizedString,
+        xsNumeric,
+        xsPositiveInteger,
+        xsProcessingInstruction,
+        xsQName,
+        xsSequence,
+        xsShort,
+        xsString,
+        xsText,
+        xsTime,
+        xsToken,
+        xsUnsignedByte,
+        xsUnsignedInt,
+        xsUnsignedLong,
+        xsUnsignedShort,
+        xsUntypedAtomic,
+        xsYearMonthDuration;
 
 extension XPathExtension on XmlNode {
   /// Returns an iterable over the nodes matching the provided XPath

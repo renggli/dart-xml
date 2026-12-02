@@ -4,12 +4,6 @@ import '../../evaluation/functions.dart';
 import '../function_item.dart';
 import '../sequence.dart';
 
-/// Callback signature for an XPath dynamic function call.
-typedef XPathFunctionCallback = XPathSequence Function(
-  XPathContext context,
-  List<XPathSequence> arguments,
-);
-
 /// A callable XPath function item (builtin, anonymous, or partial).
 final class XPathFunction extends XPathFunctionItem {
   /// Creates a callable XPath function item with the given [name], [arity], and [function] implementation.
@@ -22,7 +16,7 @@ final class XPathFunction extends XPathFunctionItem {
   final int arity;
 
   /// The underlying callback invoked when calling this function item.
-  final XPathFunctionCallback function;
+  final XPathFunctionN function;
 
   @override
   XPathSequence call(XPathContext context, List<XPathSequence> arguments) =>

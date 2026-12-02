@@ -1,3 +1,5 @@
+import 'package:meta/meta.dart';
+
 import '../../xml/utils/name.dart';
 import '../evaluation/context.dart';
 import '../evaluation/functions.dart';
@@ -304,6 +306,7 @@ class _XPathFunctionN extends XPathFunctionItem {
 }
 
 /// An [XPathFunctionItem] that represents an overloaded function group keyed by arity.
+@internal
 class XPathOverloadedFunction extends XPathFunctionItem {
   const new(this.name, this.byArity);
 

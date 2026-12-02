@@ -543,16 +543,17 @@ const xsDayTimeDuration = _XDMType(
 );
 
 /// Lookup table of all standard types by name and alias.
-final Map<String, XPathType> standardTypes = {
-  for (final type in allStandardTypes) ...{
-    type.name: type,
-    for (final alias in type.aliases) alias: type,
-    if (type.name.startsWith('xs:')) ...{
-      type.name.substring(3): type,
-      'Q{http://www.w3.org/2001/XMLSchema}${type.name.substring(3)}': type,
-    },
-  },
-};
+final Map<String, XPathType> standardTypes =
+    Map<String, XPathType>.unmodifiable({
+      for (final type in allStandardTypes) ...{
+        type.name: type,
+        for (final alias in type.aliases) alias: type,
+        if (type.name.startsWith('xs:')) ...{
+          type.name.substring(3): type,
+          'Q{http://www.w3.org/2001/XMLSchema}${type.name.substring(3)}': type,
+        },
+      },
+    });
 
 /// All standard built-in types.
 const allStandardTypes = <XPathType>[
