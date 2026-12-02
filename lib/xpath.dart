@@ -8,7 +8,6 @@ import 'src/xpath/xdm/functions/function.dart';
 import 'src/xpath/xdm/item.dart';
 import 'src/xpath/xdm/sequence.dart';
 
-export 'src/xpath/evaluation/cardinality.dart' show XPathCardinality;
 export 'src/xpath/evaluation/configuration.dart'
     show XPathConfiguration, XPathTraceCallback, XPathUnparsedTextLoader;
 export 'src/xpath/evaluation/context.dart' show XPathContext;
@@ -41,81 +40,7 @@ export 'src/xpath/xdm/functions/function.dart'
 export 'src/xpath/xdm/functions/map.dart' show XPathMap;
 export 'src/xpath/xdm/item.dart' show XPathItem, XPathNode;
 export 'src/xpath/xdm/sequence.dart' show XPathSequence;
-export 'src/xpath/xdm/types.dart'
-    show
-        XPathArrayType,
-        XPathFunctionType,
-        XPathMapType,
-        XPathSequenceType,
-        XPathType,
-        allStandardTypes,
-        standardTypes,
-        xsAny,
-        xsAnyAtomicType,
-        xsAnyURI,
-        xsArray,
-        xsAttribute,
-        xsBase64Binary,
-        xsBoolean,
-        xsByte,
-        xsComment,
-        xsDate,
-        xsDateTime,
-        xsDateTimeStamp,
-        xsDayTimeDuration,
-        xsDecimal,
-        xsDocument,
-        xsDouble,
-        xsDuration,
-        xsENTITIES,
-        xsENTITY,
-        xsElement,
-        xsEmptySequence,
-        xsError,
-        xsFloat,
-        xsFunction,
-        xsGDay,
-        xsGMonth,
-        xsGMonthDay,
-        xsGYear,
-        xsGYearMonth,
-        xsHexBinary,
-        xsID,
-        xsIDREF,
-        xsIDREFS,
-        xsInt,
-        xsInteger,
-        xsItem,
-        xsLanguage,
-        xsLong,
-        xsMap,
-        xsNCName,
-        xsNMTOKENS,
-        xsNMToken,
-        xsNOTATION,
-        xsName,
-        xsNamespace,
-        xsNegativeInteger,
-        xsNode,
-        xsNonNegativeInteger,
-        xsNonPositiveInteger,
-        xsNormalizedString,
-        xsNumeric,
-        xsPositiveInteger,
-        xsProcessingInstruction,
-        xsQName,
-        xsSequence,
-        xsShort,
-        xsString,
-        xsText,
-        xsTime,
-        xsToken,
-        xsUnsignedByte,
-        xsUnsignedInt,
-        xsUnsignedLong,
-        xsUnsignedShort,
-        xsUntypedAtomic,
-        xsYearMonthDuration;
+export 'src/xpath/xdm/types.dart' show XPathType;
 
 /// Extension providing XPath 3.1 evaluation methods on [XmlNode].
 extension XPathExtension on XmlNode {

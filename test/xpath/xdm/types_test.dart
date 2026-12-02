@@ -1,7 +1,9 @@
 import 'package:checks/checks.dart';
 import 'package:test/scaffolding.dart';
+import 'package:xml/src/xpath/evaluation/cardinality.dart';
 import 'package:xml/src/xpath/functions/node.dart';
 import 'package:xml/src/xpath/xdm/function_item.dart';
+import 'package:xml/src/xpath/xdm/types.dart';
 import 'package:xml/xpath.dart';
 
 /// The arity-1 variant of `fn:name` with declared param `node()?` and return `xs:string`.

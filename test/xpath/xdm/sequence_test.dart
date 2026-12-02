@@ -1,5 +1,6 @@
 import 'package:checks/checks.dart';
 import 'package:test/scaffolding.dart';
+import 'package:xml/src/xpath/evaluation/cardinality.dart';
 import 'package:xml/xml.dart';
 import 'package:xml/xpath.dart';
 

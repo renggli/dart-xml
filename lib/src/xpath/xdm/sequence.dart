@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import 'package:meta/meta.dart';
+
 import '../../xml/nodes/node.dart';
 import '../../xml/utils/name.dart';
 import '../evaluation/cardinality.dart';
@@ -166,6 +168,7 @@ sealed class XPathSequence extends Iterable<XPathItem> {
   }
 
   /// Whether this sequence satisfies [cardinality].
+  @internal
   bool hasCardinality(XPathCardinality cardinality) => switch (cardinality) {
     XPathCardinality.zeroOrMore => true,
     XPathCardinality.oneOrMore => isNotEmpty,

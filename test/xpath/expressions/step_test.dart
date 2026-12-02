@@ -7,6 +7,7 @@ import 'package:xml/src/xpath/expressions/name.dart';
 import 'package:xml/src/xpath/expressions/path.dart';
 import 'package:xml/src/xpath/expressions/step.dart';
 import 'package:xml/src/xpath/grammars/parser.dart';
+import 'package:xml/src/xpath/xdm/types.dart';
 import 'package:xml/xml.dart';
 import 'package:xml/xpath.dart';
 

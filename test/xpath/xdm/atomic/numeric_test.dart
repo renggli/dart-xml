@@ -1,6 +1,7 @@
 import 'package:checks/checks.dart';
 import 'package:test/scaffolding.dart';
 import 'package:xml/src/xpath/xdm/atomic/numeric.dart' show roundToFloat;
+import 'package:xml/src/xpath/xdm/types.dart';
 import 'package:xml/xpath.dart';
 
 import '../../../utils/checks.dart';

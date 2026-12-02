@@ -1,7 +1,7 @@
 import 'package:checks/checks.dart';
 import 'package:test/scaffolding.dart';
-
 import 'package:xml/src/xpath/operators/date_time.dart';
+import 'package:xml/src/xpath/xdm/types.dart';
 import 'package:xml/xpath.dart';
 
 XPathSequence seq(XPathItem value) => XPathSequence.single(value);
