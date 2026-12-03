@@ -3,11 +3,11 @@
 .dart_tool/
 .DS_Store
 .idea/
+.opencode/
 .packages
 .pub/
-.opencode/
 .qt3tests/
 *.iml
 coverage/
-doc/api/
+doc/
 pubspec.lock

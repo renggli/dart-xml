@@ -1,2 +1,12 @@
-AGENTS.md
-analysis_options.yaml
+.agents/
+.config/
+.dart_tool/
+.DS_Store
+.idea/
+.opencode/
+.packages
+.pub/
+.qt3tests/
+*.iml
+coverage/
+doc/
