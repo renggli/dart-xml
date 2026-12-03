@@ -19,7 +19,7 @@
 - Public API cleanup:
   - Rename `DtdExternalId` to `XmlDtdExternalId` (exported from `xml.dart` and `xml_events.dart` with a deprecated `DtdExternalId` alias).
   - Export `XPathContext` and `XPathFunction0`–`XPathFunctionN` from `xpath.dart`; hide internal XDM schema descriptors (`xs*`, `standardTypes`, `allStandardTypes`, `XPathCardinality`, and `XPathType` subclasses), `XPathWrappedFunctionExtension`, and internal `XPathType` members (`aliases` and constructor) from `xpath.dart`; deprecate `Callback`, `CallbackWithBuilder`, and `Predicate` typedefs.
-  - Make `XmlName` and `XPathSequence` `sealed`, `XmlToken` `abstract final`, and narrow `XmlParentException` to `XmlNode`.
+  - Tighten class modifiers (`sealed` on `XmlName` and `XPathSequence`, `abstract final` on `XmlToken`, `abstract base` on `XPathAtomic`, `XPathFunctionItem`, and `XPathType`, and `final` on concrete exception, configuration, context, and DTD ID classes) and narrow `XmlParentException` to `XmlNode`.
   - Replace the deprecated `const XmlName(local, [prefix])` constructor with `factory XmlName(String qualified, {String? namespaceUri})` and deprecate `XmlName.qualified`.
 - XPath 3.1 compliance and performance:
   - Unify `XmlNode.xpathGenerate` with `fn:path` (`Q{uri}local[index]`) while preserving `byId`.

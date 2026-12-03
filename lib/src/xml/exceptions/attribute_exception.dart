@@ -2,7 +2,7 @@ import 'exception.dart';
 import 'format_exception.dart';
 
 /// Exception thrown when there is an error with an attribute.
-class XmlAttributeException extends XmlException with XmlFormatException {
+final class XmlAttributeException extends XmlException with XmlFormatException {
   /// Creates a new [XmlAttributeException].
   new(super.message, {this.attributeName, this.buffer, this.position});
 

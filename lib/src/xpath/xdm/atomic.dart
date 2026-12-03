@@ -3,7 +3,7 @@ import '../exceptions/evaluation_exception.dart';
 import 'item.dart';
 
 /// Base class for all atomic values in the XDM 3.1 data model.
-abstract class XPathAtomic implements XPathItem, Comparable<XPathAtomic> {
+abstract base class XPathAtomic implements XPathItem, Comparable<XPathAtomic> {
   /// Creates an atomic value.
   const new();
 

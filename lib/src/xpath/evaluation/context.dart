@@ -7,7 +7,7 @@ import '../xdm/sequence.dart';
 import 'configuration.dart';
 
 /// Dynamic execution context to evaluate XPath expressions.
-class XPathContext {
+final class XPathContext {
   /// Creates a dynamic execution context.
   @internal
   new(

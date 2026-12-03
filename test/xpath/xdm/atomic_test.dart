@@ -5,7 +5,7 @@ import 'package:xml/xpath.dart';
 
 import '../../utils/checks.dart';
 
-class _CustomAtomic extends XPathAtomic {
+final class _CustomAtomic extends XPathAtomic {
   const new(this.value);
 
   @override

@@ -2,7 +2,7 @@ import 'exception.dart';
 import 'format_exception.dart';
 
 /// Exception thrown when there is an error with a namespace.
-class XmlNamespaceException extends XmlException with XmlFormatException {
+final class XmlNamespaceException extends XmlException with XmlFormatException {
   /// Creates a new [XmlNamespaceException].
   new(super.message, {this.buffer, this.position});
 

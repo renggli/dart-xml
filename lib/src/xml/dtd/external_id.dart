@@ -20,7 +20,7 @@ import '../utils/token.dart';
 ///   XmlAttributeType.DOUBLE_QUOTE,
 /// );
 /// ```
-class XmlDtdExternalId {
+final class XmlDtdExternalId {
   /// Creates an external ID with a public identifier and a system identifier.
   new public(
     String this.publicId,

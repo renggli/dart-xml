@@ -4,7 +4,7 @@ import '../nodes/node.dart';
 import 'exception.dart';
 
 /// Exception thrown when an unsupported node type is used.
-class XmlNodeTypeException extends XmlException {
+final class XmlNodeTypeException extends XmlException {
   /// Creates a new [XmlNodeTypeException].
   new(super.message, {required this.node, required this.types});
 

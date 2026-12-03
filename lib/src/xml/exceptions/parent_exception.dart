@@ -2,7 +2,7 @@ import '../nodes/node.dart';
 import 'exception.dart';
 
 /// Exception thrown when the parent relationship between nodes is invalid.
-class XmlParentException extends XmlException {
+final class XmlParentException extends XmlException {
   /// Creates a new [XmlParentException].
   new(super.message, {required this.node, this.parent});
 

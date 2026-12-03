@@ -9,7 +9,7 @@ import '../xdm/atomic/qname.dart';
 ///
 /// See <https://www.w3.org/2005/xqt-errors/> for details.
 @immutable
-class XPathErrorCode {
+final class XPathErrorCode {
   // Functions and Operators: Function application
   static const FOAP0001 = XPathErrorCode(
     'FOAP0001',

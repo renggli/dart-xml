@@ -218,7 +218,7 @@ void main() {
   });
 }
 
-class _CustomFunctionItem extends XPathFunctionItem {
+final class _CustomFunctionItem extends XPathFunctionItem {
   @override
   int get arity => 0;
 

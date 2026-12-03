@@ -32,7 +32,7 @@ typedef XPathFunctionN = XPathSequence Function(
 );
 
 /// Base class for all function items (functions, maps, arrays) in XDM 3.1.
-abstract class XPathFunctionItem implements XPathItem {
+abstract base class XPathFunctionItem implements XPathItem {
   /// Creates a function item.
   const new();
 
@@ -149,7 +149,7 @@ abstract class XPathFunctionItem implements XPathItem {
   String toString() => '${name.qualified}#$arity';
 }
 
-class _XPathFunction0 extends XPathFunctionItem {
+final class _XPathFunction0 extends XPathFunctionItem {
   const new(this.name, this._function, {this.returnType});
 
   @override
@@ -175,7 +175,7 @@ class _XPathFunction0 extends XPathFunctionItem {
   }
 }
 
-class _XPathFunction1 extends XPathFunctionItem {
+final class _XPathFunction1 extends XPathFunctionItem {
   const new(this.name, this._function, {this.parameterTypes, this.returnType});
 
   @override
@@ -204,7 +204,7 @@ class _XPathFunction1 extends XPathFunctionItem {
   }
 }
 
-class _XPathFunction2 extends XPathFunctionItem {
+final class _XPathFunction2 extends XPathFunctionItem {
   const new(this.name, this._function, {this.parameterTypes, this.returnType});
 
   @override
@@ -233,7 +233,7 @@ class _XPathFunction2 extends XPathFunctionItem {
   }
 }
 
-class _XPathFunction3 extends XPathFunctionItem {
+final class _XPathFunction3 extends XPathFunctionItem {
   const new(this.name, this._function, {this.parameterTypes, this.returnType});
 
   @override
@@ -262,7 +262,7 @@ class _XPathFunction3 extends XPathFunctionItem {
   }
 }
 
-class _XPathFunctionN extends XPathFunctionItem {
+final class _XPathFunctionN extends XPathFunctionItem {
   const new(
     this.name,
     this.arity,
@@ -307,7 +307,7 @@ class _XPathFunctionN extends XPathFunctionItem {
 
 /// An [XPathFunctionItem] that represents an overloaded function group keyed by arity.
 @internal
-class XPathOverloadedFunction extends XPathFunctionItem {
+final class XPathOverloadedFunction extends XPathFunctionItem {
   const new(this.name, this.byArity);
 
   @override
@@ -339,7 +339,7 @@ class XPathOverloadedFunction extends XPathFunctionItem {
   }
 }
 
-class _XPathVariadicFunction extends XPathFunctionItem {
+final class _XPathVariadicFunction extends XPathFunctionItem {
   const new(
     this.name,
     this.minArity,

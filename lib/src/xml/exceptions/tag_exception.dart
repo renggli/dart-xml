@@ -2,7 +2,7 @@ import 'exception.dart';
 import 'format_exception.dart';
 
 /// Exception thrown when the end tag does not match the open tag.
-class XmlTagException extends XmlException with XmlFormatException {
+final class XmlTagException extends XmlException with XmlFormatException {
   /// Creates a new [XmlTagException].
   new(
     super.message, {

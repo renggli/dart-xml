@@ -184,7 +184,7 @@ XPathSequence _applyPartialFunction(
   );
 }
 
-class _XPathInlineFunction extends XPathFunctionItem {
+final class _XPathInlineFunction extends XPathFunctionItem {
   const new(
     this.expression,
     this.context,
@@ -242,7 +242,7 @@ class _XPathInlineFunction extends XPathFunctionItem {
   }
 }
 
-class _XPathPartialFunction extends XPathFunctionItem {
+final class _XPathPartialFunction extends XPathFunctionItem {
   const new(this.evaluatedArguments, this.function, this.arity);
 
   final List<XPathExpression> evaluatedArguments;

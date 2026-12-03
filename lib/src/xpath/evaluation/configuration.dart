@@ -18,7 +18,7 @@ typedef XPathUnparsedTextLoader = String? Function(
 );
 
 /// Static configuration for XPath evaluation.
-class XPathConfiguration {
+final class XPathConfiguration {
   /// Creates a static context extending the standard configuration.
   factory({
     Map<String, Object?>? variables,
