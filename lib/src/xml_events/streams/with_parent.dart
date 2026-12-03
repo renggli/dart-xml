@@ -14,6 +14,7 @@ import '../events/text.dart';
 import '../utils/list_converter.dart';
 import '../visitor.dart';
 
+/// Extension to annotate a stream of [XmlEvent] lists with parent references.
 extension XmlWithParentEventsExtension on Stream<List<XmlEvent>> {
   /// Annotates a stream of [XmlEvent] objects with parent events. The parent
   /// events are thereafter accessible through [XmlHasParent.parent].

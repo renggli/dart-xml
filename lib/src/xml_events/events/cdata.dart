@@ -7,8 +7,10 @@ class XmlCDATAEvent extends XmlEvent {
   /// Creates a CDATA event with [value].
   new(this.value);
 
+  /// The text contents of the CDATA section.
   final String value;
 
+  /// Deprecated alias for [value].
   @Deprecated('Use `XmlCDATAEvent.value` instead.')
   String get text => value;
 

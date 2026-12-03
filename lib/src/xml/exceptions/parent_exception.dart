@@ -39,7 +39,10 @@ final class XmlParentException extends XmlException {
     }
   }
 
+  /// The node involved in the invalid parent relationship.
   final XmlNode node;
+
+  /// The conflicting or unexpected parent node, or `null`.
   final XmlNode? parent;
 
   @override

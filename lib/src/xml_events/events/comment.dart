@@ -7,8 +7,10 @@ class XmlCommentEvent extends XmlEvent {
   /// Creates a comment event with [value].
   new(this.value);
 
+  /// The text contents of the comment.
   final String value;
 
+  /// Deprecated alias for [value].
   @Deprecated('Use `XmlCommentEvent.value` instead.')
   String get text => value;
 

@@ -258,8 +258,11 @@ extension XmlComparisonExtension on XmlNode {
 /// Represents the document position of an [XmlNode] relative to another.
 ///
 /// This is a bitmask of document position values returned by
-/// `compareDocumentPosition`.
-extension type const XmlDocumentPosition(int value) {
+/// [XmlComparisonExtension.compareDocumentPosition].
+extension type const XmlDocumentPosition(
+  /// The underlying bitmask value.
+  int value,
+) {
   /// The two nodes are in different documents or different trees in the same document.
   static const int _disconnected = 1;
 

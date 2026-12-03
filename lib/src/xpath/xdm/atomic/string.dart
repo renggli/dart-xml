@@ -3,6 +3,7 @@ import '../types.dart';
 
 /// Represents an xs:string (or derived subtype) atomic value.
 final class XPathString extends XPathAtomic {
+  /// Creates an `xs:string` (or derived [type]) value wrapping [value].
   const new(this.value, [this.type = xsString]);
 
   /// Canonical empty string.
@@ -46,6 +47,7 @@ final class XPathString extends XPathAtomic {
 
 /// Represents an xs:untypedAtomic value.
 final class XPathUntypedAtomic extends XPathAtomic {
+  /// Creates an `xs:untypedAtomic` value wrapping [value].
   const new(this.value);
 
   @override
@@ -86,6 +88,7 @@ final class XPathUntypedAtomic extends XPathAtomic {
 
 /// Represents an xs:anyURI atomic value.
 final class XPathAnyUri extends XPathAtomic {
+  /// Creates an `xs:anyURI` value wrapping [value].
   const new(this.value);
 
   @override

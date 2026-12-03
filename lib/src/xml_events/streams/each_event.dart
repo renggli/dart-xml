@@ -13,6 +13,7 @@ import '../visitor.dart';
 
 typedef EventHandler<T> = void Function(T event);
 
+/// Extension to run callbacks on a stream of [XmlEvent] objects.
 extension XmlEachEventStreamExtension on Stream<XmlEvent> {
   /// Executes the provided callbacks on each event of this stream as a side
   /// effect.
@@ -70,6 +71,7 @@ extension XmlEachEventStreamExtension on Stream<XmlEvent> {
   ).drain();
 }
 
+/// Extension to run callbacks on a stream of [XmlEvent] lists.
 extension XmlEachEventStreamListExtension on Stream<List<XmlEvent>> {
   /// Executes the provided callbacks on each event of this stream as a side
   /// effect.

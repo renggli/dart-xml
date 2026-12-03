@@ -33,7 +33,10 @@ class XmlWriter with XmlVisitor {
     this.repairNamespaces = false,
   }) : entityMapping = entityMapping ?? defaultEntityMapping;
 
+  /// The sink receiving the serialized XML output.
   final StringSink buffer;
+
+  /// The entity mapping used to encode text and attribute values.
   final XmlEntityMapping entityMapping;
 
   /// Whether missing `xmlns` declarations are synthesized during serialization.
@@ -159,6 +162,7 @@ class XmlWriter with XmlVisitor {
     buffer.write(entityMapping.encodeText(node.value));
   }
 
+  /// Writes the attributes of [node] to [buffer].
   void writeAttributes(XmlHasAttributes node) {
     final attributes = attributesFor(node);
     if (attributes.isNotEmpty) {
@@ -167,6 +171,7 @@ class XmlWriter with XmlVisitor {
     }
   }
 
+  /// Executes [callback] with [node]'s namespace bindings pushed onto the scope.
   @protected
   void withNamespaceScope(XmlElement node, void Function() callback) {
     if (!repairNamespaces) {
@@ -184,6 +189,7 @@ class XmlWriter with XmlVisitor {
     }
   }
 
+  /// Returns the attributes of [node], including any repaired `xmlns` declarations.
   List<XmlAttribute> attributesFor(XmlHasAttributes node) {
     if (!repairNamespaces || _currentRepairs.isEmpty) {
       return node.attributes;
@@ -255,6 +261,7 @@ class XmlWriter with XmlVisitor {
     _currentRepairs = repairs;
   }
 
+  /// Visits each item in [nodes], inserting [separator] between consecutive items.
   void writeIterable(Iterable<XmlHasVisitor> nodes, [String? separator]) {
     final iterator = nodes.iterator;
     if (iterator.moveNext()) {

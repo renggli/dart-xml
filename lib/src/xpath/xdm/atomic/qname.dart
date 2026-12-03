@@ -6,6 +6,7 @@ import '../types.dart';
 
 /// Represents an xs:QName atomic value.
 final class XPathQName extends XPathAtomic {
+  /// Creates an `xs:QName` value wrapping [value].
   const new(this.value);
 
   @override

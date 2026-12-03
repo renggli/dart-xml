@@ -32,13 +32,28 @@ class XmlPrettyWriter extends XmlWriter {
        indent = indent ?? '  ',
        newLine = newLine ?? '\n';
 
+  /// Current indentation nesting depth.
   int level;
+
+  /// Whether pretty formatting is currently active.
   bool pretty = true;
+
+  /// String inserted per indentation [level].
   final String indent;
+
+  /// Line break sequence inserted between lines.
   final String newLine;
+
+  /// Predicate controlling whether whitespace inside a node is preserved.
   final bool Function(XmlNode)? preserveWhitespace;
+
+  /// Predicate controlling whether an attribute starts on a new indented line.
   final bool Function(XmlAttribute)? indentAttribute;
+
+  /// Comparator used to sort attributes before serialization.
   final Comparator<XmlAttribute>? sortAttributes;
+
+  /// Predicate controlling whether a space precedes `/>` on self-closing tags.
   final bool Function(XmlNode)? spaceBeforeSelfClose;
 
   @override
@@ -133,6 +148,7 @@ class XmlPrettyWriter extends XmlWriter {
     }
   }
 
+  /// Sorts [attributes] using [sortAttributes] when configured.
   @protected
   List<XmlAttribute> normalizeAttributes(List<XmlAttribute> attributes) {
     if (sortAttributes != null) {
@@ -143,9 +159,7 @@ class XmlPrettyWriter extends XmlWriter {
     return attributes;
   }
 
-  // Normalizes the text nodes within a sequence of nodes. Trims leading and
-  // trailing whitespaces, replaces all whitespaces with a clean space, removes
-  // duplicated whitespaces, drops empty nodes, and combines consecutive nodes.
+  /// Normalizes adjacent [XmlText] nodes and collapses XML whitespace in [nodes].
   @protected
   List<XmlNode> normalizeText(List<XmlNode> nodes) {
     // XML without text nodes is already normalized. Avoid allocating a

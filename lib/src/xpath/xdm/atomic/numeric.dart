@@ -16,29 +16,50 @@ double roundToFloat(double value) {
 
 /// Sealed base class for all XDM numeric atomic values.
 sealed class XPathNumeric extends XPathAtomic {
+  /// Creates a numeric atomic value.
   const new();
 
   @override
   bool get isNumeric => true;
 
+  /// Converts this value to a Dart [double].
   double toDouble();
+
+  /// Converts this value to a Dart [BigInt].
   BigInt toBigInt();
+
+  /// Converts this value to an [XPathDecimal].
   XPathDecimal toDecimal();
 
+  /// Returns the sum of `this` and [other].
   XPathNumeric operator +(XPathNumeric other);
+
+  /// Returns the difference of `this` and [other].
   XPathNumeric operator -(XPathNumeric other);
+
+  /// Returns the product of `this` and [other].
   XPathNumeric operator *(XPathNumeric other);
+
+  /// Returns the quotient of `this` divided by [other].
   XPathNumeric operator /(XPathNumeric other);
+
+  /// Returns the integer quotient of `this` divided by [other].
   XPathInteger idiv(XPathNumeric other);
+
+  /// Returns the remainder of `this` divided by [other].
   XPathNumeric operator %(XPathNumeric other);
+
+  /// Returns the arithmetic negation of this value.
   XPathNumeric operator -();
 }
 
 /// Arbitrary-precision integer (xs:integer and subtypes).
 final class XPathInteger extends XPathNumeric {
+  /// Creates an `xs:integer` value from a [BigInt] and optional [type].
   new(this.value, [this.type = xsInteger, int? intValue])
     : intValue = intValue ?? (value.isValidInt ? value.toInt() : null);
 
+  /// Creates an `xs:integer` value from a 64-bit Dart [int] and optional [type].
   factory fromInt(int val, [XPathType type = xsInteger]) {
     if (type == xsInteger && val >= 0 && val <= 128) {
       return _smallIntegers[val];
@@ -46,6 +67,7 @@ final class XPathInteger extends XPathNumeric {
     return XPathInteger(BigInt.from(val), type, val);
   }
 
+  /// Parses [text] into an [XPathInteger] of optional [type].
   factory parse(String text, [XPathType type = xsInteger]) {
     final trimmed = text.trim();
     final digits = trimmed.startsWith('-') || trimmed.startsWith('+')
@@ -65,6 +87,7 @@ final class XPathInteger extends XPathNumeric {
     (i) => XPathInteger(BigInt.from(i), xsInteger, i),
   );
 
+  /// The canonical zero integer (`0`).
   static final zero = _smallIntegers[0];
 
   @override
@@ -216,6 +239,7 @@ final class XPathInteger extends XPathNumeric {
 
 /// Arbitrary-precision decimal (xs:decimal).
 final class XPathDecimal extends XPathNumeric {
+  /// Creates a normalized `xs:decimal` from [unscaled] and [scale].
   factory(BigInt unscaled, int scale) {
     final (u, s) = _normalize(unscaled, scale);
     return XPathDecimal._raw(u, s);
@@ -223,16 +247,20 @@ final class XPathDecimal extends XPathNumeric {
 
   const new _raw(this.unscaledValue, this.scale);
 
+  /// Creates an `xs:decimal` from a Dart [int].
   factory fromInt(int val) => XPathDecimal._raw(BigInt.from(val), 0);
 
+  /// Creates an `xs:decimal` from a Dart [BigInt].
   factory fromBigInt(BigInt val) => XPathDecimal._raw(val, 0);
 
+  /// Creates an `xs:decimal` from a Dart [num].
   factory fromNum(num val) {
     if (val is int) return XPathDecimal.fromInt(val);
     final text = val.toString();
     return XPathDecimal.parse(text);
   }
 
+  /// Parses [text] into an [XPathDecimal].
   factory parse(String text) {
     final trimmed = text.trim();
     if (trimmed.contains('e') || trimmed.contains('E')) {
@@ -267,9 +295,14 @@ final class XPathDecimal extends XPathNumeric {
   }
 
   static final BigInt _ten = BigInt.from(10);
+
+  /// The canonical zero decimal (`0`).
   static final zero = XPathDecimal(BigInt.zero, 0);
 
+  /// The unscaled integer mantissa.
   final BigInt unscaledValue;
+
+  /// The number of decimal places in [unscaledValue].
   final int scale;
 
   @override
@@ -495,17 +528,29 @@ final class XPathDecimal extends XPathNumeric {
 
 /// 64-bit IEEE 754 float (xs:double and xs:float).
 final class XPathDouble extends XPathNumeric {
+  /// Creates an `xs:double` (or `xs:float` [type]) value wrapping [value].
   const new(this.value, [this.type = xsDouble]);
 
+  /// The canonical `NaN` value.
   static const nan = XPathDouble(double.nan);
+
+  /// The canonical positive infinity (`INF`) value.
   static const infinity = XPathDouble(double.infinity);
+
+  /// The canonical negative infinity (`-INF`) value.
   static const negativeInfinity = XPathDouble(double.negativeInfinity);
+
+  /// The canonical positive zero (`0.0`) value.
   static const zero = XPathDouble(0.0);
 
+  /// Parses [text] into an [XPathDouble] of optional [type], throwing a
+  /// [FormatException] if invalid.
   factory parse(String text, [XPathType type = xsDouble]) =>
       tryParse(text, type) ??
       (throw FormatException('Invalid float/double: "$text"'));
 
+  /// Parses [text] into an [XPathDouble] of optional [type], or returns `null`
+  /// if invalid.
   static XPathDouble? tryParse(String text, [XPathType type = xsDouble]) {
     final trimmed = text.trim();
     if (trimmed == 'INF' || trimmed == '+INF') {

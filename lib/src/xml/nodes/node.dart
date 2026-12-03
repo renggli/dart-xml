@@ -17,6 +17,9 @@ abstract class XmlNode extends Object
         XmlNamespacesBase,
         XmlParentBase,
         XmlValueBase {
+  /// Creates an XML node.
+  new();
+
   /// The node type of this node.
   XmlNodeType get nodeType;
 

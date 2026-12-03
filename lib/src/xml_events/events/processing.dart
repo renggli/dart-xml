@@ -13,6 +13,7 @@ class XmlProcessingEvent extends XmlEvent {
   /// The processing value.
   final String value;
 
+  /// Deprecated alias for [value].
   @Deprecated('Use `XmlProcessingEvent.value` instead.')
   String get text => value;
 

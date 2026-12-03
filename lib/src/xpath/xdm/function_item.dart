@@ -10,22 +10,31 @@ import 'item.dart';
 import 'sequence.dart';
 import 'types.dart';
 
+/// Function callback accepting 0 arguments.
 typedef XPathFunction0 = XPathSequence Function(XPathContext context);
+
+/// Function callback accepting 1 argument.
 typedef XPathFunction1 = XPathSequence Function(
   XPathContext context,
   XPathSequence a1,
 );
+
+/// Function callback accepting 2 arguments.
 typedef XPathFunction2 = XPathSequence Function(
   XPathContext context,
   XPathSequence a1,
   XPathSequence a2,
 );
+
+/// Function callback accepting 3 arguments.
 typedef XPathFunction3 = XPathSequence Function(
   XPathContext context,
   XPathSequence a1,
   XPathSequence a2,
   XPathSequence a3,
 );
+
+/// Function callback accepting a variable list of arguments.
 typedef XPathFunctionN = XPathSequence Function(
   XPathContext context,
   List<XPathSequence> args,

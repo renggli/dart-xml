@@ -24,7 +24,7 @@ sealed class XmlName with XmlHasVisitor, XmlHasWriter {
 
   /// Creates an [XmlName] from a parsed string.
   ///
-  /// This code also parsed extended qualified names such as `Q{uri}local` or
+  /// This code also parses extended qualified names such as `Q{uri}local` or
   /// `Q{uri}prefix:local`. If the name is not in the extended qualified form,
   /// the function tries to resolve the namespace URI from the given
   /// prefix-to-uri [namespaceUris] map. If the namespace URI is still not

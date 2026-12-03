@@ -10,6 +10,7 @@ class XmlDeclarationEvent extends XmlEvent {
   /// Creates a declaration event with [attributes].
   new(this.attributes);
 
+  /// The attributes of the XML declaration.
   final List<XmlEventAttribute> attributes;
 
   @override

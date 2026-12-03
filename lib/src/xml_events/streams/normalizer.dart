@@ -4,6 +4,7 @@ import '../event.dart';
 import '../events/text.dart';
 import '../utils/list_converter.dart';
 
+/// Extension to normalize a stream of [XmlEvent] lists.
 extension XmlNormalizeEventsExtension on Stream<List<XmlEvent>> {
   /// Normalizes a sequence of [XmlEvent] objects by removing empty and
   /// combining adjacent text events.

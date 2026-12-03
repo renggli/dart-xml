@@ -13,6 +13,7 @@ import '../event.dart';
 import '../parser.dart';
 import '../utils/conversion_sink.dart';
 
+/// Extension to decode a stream of XML strings into [XmlEvent] lists.
 extension XmlEventDecoderExtension on Stream<String> {
   /// Converts a [String] to a sequence of [XmlEvent] objects.
   ///
@@ -88,13 +89,28 @@ class XmlEventDecoder extends Converter<String, List<XmlEvent>> {
     this.withParent = false,
   }) : entityMapping = entityMapping ?? defaultEntityMapping;
 
+  /// The entity mapping used to decode text and attribute values.
   final XmlEntityMapping entityMapping;
+
+  /// Whether root document constraints are validated.
   final bool validateDocument;
+
+  /// Whether namespace declarations and prefixes are validated.
   final bool validateNamespace;
+
+  /// Whether element tag nesting is validated.
   final bool validateNesting;
+
+  /// Whether duplicate attributes are rejected.
   final bool validateAttributes;
+
+  /// Whether events are annotated with start and stop offsets.
   final bool withLocation;
+
+  /// Whether element and attribute namespace URIs are resolved.
   final bool withNamespace;
+
+  /// Whether events are annotated with their enclosing parent event.
   final bool withParent;
 
   @override

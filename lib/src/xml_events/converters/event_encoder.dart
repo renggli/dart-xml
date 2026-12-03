@@ -16,6 +16,7 @@ import '../utils/conversion_sink.dart';
 import '../utils/event_attribute.dart';
 import '../visitor.dart';
 
+/// Extension to encode a stream of [XmlEvent] lists into XML strings.
 extension XmlEventEncoderExtension on Stream<List<XmlEvent>> {
   /// Converts a sequence of [XmlEvent] objects to a [String].
   Stream<String> toXmlString({XmlEntityMapping? entityMapping}) =>

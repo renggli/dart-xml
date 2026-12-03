@@ -23,6 +23,7 @@ import '../events/text.dart';
 import '../utils/event_attribute.dart';
 import '../utils/list_converter.dart';
 
+/// Extension to encode a stream of [XmlNode] lists into [XmlEvent] lists.
 extension XmlNodeEncoderExtension on Stream<List<XmlNode>> {
   /// Converts a sequence of [XmlNode] objects to [XmlEvent] objects.
   Stream<List<XmlEvent>> toXmlEvents() => transform(const XmlNodeEncoder());

@@ -6,10 +6,13 @@ import '../visitor.dart';
 
 /// Event of an XML text node.
 class XmlTextEvent extends XmlEvent {
+  /// Creates a text event with [value].
   new(this.value);
 
+  /// The decoded text contents.
   final String value;
 
+  /// Deprecated alias for [value].
   @Deprecated('Use `XmlTextEvent.value` instead.')
   String get text => value;
 
