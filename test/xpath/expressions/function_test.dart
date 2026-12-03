@@ -4,6 +4,7 @@ import 'package:xml/src/xpath/evaluation/functions.dart';
 import 'package:xml/src/xpath/evaluation/namespaces.dart';
 import 'package:xml/src/xpath/expressions/function.dart';
 import 'package:xml/src/xpath/expressions/variable.dart';
+import 'package:xml/src/xpath/xdm/functions/function.dart';
 import 'package:xml/xml.dart';
 import 'package:xml/xpath.dart';
 

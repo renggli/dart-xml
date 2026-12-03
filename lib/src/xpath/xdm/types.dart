@@ -1,4 +1,5 @@
 import 'package:collection/collection.dart';
+import 'package:meta/meta.dart';
 
 import '../evaluation/cardinality.dart';
 import 'function_item.dart';
@@ -8,8 +9,9 @@ import 'item.dart';
 import 'sequence.dart';
 
 /// XDM 3.1 type descriptor hierarchy.
-abstract class XPathType {
+abstract base class XPathType {
   /// Creates a type descriptor.
+  @internal
   const new({
     required this.name,
     this.parent,
@@ -24,6 +26,7 @@ abstract class XPathType {
   final XPathType? parent;
 
   /// Aliases for parsing (e.g. URI-qualified names, short names).
+  @internal
   final Iterable<String> aliases;
 
   /// Whether this type is an atomic type.
@@ -57,7 +60,7 @@ abstract class XPathType {
 }
 
 /// Sequence type with item type and cardinality constraint.
-class XPathSequenceType extends XPathType {
+final class XPathSequenceType extends XPathType {
   /// Creates a sequence type with [itemType] and [cardinality].
   const new({
     required this.itemType,
@@ -108,7 +111,7 @@ class XPathSequenceType extends XPathType {
   int get hashCode => Object.hash(itemType, cardinality);
 }
 
-class _XPathEmptySequenceType extends XPathType {
+final class _XPathEmptySequenceType extends XPathType {
   const new() : super(name: 'empty-sequence()', isAtomic: false);
 
   @override
@@ -137,7 +140,7 @@ const xsEmptySequence = _XPathEmptySequenceType();
 const xsSequence = XPathSequenceType(itemType: xsItem);
 
 /// XDM 3.1 array type descriptor (e.g. `array(*)`, `array(xs:string)`).
-class XPathArrayType extends XPathType {
+final class XPathArrayType extends XPathType {
   /// Creates an array type with [memberType].
   const new([this.memberType = xsSequence])
     : super(name: 'array(*)', parent: xsArray, isAtomic: false);
@@ -175,7 +178,7 @@ class XPathArrayType extends XPathType {
 }
 
 /// XDM 3.1 map type descriptor (e.g. `map(*)`, `map(xs:string, xs:integer)`).
-class XPathMapType extends XPathType {
+final class XPathMapType extends XPathType {
   /// Creates a map type with [keyType] and [valueType].
   const new([this.keyType = xsAnyAtomicType, this.valueType = xsSequence])
     : super(name: 'map(*)', parent: xsMap, isAtomic: false);
@@ -236,7 +239,7 @@ class XPathMapType extends XPathType {
 }
 
 /// XDM 3.1 function type descriptor (e.g. `function(*)`, `function(xs:string) as xs:integer`).
-class XPathFunctionType extends XPathType {
+final class XPathFunctionType extends XPathType {
   /// Creates a function type with optional [parameterTypes] and [returnType].
   const new({this.parameterTypes, this.returnType})
     : super(name: 'function(*)', parent: xsFunction, isAtomic: false);
@@ -370,7 +373,7 @@ class XPathFunctionType extends XPathType {
 }
 
 /// Standard internal concrete implementation of [XPathType].
-class _XDMType extends XPathType {
+final class _XDMType extends XPathType {
   const new({
     required super.name,
     super.parent,

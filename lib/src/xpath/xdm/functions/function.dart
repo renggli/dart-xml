@@ -23,15 +23,14 @@ final class XPathFunction extends XPathFunctionItem {
       function(context, arguments);
 }
 
-/// Extension to convert a Dart [Function] into an [XPathFunction].
-extension XPathWrappedFunctionExtension on Function {
-  /// Converts a Dart function into an [XPathFunction] with the provided [name]
-  /// and [arity].
+/// Extension to convert a Dart [XPathFunctionN] into an [XPathFunction].
+extension XPathWrappedFunctionExtension on XPathFunctionN {
+  /// Converts a Dart [XPathFunctionN] into an [XPathFunction] with the
+  /// provided [name] and [arity].
   XPathFunction toXPathFunction({XmlName? name, int arity = 0}) =>
       XPathFunction(
         name: name ?? anonymousFunctionName,
         arity: arity,
-        function: (context, arguments) =>
-            Function.apply(this, [context, arguments]) as XPathSequence,
+        function: this,
       );
 }

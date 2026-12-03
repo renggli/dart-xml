@@ -35,8 +35,7 @@ export 'src/xpath/xdm/function_item.dart'
         XPathFunctionItem,
         XPathFunctionN;
 export 'src/xpath/xdm/functions/array.dart' show XPathArray;
-export 'src/xpath/xdm/functions/function.dart'
-    show XPathFunction, XPathWrappedFunctionExtension;
+export 'src/xpath/xdm/functions/function.dart' show XPathFunction;
 export 'src/xpath/xdm/functions/map.dart' show XPathMap;
 export 'src/xpath/xdm/item.dart' show XPathItem, XPathNode;
 export 'src/xpath/xdm/sequence.dart' show XPathSequence;

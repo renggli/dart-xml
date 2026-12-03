@@ -1,4 +1,5 @@
 import 'package:checks/checks.dart';
+import 'package:xml/src/xpath/xdm/functions/function.dart';
 import 'package:xml/xml.dart';
 import 'package:xml/xpath.dart';
 
@@ -82,7 +83,7 @@ XPathItem toXPathItem(Object? value) => switch (value) {
   final double d => XPathDouble(d),
   final String s => XPathString(s),
   final DateTime dt => XPathDateTime.fromDateTime(dt, 0),
-  final Function fn => fn.toXPathFunction(),
+  final XPathFunctionN fn => fn.toXPathFunction(),
   final Map<XPathAtomic, XPathSequence> m => XPathMap(m),
   final Map<dynamic, dynamic> m => XPathMap({
     for (final e in m.entries) toXPathItem(e.key) as XPathAtomic: seq(e.value),

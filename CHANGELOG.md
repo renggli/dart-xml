@@ -18,7 +18,7 @@
   - Fast-path detached leaf appends in `XmlNodeList` (thanks to [palmoni5](https://github.com/palmoni5), [#214](https://github.com/renggli/dart-xml/pull/214)), prevent cyclic node attachments, and fix `XmlAttribute.isNamespaceDeclaration`, attribute wildcard matching, and `isEqualNode` namespace checks.
 - Public API cleanup:
   - Rename `DtdExternalId` to `XmlDtdExternalId` (exported from `xml.dart` and `xml_events.dart` with a deprecated `DtdExternalId` alias).
-  - Export `XPathContext` and `XPathFunction0`–`XPathFunctionN` from `xpath.dart`; hide internal XDM schema descriptors (`xs*`, `standardTypes`, `allStandardTypes`, `XPathCardinality`, and `XPathType` subclasses) from `xpath.dart`; deprecate `Callback`, `CallbackWithBuilder`, and `Predicate` typedefs.
+  - Export `XPathContext` and `XPathFunction0`–`XPathFunctionN` from `xpath.dart`; hide internal XDM schema descriptors (`xs*`, `standardTypes`, `allStandardTypes`, `XPathCardinality`, and `XPathType` subclasses), `XPathWrappedFunctionExtension`, and internal `XPathType` members (`aliases` and constructor) from `xpath.dart`; deprecate `Callback`, `CallbackWithBuilder`, and `Predicate` typedefs.
   - Make `XmlName` and `XPathSequence` `sealed`, `XmlToken` `abstract final`, and narrow `XmlParentException` to `XmlNode`.
   - Replace the deprecated `const XmlName(local, [prefix])` constructor with `factory XmlName(String qualified, {String? namespaceUri})` and deprecate `XmlName.qualified`.
 - XPath 3.1 compliance and performance:

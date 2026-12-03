@@ -3,6 +3,7 @@ import 'package:test/scaffolding.dart';
 import 'package:xml/src/xml/nodes/document.dart';
 import 'package:xml/src/xml/utils/name.dart';
 import 'package:xml/src/xpath/evaluation/namespaces.dart';
+import 'package:xml/src/xpath/xdm/functions/function.dart';
 import 'package:xml/xpath.dart';
 
 import '../../utils/checks.dart';

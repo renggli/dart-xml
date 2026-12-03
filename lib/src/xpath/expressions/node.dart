@@ -113,7 +113,7 @@ class SchemaAttributeTypeTest extends NodeTest {
 }
 
 /// Dynamic type wrapper for the [NodeTest] expressions in SequenceType.
-class NodeTestType extends XPathType {
+final class NodeTestType extends XPathType {
   const new(this.nodeTest, [String name = 'node-test'])
     : super(name: name, parent: xsNode, isAtomic: false);
 

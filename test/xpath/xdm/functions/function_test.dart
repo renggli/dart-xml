@@ -1,5 +1,6 @@
 import 'package:checks/checks.dart';
 import 'package:test/scaffolding.dart';
+import 'package:xml/src/xpath/xdm/functions/function.dart';
 import 'package:xml/xml.dart';
 import 'package:xml/xpath.dart';
 
@@ -27,7 +28,7 @@ void main() {
       ).isXPathSequence([2]);
     });
 
-    test('toXPathFunction extension on Function', () {
+    test('toXPathFunction extension on XPathFunctionN', () {
       XPathSequence custom(XPathContext ctx, List<XPathSequence> args) =>
           const XPathSequence.single(XPathString('success'));
 
