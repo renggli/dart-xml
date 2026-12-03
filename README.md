@@ -160,7 +160,7 @@ if (position.isFollowing) {
 
 ## XPath 3.1 & XDM
 
-PetitXml includes a comprehensive, high-performance W3C [XPath 3.1](https://www.w3.org/TR/xpath-31/) implementation.
+Dart XML includes a comprehensive, high-performance W3C [XPath 3.1](https://www.w3.org/TR/xpath-31/) implementation.
 
 To enable XPath on DOM nodes, import:
 
@@ -235,7 +235,7 @@ The `XmlBuilder` class provides a declarative, fluent API to construct XML struc
 
 ```dart
 final builder = XmlBuilder();
-builder.processing('xml', 'version="1.0"');
+builder.declaration(version: '1.0');
 builder.element('bookshelf', nest: () {
   builder.element('book', nest: () {
     builder.element('title', nest: () {
@@ -251,7 +251,7 @@ builder.element('bookshelf', nest: () {
     });
     builder.element('price', nest: 39.95);
   });
-  builder.element('price', nest: 132.00);
+  builder.element('price', nest: '132.00');
 });
 
 final document = builder.buildDocument();
@@ -370,7 +370,7 @@ The repository includes runnable command-line applications in the [`example/`](h
 
 ## Standards Compliance
 
-PetitXml conforms to the following official W3C specifications:
+Dart XML conforms to the following official W3C specifications:
 
 - [Extensible Markup Language (XML) 1.0 (Fifth Edition)](https://www.w3.org/TR/xml/)
 - [Namespaces in XML 1.0 (Third Edition)](https://www.w3.org/TR/xml-names/)

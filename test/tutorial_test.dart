@@ -168,7 +168,7 @@ void main() {
   group('building', () {
     test('a document', () {
       final builder = XmlBuilder();
-      builder.processing('xml', 'version="1.0"');
+      builder.declaration(version: '1.0');
       builder.element(
         'bookshelf',
         nest: () {

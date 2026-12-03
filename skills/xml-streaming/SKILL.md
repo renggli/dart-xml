@@ -57,7 +57,7 @@ final xmlText = await file
 
 Always place `.normalizeEvents()` **before** inspecting `XmlTextEvent.value` or converting events to DOM nodes:
 
-1. `.toXmlEvents(...)`: Decodes bytes or string chunks into `XmlEvent` batches. Chunk boundaries can split text and character entities into multiple `XmlRawTextEvent`s.
+1. `.toXmlEvents(...)`: Decodes bytes or string chunks into `XmlEvent` batches. Chunk boundaries can split text and character entities into multiple text events.
 2. `.normalizeEvents()`: Coalesces adjacent text events and resolves character entities cleanly once chunks align.
 3. `.selectSubtreeEvents((event) => ...)`: Buffers only matching subtrees in bounded memory and emits `XmlTagException.missingClosingTag` if the stream closes mid-subtree.
 4. `.toXmlNodes().expand((nodes) => nodes)` (to build small DOM subtrees) **or** `.forEachEvent(...)` / `.tapEachEvent(...)` (for callback processing) **or** `.flatten()` (to unwrap `Stream<List<XmlEvent>>` into `Stream<XmlEvent>`).

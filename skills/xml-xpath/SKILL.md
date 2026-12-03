@@ -104,7 +104,10 @@ final taxed = doc.xpathEvaluate(
 - Pass `byId: 'id'` (or `'xml:id'`) to stop at the nearest ancestor carrying that attribute and emit a quote-safe predicate lookup (`//*[@id="bk101"]/Q{}title[1]`).
 
 ```dart
-final title = doc.findAllElements('title').first;
+final bookshelf = XmlDocument.parse(
+  '<bookshelf><book id="bk101"><title>Growing a Language</title></book></bookshelf>',
+);
+final title = bookshelf.findAllElements('title').first;
 print(title.xpathGenerate()); // /Q{}bookshelf[1]/Q{}book[1]/Q{}title[1]
 print(title.xpathGenerate(byId: 'id')); // //*[@id="bk101"]/Q{}title[1]
 ```

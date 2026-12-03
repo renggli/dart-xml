@@ -46,7 +46,8 @@ graph TD
     XPathAtomic --> XPathTemporal["XPathDateTime / XPathDuration"]
     XPathAtomic --> XPathQName["XPathQName"]
 
-    XPathFunctionItem --> XPathFunction["XPathFunction (builtin / inline)"]
+    XPathFunctionItem --> XPathFunction["XPathFunction (custom callback)"]
+    XPathFunctionItem --> XPathBuiltinFunction["XPathFunctionItem.fn0–fnN / variadic / overloaded (builtin)"]
     XPathFunctionItem --> XPathMap["XPathMap (arity 1)"]
     XPathFunctionItem --> XPathArray["XPathArray (arity 1)"]
 ```
@@ -74,7 +75,8 @@ Represents XML DOM nodes wrapping `XmlNode`.
 
 In XPath 3.1, functions, maps, and arrays all implement `XPathFunctionItem`:
 
-- `XPathFunction`: Builtin or inline anonymous functions with an associated arity.
+- Builtin functions: Constructed via `XPathFunctionItem.fn0`–`.fnN`, `.variadic`, and `.overloaded`.
+- `XPathFunction`: Wraps user or custom `XPathFunctionN` callbacks with an associated arity.
 - `XPathMap`: Associative map implementing a function of arity 1 (`$map($key)`).
 - `XPathArray`: 1-based indexed collection implementing a function of arity 1 (`$array($index)`).
 - Attempting to atomize a function item or map raises `err:FOTY0013`. Computing EBV raises `err:FORG0006`.

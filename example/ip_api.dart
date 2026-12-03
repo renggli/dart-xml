@@ -1,7 +1,6 @@
 /// IP Geolocation API using ip-api.com.
 library;
 
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:args/args.dart' as args;
@@ -74,13 +73,12 @@ Future<void> _lookupIp(args.ArgResults results, [String query = '']) async {
   final fields = results['fields'] as List<String>;
   final lang = results['lang'] as String;
 
-  // Build the query URL, perform the request, and convert response to UTF-8.
+  // Build the query URL and perform the request.
   final url = Uri.parse(
     'http://ip-api.com/xml/$query?fields=${fields.join(',')}&lang=$lang',
   );
   final request = await _httpClient.getUrl(url);
   final response = await request.close();
-  final stream = response.transform(utf8.decoder);
 
   // Typically you would only implement one of the following two approaches,
   // but for demonstration sake we show both in this example:
@@ -88,11 +86,11 @@ Future<void> _lookupIp(args.ArgResults results, [String query = '']) async {
     void textHandler(XmlEvent event, String text) =>
         stdout.writeln('${event.parent?.name}: $text');
 
-    // Decode the input stream, normalize it, attach parent information,
+    // Decode the byte stream, normalize it, attach parent information,
     // select the events we are interested in, then print the information.
     // This approach uses less memory and is emitting results incrementally;
     // though the implementation is more involved.
-    await stream
+    await response
         .toXmlEvents(withParent: true)
         .normalizeEvents()
         .selectSubtreeEvents((event) => event.parent?.name == 'query')
@@ -106,7 +104,7 @@ Future<void> _lookupIp(args.ArgResults results, [String query = '']) async {
     // uses more memory and waits for the complete data to be downloaded
     // and parsed before printing any results; though the implementation is
     // simpler.
-    final input = await stream.join();
+    final input = await response.decodeXmlStream().join();
     final document = XmlDocument.parse(input);
     for (final element in document.rootElement.childElements) {
       stdout.writeln('${element.name}: ${element.innerText}');
@@ -128,12 +126,16 @@ Future<void> main(List<String> arguments) async {
     _printUsage(0);
   }
 
-  if (results.rest.isEmpty) {
-    await _lookupIp(results);
-  } else {
-    for (final query in results.rest) {
-      await _lookupIp(results, query);
-      stdout.writeln();
+  try {
+    if (results.rest.isEmpty) {
+      await _lookupIp(results);
+    } else {
+      for (final query in results.rest) {
+        await _lookupIp(results, query);
+        stdout.writeln();
+      }
     }
+  } finally {
+    _httpClient.close();
   }
 }

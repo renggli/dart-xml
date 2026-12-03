@@ -106,6 +106,8 @@ class ReadCommand extends RssCommand {
       }
     } catch (error) {
       stderr.writeln(error);
+    } finally {
+      _httpClient.close();
     }
   }
 
