@@ -273,5 +273,13 @@ void main() {
         ),
       ).isXPathSequence([false]);
     });
+
+    test('axes on detached namespace node return empty', () {
+      final detached = XmlNamespace('p', 'urn:p');
+      expectXPath(detached, 'following::*', []);
+      expectXPath(detached, 'preceding::*', []);
+      expectXPath(detached, 'following-sibling::*', []);
+      expectXPath(detached, 'preceding-sibling::*', []);
+    });
   });
 }

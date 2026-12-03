@@ -166,6 +166,12 @@ void testDefaultMapping(XmlEntityMapping entityMapping) {
           XmlAttributeType.SINGLE_QUOTE,
         ),
       ).equals('"hello"');
+      check(
+        entityMapping.encodeAttributeValue(
+          'a&b<c',
+          XmlAttributeType.SINGLE_QUOTE,
+        ),
+      ).equals('a&amp;b&lt;c');
     });
     test('encode attribute (double quote)', () {
       check(
@@ -207,6 +213,12 @@ void testDefaultMapping(XmlEntityMapping entityMapping) {
           XmlAttributeType.DOUBLE_QUOTE,
         ),
       ).equals('&quot;hello&quot;');
+      check(
+        entityMapping.encodeAttributeValue(
+          'a&b<c',
+          XmlAttributeType.DOUBLE_QUOTE,
+        ),
+      ).equals('a&amp;b&lt;c');
     });
   });
 }

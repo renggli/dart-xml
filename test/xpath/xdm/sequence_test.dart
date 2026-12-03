@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:checks/checks.dart';
 import 'package:test/scaffolding.dart';
 import 'package:xml/src/xpath/evaluation/cardinality.dart';
@@ -87,10 +89,30 @@ void main() {
       check(XPathSequence.toItem(BigInt.from(42)))
           .equals(XPathInteger.fromInt(42));
       check(XPathSequence.toItem(3.14)).equals(const XPathDouble(3.14));
+      check((XPathSequence.toItem(double.nan) as XPathDouble).value.isNaN)
+          .isTrue;
+      check(XPathSequence.toItem(double.infinity)).equals(XPathDouble.infinity);
       check(XPathSequence.toItem('hi')).equals(const XPathString('hi'));
       check(XPathSequence.toItem(true)).equals(XPathBoolean.trueInstance);
+      final name = XmlName('ns:item', namespaceUri: 'urn:test');
+      check(XPathSequence.toItem(name)).equals(XPathQName(name));
       final el = XmlElement(XmlName('a'));
       check(XPathSequence.toItem(el)).equals(XPathNode(el));
+      final bytes = Uint8List.fromList([1, 2, 3]);
+      check(XPathSequence.toItem(bytes)).equals(XPathBinary(bytes));
+      final now = DateTime.utc(2025, 1, 1);
+      check(XPathSequence.toItem(now))
+          .equals(XPathDateTime.fromDateTime(now, 0));
+      const dur = Duration(seconds: 30);
+      check(XPathSequence.toItem(dur)).equals(XPathDuration.fromDuration(dur));
+      final typedMap = <XPathAtomic, XPathSequence>{
+        const XPathString('k'): const XPathSequence.single(XPathString('v')),
+      };
+      check(XPathSequence.toItem(typedMap)).equals(XPathMap(typedMap));
+      final typedList = <XPathSequence>[
+        const XPathSequence.single(XPathString('x')),
+      ];
+      check(XPathSequence.toItem(typedList)).equals(XPathArray(typedList));
       check(XPathSequence.toItem(const XPathString('item')))
           .equals(const XPathString('item'));
       check(() => XPathSequence.toItem(Object()))
@@ -204,6 +226,19 @@ void main() {
       check(XPathSequence.fromObject(now).toValue()).equals(now);
       const dur = Duration(seconds: 30);
       check(XPathSequence.fromObject(dur).toValue()).equals(dur);
+      check(XPathSequence.fromObject(const XPathString('item')))
+          .deepEquals([const XPathString('item')]);
+      check(
+        XPathSequence.fromObject(<XPathItem>[
+          const XPathString('a'),
+          XPathInteger.fromInt(1),
+        ]).toValue(),
+      ).isA<Iterable<dynamic>>().deepEquals(['a', 1]);
+      check(
+        XPathSequence.fromObject(
+          <Object?>['a', null, 2].where((e) => e != null),
+        ).toValue(),
+      ).isA<Iterable<dynamic>>().deepEquals(['a', 2]);
     });
 
     test('toValue unwraps empty, single, and multiple items', () {

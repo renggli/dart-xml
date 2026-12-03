@@ -235,6 +235,18 @@ void main() {
         beBytes.sublist(8),
       ]).decodeXmlStream().join();
       check(decoded).equals(xml);
+
+      final leBytes = <int>[0xFF, 0xFE];
+      for (final codeUnit in xml.codeUnits) {
+        leBytes.add(codeUnit & 0xFF);
+        leBytes.add((codeUnit >> 8) & 0xFF);
+      }
+      final decodedLe = await Stream.fromIterable([
+        leBytes.sublist(0, 8),
+        const <int>[],
+        leBytes.sublist(8),
+      ]).decodeXmlStream().join();
+      check(decodedLe).equals(xml);
     });
 
     test('pause and resume decoded stream subscription', () async {

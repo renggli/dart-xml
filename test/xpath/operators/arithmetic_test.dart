@@ -405,5 +405,17 @@ void main() {
         ),
       ).isXPathSequence([3]);
     });
+
+    test('numeric operators return empty for empty operand', () {
+      check(opNumericAdd(XPathSequence.empty, intSeq(1))).isEmpty;
+      check(opNumericAdd(intSeq(1), XPathSequence.empty)).isEmpty;
+      check(opNumericSubtract(XPathSequence.empty, intSeq(1))).isEmpty;
+      check(opNumericMultiply(XPathSequence.empty, intSeq(1))).isEmpty;
+      check(opNumericDivide(XPathSequence.empty, intSeq(1))).isEmpty;
+      check(opNumericIntegerDivide(XPathSequence.empty, intSeq(1))).isEmpty;
+      check(opNumericMod(XPathSequence.empty, intSeq(1))).isEmpty;
+      check(opNumericUnaryPlus(XPathSequence.empty)).isEmpty;
+      check(opNumericUnaryMinus(XPathSequence.empty)).isEmpty;
+    });
   });
 }
