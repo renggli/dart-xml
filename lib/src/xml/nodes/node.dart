@@ -7,7 +7,7 @@ import '../mixins/has_value.dart';
 import '../mixins/has_visitor.dart';
 import '../mixins/has_writer.dart';
 
-/// Immutable abstract XML node.
+/// Abstract XML node.
 abstract class XmlNode extends Object
     with
         XmlAttributesBase,

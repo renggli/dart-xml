@@ -15,7 +15,7 @@ The core goals of this design are **correctness with the standard**, **efficienc
 - **Typed Atomics**: Exact schema type identity is preserved across all evaluation stages (`XPathAtomic`).
 - **Arbitrary Precision**: `XPathInteger` is backed by `BigInt`, and `XPathDecimal` is backed by fixed-point unscaled integer and scale, eliminating IEEE-754 floating point drift for decimal operations.
 - **W3C §19 Casting Matrix**: Explicit, zero-heuristic static casting table lookup and conversion.
-- **Lazy & Flatted Sequences**: All sequences implement the XDM flattening invariant (`(1, (2, 3)) == (1, 2, 3)`).
+- **Lazy & Flattened Sequences**: All sequences implement the XDM flattening invariant (`(1, (2, 3)) == (1, 2, 3)`).
 - **First-Class Function Items**: Maps, arrays, and functions are unified under `XPathFunctionItem` (functions with arity).
 
 ## Data Model
@@ -27,8 +27,8 @@ graph TD
     XPathSequence["XPathSequence (sealed, Iterable<XPathItem>)"]
     XPathItem["XPathItem (abstract interface)"]
     XPathNode["XPathNode (XmlNode wrapper)"]
-    XPathAtomic["XPathAtomic (abstract, Comparable)"]
-    XPathFunctionItem["XPathFunctionItem (abstract, arity)"]
+    XPathAtomic["XPathAtomic (abstract base, Comparable)"]
+    XPathFunctionItem["XPathFunctionItem (abstract base, arity)"]
 
     XPathSequence -->|contains 0..N| XPathItem
     XPathItem --> XPathNode

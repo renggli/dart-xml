@@ -34,12 +34,14 @@ mixin XmlHasParent<T extends XmlNode> on XmlNode {
   @override
   bool get hasParent => _parent != null;
 
+  @internal
   @override
   void attachParent(T parent) {
     XmlParentException.checkNoParent(this);
     _parent = parent;
   }
 
+  @internal
   @override
   void detachParent(T parent) {
     XmlParentException.checkMatchingParent(this, parent);

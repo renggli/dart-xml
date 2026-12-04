@@ -6,7 +6,7 @@ import '../visitors/visitor.dart';
 import 'node.dart';
 
 /// XML namespace node.
-class XmlNamespace extends XmlNode with XmlHasName, XmlHasParent {
+class XmlNamespace extends XmlNode with XmlHasName, XmlHasParent<XmlNode> {
   /// Creates a namespace node with [prefix] and [uri].
   new(this.prefix, this.uri);
 
