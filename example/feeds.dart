@@ -1,11 +1,11 @@
 /// A simple command-line based RSS feed reader.
 library;
 
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:args/command_runner.dart';
 import 'package:xml/xml.dart';
+import 'package:xml/xml_events.dart';
 
 abstract class RssCommand extends Command<void> {
   String get feedsName =>
@@ -116,7 +116,7 @@ class ReadCommand extends RssCommand {
   Future<XmlDocument> _get(Uri uri) async {
     final request = await _httpClient.getUrl(uri);
     final response = await request.close();
-    final input = await response.transform(utf8.decoder).join();
+    final input = await response.decodeXmlStream().join();
     return XmlDocument.parse(input);
   }
 }

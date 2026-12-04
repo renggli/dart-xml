@@ -1,10 +1,10 @@
 /// Prints currency exchange table using www.floatrates.com.
 library;
 
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:xml/xml.dart';
+import 'package:xml/xml_events.dart';
 
 final HttpClient _httpClient = HttpClient();
 
@@ -15,9 +15,12 @@ void _writeCell([Object? output]) {
 }
 
 Future<void> main(List<String> arguments) async {
-  if (arguments.isEmpty) {
+  if (arguments.isEmpty ||
+      arguments.contains('-h') ||
+      arguments.contains('--help')) {
+    stdout.writeln('Usage: currencies <currency> <currency> ...');
     stdout.writeln('Example: currencies EUR CHF ...');
-    exit(1);
+    exit(arguments.isEmpty ? 1 : 0);
   }
   final currencies = arguments
       .map((argument) => argument.trim().toLowerCase())
@@ -30,7 +33,7 @@ Future<void> main(List<String> arguments) async {
       final url = 'https://www.floatrates.com/daily/$sourceCurrency.xml';
       final request = await _httpClient.getUrl(Uri.parse(url));
       final response = await request.close();
-      final stream = response.transform(utf8.decoder);
+      final stream = response.decodeXmlStream();
       final contents = await stream.join();
       final document = XmlDocument.parse(contents);
       _writeCell(sourceCurrency);
