@@ -1,6 +1,6 @@
 # Changelog
 
-## 7.2.0 (Unpublished)
+## 7.2.0
 
 - Dart 3.14 and PetitParser 7.2.0 requirement.
 - Streaming, byte decoding, and XML 1.0 compliance:
