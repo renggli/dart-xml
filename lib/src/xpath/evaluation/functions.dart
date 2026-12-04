@@ -22,12 +22,13 @@ import '../xdm/function_item.dart';
 import 'namespaces.dart';
 
 /// The standard functions.
-final Map<XmlName, XPathFunctionItem> standardFunctions = {
-  for (final definition in standardFunctionDefinitions)
-    definition.name.withNamespaceUri(
-      xpathNamespaceUris[definition.name.prefix],
-    ): definition,
-};
+final Map<XmlName, XPathFunctionItem> standardFunctions =
+    Map<XmlName, XPathFunctionItem>.unmodifiable({
+      for (final definition in standardFunctionDefinitions)
+        definition.name.withNamespaceUri(
+          xpathNamespaceUris[definition.name.prefix],
+        ): definition,
+    });
 
 /// The name of the anonymous function.
 const anonymousFunctionName = XmlName.parts('(anonymous)');

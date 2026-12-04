@@ -354,7 +354,7 @@ final class XPathDateTime extends XPathAtomic {
     }
     try {
       return compareTo(other) == 0;
-    } catch (_) {
+    } on ArgumentError {
       return false;
     }
   }
@@ -374,7 +374,7 @@ final class XPathDateTime extends XPathAtomic {
         dt.microsecond,
         timezoneOffsetMinutes,
       );
-    } catch (_) {
+    } on ArgumentError {
       return Object.hash(
         year,
         month,

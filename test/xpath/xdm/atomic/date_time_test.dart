@@ -218,6 +218,7 @@ void main() {
 
       const largeYear = XPathDateTime(300000, 1, 1);
       check(largeYear.hashCode).isA<int>();
+      check(largeYear == const XPathDateTime(300000, 1, 2)).isFalse;
     });
   });
 }

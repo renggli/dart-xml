@@ -92,6 +92,8 @@ void main() {
       check(context.baseUri).isNull;
       check(context.unparsedTextLoader).isNull;
       check(context.onTraceCallback).isNull;
+      check(context.functions.clear).throws<UnsupportedError>();
+      check(() => context.functions[name1] = fun1).throws<UnsupportedError>();
     });
     test('raw', () {
       final context = XPathConfiguration.raw(
