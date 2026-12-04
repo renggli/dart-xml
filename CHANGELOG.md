@@ -5,28 +5,21 @@
 - Dart 3.14 and PetitParser 7.2.0 requirement.
 - Streaming, byte decoding, and XML 1.0 compliance:
   - Delegate `XmlEventIterable` and `XmlEventDecoder` to `package:petitparser/stream.dart`.
-  - Add `XmlByteStreamDecoder` and `decodeXmlStream` / `toXmlEvents` on `Stream<List<int>>` with BOM stripping and XML encoding sniffing across chunk boundaries (thanks to [palmoni5](https://github.com/palmoni5), [#215](https://github.com/renggli/dart-xml/pull/215)), and strip UTF-8 BOMs in `XmlDocument.parse` and `XmlDocumentFragment.parse`.
-  - Normalize XML 1.0 §2.11 line endings (`\r\n` and `\r` to `\n`) (reported by [driftwoodstudio](https://github.com/driftwoodstudio), [#220](https://github.com/renggli/dart-xml/issues/220)) and §3.3.3 attribute whitespace (thanks to [EduardoSA8006](https://github.com/EduardoSA8006), [#225](https://github.com/renggli/dart-xml/pull/225)).
-  - Decode unterminated entities in linear time (thanks to [EduardoSA8006](https://github.com/EduardoSA8006), [#222](https://github.com/renggli/dart-xml/pull/222)) and optimize XML name token parsing (thanks to [EduardoSA8006](https://github.com/EduardoSA8006), [#224](https://github.com/renggli/dart-xml/pull/224)).
-  - Add `validateAttributes` (`XmlAttributeException`) and `validateNamespace` (`XmlNamespaceException`) options to DOM and event parsers.
-  - Add `getAttribute`, `getAttributeNode`, and `hasAttribute` on `XmlStartElementEvent`, and validate unclosed elements when closing `XmlSubtreeSelector`.
+  - Add `XmlByteStreamDecoder`, `decodeXmlStream`, and `toXmlEvents` on `Stream<List<int>>` with BOM stripping and XML encoding sniffing across chunk boundaries (thanks to [palmoni5](https://github.com/palmoni5)), and strip UTF-8 BOMs in `XmlDocument.parse` and `XmlDocumentFragment.parse`.
+  - Add XML 1.0 §2.11 line-ending normalization (reported by [driftwoodstudio](https://github.com/driftwoodstudio)), and §3.3.3 attribute-whitespace normalization, linear-time entity decoding, and faster XML name token parsing (thanks to [EduardoSA8006](https://github.com/EduardoSA8006)).
+  - Add `validateAttributes` (`XmlAttributeException`) and `validateNamespace` (`XmlNamespaceException`) options to DOM and event parsers, and add `getAttribute`, `getAttributeNode`, and `hasAttribute` on `XmlStartElementEvent`.
 - DOM, `XmlBuilder`, and serialization:
   - Add `XmlDocument.getElementById` supporting `id`, `xml:id`, and DTD `<!ATTLIST ... ID>` attributes.
   - Add `before`, `after`, `wrap`, and `unwrap` on `XmlNode`, `prepend` on `XmlElement`, and `lookupNamespaceUri` / `lookupPrefix` on `XmlNamespacesBase` and `XmlHasNamespaces`.
   - Add `autoDeclareNamespaces` to `XmlBuilder` and `repairNamespaces` to `toXmlString`, `XmlWriter`, and `XmlPrettyWriter`.
-  - Respect `xml:space="preserve"` / `xml:space="default"` in `XmlPrettyWriter`, preserve non-XML Unicode whitespace when pretty-printing (thanks to [palmoni5](https://github.com/palmoni5), [#216](https://github.com/renggli/dart-xml/pull/216)), and serialize `XmlDocumentFragment` children directly.
-  - Fast-path detached leaf appends in `XmlNodeList` (thanks to [palmoni5](https://github.com/palmoni5), [#214](https://github.com/renggli/dart-xml/pull/214)), prevent cyclic node attachments, and fix `XmlAttribute.isNamespaceDeclaration`, attribute wildcard matching, and `isEqualNode` namespace checks.
-- Public API cleanup:
-  - Rename `DtdExternalId` to `XmlDtdExternalId` (exported from `xml.dart` and `xml_events.dart` with a deprecated `DtdExternalId` alias).
-  - Export `XPathContext` and `XPathFunction0`–`XPathFunctionN` from `xpath.dart`; hide internal XDM schema descriptors (`xs*`, `standardTypes`, `allStandardTypes`, `XPathCardinality`, and `XPathType` subclasses), `XPathWrappedFunctionExtension`, and internal `XPathType` members (`aliases` and constructor) from `xpath.dart`; deprecate `Callback`, `CallbackWithBuilder`, and `Predicate` typedefs.
-  - Tighten class modifiers (`sealed` on `XmlName` and `XPathSequence`, `abstract final` on `XmlToken`, `abstract base` on `XPathAtomic`, `XPathFunctionItem`, and `XPathType`, and `final` on concrete exception, configuration, context, and DTD ID classes) and narrow `XmlParentException` to `XmlNode`.
-  - Replace the deprecated `const XmlName(local, [prefix])` constructor with `factory XmlName(String qualified, {String? namespaceUri})` and deprecate `XmlName.qualified`.
-- XPath 3.1 compliance and performance:
+  - Respect `xml:space="preserve"` / `xml:space="default"` and preserve non-XML Unicode whitespace in `XmlPrettyWriter`, serialize `XmlDocumentFragment` children directly, and optimize detached leaf appends (thanks to [palmoni5](https://github.com/palmoni5)).
+- XPath 3.1, performance, and QT3 compliance:
   - Unify `XmlNode.xpathGenerate` with `fn:path` (`Q{uri}local[index]`) while preserving `byId`.
-  - Fix sibling, `following`, and `preceding` axes on root, attribute, and namespace nodes (thanks to [palmoni5](https://github.com/palmoni5), [#217](https://github.com/renggli/dart-xml/pull/217)) and raise `err:XPTY0018` on mixed node/non-node paths.
-  - Unify numeric `hashCode` and optimize `XPathMap`, sequence evaluation, `fn:innermost`/`fn:outermost`, `XPathContext` chaining, and `XmlFollowingIterator` allocations.
-  - Fix fractional duration division, `24:00:00` timezones, `fn:deep-equal`, `fn:substring` codepoints, `fn:nilled`, `map:merge`, and regex capture positions.
-- Migrate tests to `package:checks` 0.4.0 with 100% line coverage and add agent skills in `skills/`.
+  - Performance (`tool/xml_benchmark.dart` and `tool/xpath_benchmark.dart`): ~18–32% faster DOM parsing, ~20–33% faster streaming node decoding, ~8–19% faster event streaming, and ~4–10% faster XPath descendant and predicate queries.
+  - W3C XPath 3.1 QT3 compliance (`tool/xpath_qt3tests.dart`): improved from 92.8% (20,897 / 22,514) to 93.1% (20,960 / 22,514), adding +63 passing tests through improved axis handling (thanks to [palmoni5](https://github.com/palmoni5)), type checks, functions, and temporal/regex edge cases.
+- Public API cleanup and tooling:
+  - Clean up accidental internal exports from `xpath.dart` (exporting `XPathContext` and `XPathFunction0`–`XPathFunctionN` instead), rename `DtdExternalId` to `XmlDtdExternalId` (deprecated alias kept), tighten class modifiers, replace the deprecated `XmlName` constructor with `XmlName(qualified, {namespaceUri})` (`XmlName.qualified` deprecated), and deprecate legacy `Callback`/`Predicate` typedefs.
+  - Migrate tests to `package:checks` 0.4.0 with 100% line coverage and add agent skills in `skills/`.
 
 ## 7.1.0
 
