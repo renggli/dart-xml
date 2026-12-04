@@ -41,6 +41,15 @@ void main() {
       check(XPathDateTime.tryParse('2021-01-02T24:00:00')).isNotNull();
       check(XPathDateTime.tryParse('2021-01-02')).isNull;
       check(XPathDateTime.tryParse('invalid')).isNull;
+      check(XPathDateTime.tryParse('2021-01-02', xsDate)?.type).equals(xsDate);
+      check(XPathDateTime.tryParse('03:04:05', xsTime)?.type).equals(xsTime);
+      check(XPathDateTime.tryParse('2021-01', xsGYearMonth)?.type)
+          .equals(xsGYearMonth);
+      check(XPathDateTime.tryParse('2021', xsGYear)?.type).equals(xsGYear);
+      check(XPathDateTime.tryParse('--01-02', xsGMonthDay)?.type)
+          .equals(xsGMonthDay);
+      check(XPathDateTime.tryParse('--01', xsGMonth)?.type).equals(xsGMonth);
+      check(XPathDateTime.tryParse('---02', xsGDay)?.type).equals(xsGDay);
     });
 
     test('comparison, before, after, equality', () {

@@ -203,6 +203,30 @@ void main() {
         ]),
       ).isXPathSequence([1]);
     });
+
+    test('handles NaN, infinite, and large bounds', () {
+      final items = seq([1, 2, 3]);
+      check(fnSubsequence(context, [items, seq(double.nan)]))
+          .isXPathSequence(isEmpty);
+      check(fnSubsequence(context, [items, seq(1), seq(double.nan)]))
+          .isXPathSequence(isEmpty);
+      check(fnSubsequence(context, [items, seq(double.infinity)]))
+          .isXPathSequence(isEmpty);
+      check(
+        fnSubsequence(context, [items, seq(double.negativeInfinity), seq(2)]),
+      ).isXPathSequence(isEmpty);
+      check(
+        fnSubsequence(context, [
+          items,
+          seq(double.negativeInfinity),
+          seq(double.infinity),
+        ]),
+      ).isXPathSequence(isEmpty);
+      check(fnSubsequence(context, [items, seq(1e18)]))
+          .isXPathSequence(isEmpty);
+      check(fnSubsequence(context, [items, seq(2), seq(1e18)]))
+          .isXPathSequence([2, 3]);
+    });
   });
 
   group('fn:unordered', () {

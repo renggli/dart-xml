@@ -461,12 +461,41 @@ void main() {
       check(seqType.isSubtypeOf(xsString)).isFalse;
       check(seqType.matchesItem(XPathInteger.fromInt(42))).isTrue;
       check(seqType.matchesItem(const XPathString('abc'))).isFalse;
+      check(seqType.isSubtypeOf(xsSequence)).isTrue;
+      check(seqType.isSubtypeOf(xsItem)).isTrue;
       check(seqType.hashCode).isA<int>();
     });
 
-    test('XPathArrayType hashCode', () {
+    test('XPathArrayType hashCode and non-array matchesItem', () {
       const arrType = XPathArrayType(xsInteger);
       check(arrType.hashCode).equals(xsInteger.hashCode);
+      check(arrType.matchesItem(const XPathString('x'))).isFalse;
+    });
+
+    test('XPathMapType isSubtypeOf XPathFunctionType edge cases', () {
+      const mapType = XPathMapType(xsString, xsInteger);
+      check(mapType.isSubtypeOf(const XPathFunctionType())).isTrue;
+      check(
+        mapType.isSubtypeOf(
+          const XPathFunctionType(parameterTypes: [xsString, xsString]),
+        ),
+      ).isFalse;
+    });
+
+    test('XPathFunctionType isSubtypeOf mismatch cases', () {
+      const anyFn = XPathFunctionType();
+      const unaryFn = XPathFunctionType(
+        parameterTypes: [xsString],
+        returnType: xsInteger,
+      );
+      const binaryFn = XPathFunctionType(
+        parameterTypes: [xsString, xsString],
+        returnType: xsInteger,
+      );
+      const unaryNoReturn = XPathFunctionType(parameterTypes: [xsString]);
+      check(anyFn.isSubtypeOf(unaryFn)).isFalse;
+      check(unaryFn.isSubtypeOf(binaryFn)).isFalse;
+      check(unaryNoReturn.isSubtypeOf(unaryFn)).isFalse;
     });
 
     test('XPathFunctionType matching XPathMap', () {

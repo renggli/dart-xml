@@ -302,6 +302,43 @@ void main() {
 
       const d1 = XPathSequence.single(XPathDouble(1.5));
       const d2 = XPathSequence.single(XPathDouble(2.5));
+      const untyped1 = XPathSequence.single(XPathUntypedAtomic('1.5'));
+      const untypedNan = XPathSequence.single(XPathUntypedAtomic('NaN'));
+      const untypedInf = XPathSequence.single(XPathUntypedAtomic('INF'));
+      check(opGeneralEqual(d1, nan)).equals(XPathSequence.falseSequence);
+      check(opGeneralNotEqual(d1, nan)).equals(XPathSequence.trueSequence);
+      check(opGeneralLessThan(d1, nan)).equals(XPathSequence.falseSequence);
+      check(opGeneralGreaterThan(d1, nan)).equals(XPathSequence.falseSequence);
+      check(opGeneralLessThanOrEqual(d1, nan))
+          .equals(XPathSequence.falseSequence);
+      check(opGeneralGreaterThanOrEqual(d1, nan))
+          .equals(XPathSequence.falseSequence);
+      check(opGeneralEqual(untyped1, nan)).equals(XPathSequence.falseSequence);
+      check(opGeneralEqual(untypedNan, d1)).equals(XPathSequence.falseSequence);
+      check(opGeneralEqual(untypedInf, nan))
+          .equals(XPathSequence.falseSequence);
+      check(opGeneralNotEqual(untyped1, nan))
+          .equals(XPathSequence.trueSequence);
+      check(opGeneralNotEqual(untypedNan, d1))
+          .equals(XPathSequence.trueSequence);
+      check(opGeneralNotEqual(untypedInf, nan))
+          .equals(XPathSequence.trueSequence);
+      check(opGeneralLessThan(untyped1, nan))
+          .equals(XPathSequence.falseSequence);
+      check(opGeneralLessThan(untypedNan, d1))
+          .equals(XPathSequence.falseSequence);
+      check(opGeneralEqual(XPathSequence.from([1.0, 2.0]), nan))
+          .equals(XPathSequence.falseSequence);
+      check(opGeneralNotEqual(XPathSequence.from([1.0, 2.0]), nan))
+          .equals(XPathSequence.trueSequence);
+      check(opGeneralLessThan(XPathSequence.from([1.0, 2.0]), nan))
+          .equals(XPathSequence.falseSequence);
+      check(opGeneralGreaterThan(XPathSequence.from([1.0, 2.0]), nan))
+          .equals(XPathSequence.falseSequence);
+      check(opGeneralLessThanOrEqual(XPathSequence.from([1.0, 2.0]), nan))
+          .equals(XPathSequence.falseSequence);
+      check(opGeneralGreaterThanOrEqual(XPathSequence.from([1.0, 2.0]), nan))
+          .equals(XPathSequence.falseSequence);
       check(opGeneralEqual(d1, d1)).equals(XPathSequence.trueSequence);
       check(opGeneralNotEqual(d1, d2)).equals(XPathSequence.trueSequence);
       check(opGeneralLessThan(d1, d1)).equals(XPathSequence.falseSequence);

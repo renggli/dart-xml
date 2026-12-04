@@ -183,6 +183,18 @@ void main() {
       check(event).equals(other);
       check(event.hashCode).equals(other.hashCode);
     });
+    test('start element (namespaced attributes)', () {
+      final iterator = parseEvents(
+        '<foo xmlns:ns="urn:ns" ns:a="1"/>',
+        withNamespace: true,
+      ).iterator;
+      check(iterator.moveNext()).isTrue;
+      final event = iterator.current as XmlStartElementEvent;
+      assertComplete(iterator);
+      check(event.getAttributeNode('a', namespaceUri: 'urn:ns')?.value)
+          .equals('1');
+      check(event.getAttributeNode('a', namespaceUri: 'urn:other')).isNull;
+    });
     test('text', () {
       final iterator = parseEvents('Hello World!').iterator;
       check(iterator.moveNext()).isTrue;
