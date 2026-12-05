@@ -72,14 +72,14 @@ String _outputPosition(String position, XmlEvent event) {
     case 'start-stop':
       return '${event.start}-${event.stop}';
   }
-  final lineAndColumn = Token.lineAndColumnOf(event.buffer!, event.start!);
+  final (:line, :column) = event.buffer!.locationAt(event.start!);
   switch (position) {
     case 'line':
-      return '${lineAndColumn[0]}';
+      return '$line';
     case 'column':
-      return '${lineAndColumn[1]}';
+      return '$column';
     default:
-      return '${lineAndColumn[0]}:${lineAndColumn[1]}';
+      return '$line:$column';
   }
 }
 
