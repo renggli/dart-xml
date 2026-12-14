@@ -215,18 +215,33 @@ print(title.xpathGenerate()); // /Q{}bookshelf[1]/Q{}book[1]/Q{}title[1]
 
 ### Configuration and Extensibility
 
-Pass an `XPathConfiguration` to customize variables, extension functions, namespaces, and document loaders:
+Pass an `XPathConfiguration` to customize variables, extension functions, function namespace bindings, and document loaders (`namespaceUris` resolves prefixed function names rather than element path tests—use EQNames like `//Q{uri}local` to match elements by namespace URI):
 
 ```dart
+const booksNs = 'https://example.com/books';
+final withTax = XmlName('bk:with-tax', namespaceUri: booksNs);
+
 final config = XPathConfiguration(
   variables: {'taxRate': 0.08},
-  namespaceUris: {'bk': 'https://example.com/books'},
+  namespaceUris: {'bk': booksNs},
+  functions: {
+    withTax: XPathFunctionItem.fn2(
+      withTax,
+      (context, amount, rate) => XPathSequence.single(
+        XPathDouble(
+          double.parse(amount.single.stringValue) *
+              (1 + double.parse(rate.single.stringValue)),
+        ),
+      ),
+    ),
+  },
 );
 
 final result = document.xpathEvaluate(
-  'sum(//book/price) * (1 + \$taxRate)',
+  'bk:with-tax(sum(//book/price), \$taxRate)',
   configuration: config,
 );
+print(result.single.toValue()); // 75.5352
 ```
 
 ## Building XML
