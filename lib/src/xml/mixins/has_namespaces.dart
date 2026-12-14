@@ -14,7 +14,10 @@ mixin XmlNamespacesBase {
   /// Passing `null` or `''` looks up the default element namespace URI.
   String? lookupNamespaceUri(String? prefix) => null;
 
-  /// Looks up the prefix associated with [namespaceUri] in-scope for this node, or `null`.
+  /// Looks up the prefix associated with [namespaceUri] in-scope for this node,
+  /// or `null` if [namespaceUri] is not bound.
+  ///
+  /// Returns `''` when [namespaceUri] matches the default element namespace.
   String? lookupPrefix(String namespaceUri) => null;
 }
 
