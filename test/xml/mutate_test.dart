@@ -351,6 +351,18 @@ void main() {
           ),
         ),
     );
+    throwingTest<XmlElement>(
+      'invalid xml leaves existing children untouched',
+      '<element><keep/></element>',
+      (node) => node.innerXml = '<unclosed>',
+      Condition.it()..throws<XmlTagException>(),
+    );
+    throwingTest<XmlElement>(
+      'invalid child node type leaves existing children untouched',
+      '<element><keep/></element>',
+      (node) => node.innerXml = '<?xml version="1.0"?><a/>',
+      Condition.it()..throws<XmlNodeTypeException>(),
+    );
   });
   group('outerXml', () {
     mutatingTest<XmlElement>(
@@ -853,6 +865,12 @@ void main() {
       ),
       '<element>before<child1/><child2/>after</element>',
     );
+    throwingTest<XmlAttribute>(
+      'replace attribute with non-attribute throws XmlNodeTypeException',
+      '<element attr="1"/>',
+      (node) => node.replace(XmlElement.tag('other')),
+      Condition.it()..throws<XmlNodeTypeException>(),
+    );
   });
   group('before and after', () {
     mutatingTest<XmlElement>(
@@ -867,6 +885,30 @@ void main() {
       (node) => node.firstChild!.after(XmlElement(XmlName('sibling'))),
       '<element><child/><sibling/></element>',
     );
+    mutatingTest<XmlAttribute>(
+      'before attribute',
+      '<element b="2"/>',
+      (node) => node.before(XmlAttribute(XmlName('a'), '1')),
+      '<element a="1" b="2"/>',
+    );
+    mutatingTest<XmlAttribute>(
+      'after attribute',
+      '<element a="1"/>',
+      (node) => node.after(XmlAttribute(XmlName('b'), '2')),
+      '<element a="1" b="2"/>',
+    );
+    throwingTest<XmlAttribute>(
+      'before attribute with non-attribute throws XmlNodeTypeException',
+      '<element attr="1"/>',
+      (node) => node.before(XmlElement.tag('other')),
+      Condition.it()..throws<XmlNodeTypeException>(),
+    );
+    throwingTest<XmlAttribute>(
+      'after attribute with non-attribute throws XmlNodeTypeException',
+      '<element attr="1"/>',
+      (node) => node.after(XmlElement.tag('other')),
+      Condition.it()..throws<XmlNodeTypeException>(),
+    );
   });
   group('wrap and unwrap', () {
     mutatingTest<XmlElement>(
@@ -875,11 +917,41 @@ void main() {
       (node) => node.firstChild!.wrap(XmlElement(XmlName('wrapper'))),
       '<element><wrapper><child/></wrapper></element>',
     );
+    throwingTest<XmlDoctype>(
+      'wrap doctype throws XmlNodeTypeException without mutating document',
+      '<!DOCTYPE root><root/>',
+      (node) => node.wrap(XmlElement.tag('wrapper')),
+      Condition.it()..throws<XmlNodeTypeException>(),
+    );
+    throwingTest<XmlDeclaration>(
+      'wrap declaration throws XmlNodeTypeException without mutating document',
+      '<?xml version="1.0"?><root/>',
+      (node) => node.wrap(XmlElement.tag('wrapper')),
+      Condition.it()..throws<XmlNodeTypeException>(),
+    );
+    throwingTest<XmlAttribute>(
+      'wrap attribute throws XmlNodeTypeException without mutating element',
+      '<root attr="1"/>',
+      (node) => node.wrap(XmlElement.tag('wrapper')),
+      Condition.it()..throws<XmlNodeTypeException>(),
+    );
     mutatingTest<XmlElement>(
       'unwrap',
       '<element><wrapper><child1/><child2/></wrapper></element>',
       (node) => node.firstChild!.unwrap(),
       '<element><child1/><child2/></element>',
+    );
+    mutatingTest<XmlElement>(
+      'unwrap empty element',
+      '<element><wrapper/></element>',
+      (node) => node.firstChild!.unwrap(),
+      '<element/>',
+    );
+    mutatingTest<XmlAttribute>(
+      'unwrap attribute',
+      '<element attr="1"/>',
+      (node) => node.unwrap(),
+      '<element/>',
     );
   });
   group('prepend', () {

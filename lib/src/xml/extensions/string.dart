@@ -39,9 +39,11 @@ extension XmlStringExtension on XmlNode {
 
   set innerXml(String value) {
     XmlNodeTypeException.checkHasChildren(this);
-    children.clear();
-    if (value.isNotEmpty) {
-      children.add(XmlDocumentFragment.parse(value));
+    if (value.isEmpty) {
+      children.clear();
+    } else {
+      final fragment = XmlDocumentFragment.parse(value);
+      children.replaceRange(0, children.length, [fragment]);
     }
   }
 }
