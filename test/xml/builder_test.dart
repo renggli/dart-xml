@@ -907,11 +907,100 @@ void main() {
     );
     final doc = builder.buildDocument();
     check(doc.toXmlString()).equals(
-      '<root xmlns:ns0="http://baz.com/" ns0:attr="val" xmlns="http://foo.com/">'
+      '<root xmlns="http://foo.com/" xmlns:ns0="http://baz.com/" ns0:attr="val">'
       '<p:child xmlns:p="http://bar.com/"/>'
       '</root>',
     );
+    assertDocumentTreeInvariants(doc);
   });
+  test('autoDeclareNamespaces makes parent namespace visible to children', () {
+    const uri = 'http://example.com/';
+    final builder = XmlBuilder(
+      autoDeclareNamespaces: true,
+      optimizeNamespaces: true,
+    );
+    builder.element(
+      'root',
+      namespaceUri: uri,
+      nest: () {
+        builder.element('explicit', namespaceUri: uri);
+        builder.element('inherited');
+      },
+    );
+    final doc = builder.buildDocument();
+    check(doc.toXmlString())
+        .equals('<root xmlns="$uri"><explicit/><inherited/></root>');
+    final children = doc.rootElement.childElements.toList();
+    check(children[0].name.namespaceUri).equals(uri);
+    check(children[1].name.namespaceUri).equals(uri);
+    assertDocumentTreeInvariants(doc);
+  });
+  test('autoDeclareNamespaces makes prefixed parent visible by prefix', () {
+    const uri = 'http://example.com/';
+    final builder = XmlBuilder(autoDeclareNamespaces: true);
+    builder.element(
+      'p:root',
+      namespaceUri: uri,
+      nest: () {
+        builder.element('child', namespacePrefix: 'p');
+      },
+    );
+    final doc = builder.buildDocument();
+    check(doc.toXmlString())
+        .equals('<p:root xmlns:p="$uri"><p:child/></p:root>');
+    check(doc.rootElement.firstElementChild!.name)
+      ..prefix.equals('p')
+      ..local.equals('child')
+      ..namespaceUri.equals(uri);
+    assertDocumentTreeInvariants(doc);
+  });
+  test(
+    'autoDeclareNamespaces avoids silent corruption when shadowing prefix',
+    () {
+      const uriA = 'http://a.example.com/';
+      const uriB = 'http://b.example.com/';
+      final builder = XmlBuilder(autoDeclareNamespaces: true);
+      builder.element(
+        'outer',
+        namespaceUris: {'p': uriA},
+        nest: () {
+          builder.element(
+            'p:mid',
+            namespaceUri: uriB,
+            nest: () {
+              builder.element('child', namespaceUri: uriA);
+            },
+          );
+        },
+      );
+      final doc = builder.buildDocument();
+      final reparsed = XmlDocument.parse(doc.toXmlString());
+      final child = doc.rootElement.firstElementChild!.firstElementChild!;
+      final reparsedChild =
+          reparsed.rootElement.firstElementChild!.firstElementChild!;
+      check(child.name.namespaceUri).equals(uriA);
+      check(reparsedChild.name.namespaceUri).equals(uriA);
+      assertDocumentTreeInvariants(doc);
+    },
+  );
+  test(
+    'autoDeclareNamespaces allows matching explicit declaration in nest',
+    () {
+      const uri = 'http://example.com/';
+      final builder = XmlBuilder(autoDeclareNamespaces: true);
+      builder.element(
+        'schema',
+        namespaceUri: uri,
+        nest: () {
+          builder.namespaceUri(null, uri);
+          builder.element('item');
+        },
+      );
+      final doc = builder.buildDocument();
+      check(doc.toXmlString()).equals('<schema xmlns="$uri"><item/></schema>');
+      assertDocumentTreeInvariants(doc);
+    },
+  );
   test('both prefix and uri', () {
     final builder = XmlBuilder();
     check(

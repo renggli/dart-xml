@@ -221,6 +221,7 @@ class XmlBuilder {
     @Deprecated('Use `namespaceUris` instead (prefix to uri)')
     Map<String, String?>? namespaces,
   }) {
+    final effectiveNamespaceUri = namespaceUri ?? namespace;
     final nodeDefinition = NodeDefinition();
     _nodes.add(nodeDefinition);
     try {
@@ -229,14 +230,20 @@ class XmlBuilder {
         // ignore: deprecated_member_use_from_same_package
         namespaces.forEach(this.namespace);
       }
+      if (autoDeclareNamespaces &&
+          namespacePrefix == null &&
+          effectiveNamespaceUri != null &&
+          _lookupNamespaceUri(effectiveNamespaceUri) == null) {
+        nodeDefinition.name = _buildName(name, uri: effectiveNamespaceUri);
+      }
       attributes.forEach(attribute);
       if (nest != null) {
         _insert(nest);
       }
-      nodeDefinition.name = _buildName(
+      nodeDefinition.name ??= _buildName(
         name,
         prefix: namespacePrefix,
-        uri: namespaceUri ?? namespace,
+        uri: effectiveNamespaceUri,
       );
       nodeDefinition.isSelfClosing = isSelfClosing;
       if (optimizeNamespaces) {
@@ -336,7 +343,14 @@ class XmlBuilder {
   ///   builder.namespaceUri('xsd', 'http://www.w3.org/2001/XMLSchema');
   /// });
   /// ```
-  void namespaceUri(String? prefix, String? uri) {
+  void namespaceUri(String? prefix, String? uri) =>
+      _namespaceUri(prefix, uri, isAutoDeclared: false);
+
+  void _namespaceUri(
+    String? prefix,
+    String? uri, {
+    required bool isAutoDeclared,
+  }) {
     assert(
       prefix == null || !prefix.contains('://'),
       '$prefix contains a URL, which is most likely a bug',
@@ -351,6 +365,16 @@ class XmlBuilder {
     final attribute = XmlAttribute(XmlName.namespace(name: prefix), uri ?? '');
     final nodeDefinition = _nodes.last;
     if (nodeDefinition.attributes.containsKey(attribute.qualifiedName)) {
+      if (!isAutoDeclared) {
+        for (final existing in nodeDefinition.namespaceDefinitions) {
+          if (existing.isAutoDeclared &&
+              existing.prefix == prefix &&
+              existing.uri == uri) {
+            existing.isAutoDeclared = false;
+            return;
+          }
+        }
+      }
       throw ArgumentError('The namespace "${prefix ?? uri}" is already bound.');
     }
     nodeDefinition.attributes[attribute.qualifiedName] = attribute;
@@ -358,6 +382,7 @@ class XmlBuilder {
       attribute: attribute,
       prefix: prefix,
       uri: uri,
+      isAutoDeclared: isAutoDeclared,
     );
     nodeDefinition.namespaceDefinitions.add(definition);
     _namespacePrefixes.putIfAbsent(prefix, () => []).add(definition);
@@ -470,7 +495,7 @@ class XmlBuilder {
         } else {
           autoPrefix = null;
         }
-        namespaceUri(autoPrefix, uri);
+        _namespaceUri(autoPrefix, uri, isAutoDeclared: true);
         definition = _namespaceUris[uri]?.lastOrNull;
       }
     } else {

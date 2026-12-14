@@ -2,7 +2,12 @@ import '../nodes/attribute.dart';
 
 // Internal class to define a namespace.
 class NamespaceDefinition {
-  new({required this.attribute, this.prefix, this.uri});
+  new({
+    required this.attribute,
+    this.prefix,
+    this.uri,
+    this.isAutoDeclared = false,
+  });
 
   // Attribute with the definition.
   final XmlAttribute attribute;
@@ -15,4 +20,7 @@ class NamespaceDefinition {
 
   // Whether the namespace has been used.
   bool isUsed = false;
+
+  // Whether the namespace was automatically declared.
+  bool isAutoDeclared;
 }
