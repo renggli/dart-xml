@@ -723,6 +723,59 @@ void main() {
       ..namespaceUri.isNull;
     assertDocumentTreeInvariants(xml);
   });
+  test('built-in xml namespace with default namespace in scope', () {
+    const defaultUri = 'http://example.com/ns';
+    const xmlUri = 'http://www.w3.org/XML/1998/namespace';
+    final builder = XmlBuilder();
+    builder.element(
+      'root',
+      namespaceUris: {null: defaultUri},
+      nest: () {
+        builder.attribute('xml:lang', 'en');
+        builder.attribute('xml:space', 'preserve');
+      },
+    );
+    final xml = builder.buildDocument();
+    check(
+      xml.toXmlString(),
+    ).equals('<root xmlns="$defaultUri" xml:lang="en" xml:space="preserve"/>');
+    final lang = xml.rootElement.getAttributeNode('xml:lang')!;
+    check(lang.name)
+      ..prefix.equals('xml')
+      ..local.equals('lang')
+      ..namespaceUri.equals(xmlUri);
+    final space = xml.rootElement.getAttributeNode('xml:space')!;
+    check(space.name)
+      ..prefix.equals('xml')
+      ..local.equals('space')
+      ..namespaceUri.equals(xmlUri);
+    assertDocumentTreeInvariants(xml);
+  });
+  test('built-in xml namespace by prefix and uri', () {
+    const xmlUri = 'http://www.w3.org/XML/1998/namespace';
+    for (final autoDeclare in [false, true]) {
+      final builder = XmlBuilder(autoDeclareNamespaces: autoDeclare);
+      builder.element(
+        'root',
+        nest: () {
+          builder.attribute('lang', 'en', namespacePrefix: 'xml');
+          builder.attribute('space', 'preserve', namespaceUri: xmlUri);
+        },
+      );
+      final xml = builder.buildDocument();
+      check(xml.toXmlString())
+          .equals('<root xml:lang="en" xml:space="preserve"/>');
+      check(xml.rootElement.getAttributeNode('xml:lang')!.name)
+        ..prefix.equals('xml')
+        ..local.equals('lang')
+        ..namespaceUri.equals(xmlUri);
+      check(xml.rootElement.getAttributeNode('xml:space')!.name)
+        ..prefix.equals('xml')
+        ..local.equals('space')
+        ..namespaceUri.equals(xmlUri);
+      assertDocumentTreeInvariants(xml);
+    }
+  });
   test('default namespace binding (deprecated)', () {
     const uri = 'http://www.w3.org/2001/XMLSchema';
     final builder = XmlBuilder();

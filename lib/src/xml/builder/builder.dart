@@ -419,6 +419,13 @@ class XmlBuilder {
     _namespacePrefixes.clear();
     _namespaceUris.clear();
     _nodes.add(NodeDefinition());
+    final xmlDefinition = NamespaceDefinition(
+      attribute: XmlAttribute(const XmlName.namespace(name: ns.xml), ns.xmlUri),
+      prefix: ns.xml,
+      uri: ns.xmlUri,
+    );
+    _namespacePrefixes[ns.xml] = [xmlDefinition];
+    _namespaceUris[ns.xmlUri] = [xmlDefinition];
   }
 
   // Internal method to build a name.
