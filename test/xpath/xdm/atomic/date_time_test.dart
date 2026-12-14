@@ -1,6 +1,7 @@
 import 'package:checks/checks.dart';
 import 'package:test/scaffolding.dart';
 import 'package:xml/src/xpath/xdm/types.dart';
+import 'package:xml/xml.dart';
 import 'package:xml/xpath.dart';
 
 import '../../../utils/checks.dart';
@@ -185,8 +186,26 @@ void main() {
       final dt1 = XPathDateTime.tryParse('2021-01-01T12:00:00Z')!;
       final dt1Clone = XPathDateTime.tryParse('2021-01-01T12:00:00Z')!;
       final dt2 = XPathDateTime.tryParse('2021-01-01T14:00:00+02:00')!;
+      final dt3 = XPathDateTime.tryParse('2021-01-01T07:00:00-05:00')!;
       check(dt1.hashCode).equals(dt1Clone.hashCode);
       check(dt1 == dt2).isTrue;
+      check(dt1.hashCode).equals(dt2.hashCode);
+      check(dt1 == dt3).isTrue;
+      check(dt1.hashCode).equals(dt3.hashCode);
+
+      final doc = XmlDocument.parse('<root/>');
+      check(
+        () => doc.xpathEvaluate(
+          "map{xs:dateTime('2021-01-01T12:00:00Z'): 1, xs:dateTime('2021-01-01T14:00:00+02:00'): 2}",
+        ),
+      ).throws<XPathEvaluationException>().which(
+        isXPathEvaluationException(errorCode: XPathErrorCode.XQDY0137),
+      );
+      check(
+        doc.xpathEvaluate(
+          "count(distinct-values((xs:dateTime('2021-01-01T12:00:00Z'), xs:dateTime('2021-01-01T14:00:00+02:00'))))",
+        ),
+      ).isXPathSequence([1]);
     });
 
     test('calendar validations for days in months', () {
@@ -216,6 +235,7 @@ void main() {
         xsDateTimeStamp,
       )!;
       check(dt == dtStamp).isTrue;
+      check(dt.hashCode).equals(dtStamp.hashCode);
       check(dt.compareTo(dtStamp)).equals(0);
 
       final date = XPathDateTime.tryParseDate('2021-01-01')!;

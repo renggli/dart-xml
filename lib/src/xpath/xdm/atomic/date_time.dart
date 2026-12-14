@@ -361,9 +361,11 @@ final class XPathDateTime extends XPathAtomic {
 
   @override
   int get hashCode {
+    final canonicalType = type.isSubtypeOf(xsDateTime) ? xsDateTime : type;
     try {
-      final dt = toDateTime().toUtc();
+      final dt = utcInstant;
       return Object.hash(
+        canonicalType,
         dt.year,
         dt.month,
         dt.day,
@@ -372,10 +374,10 @@ final class XPathDateTime extends XPathAtomic {
         dt.second,
         dt.millisecond,
         dt.microsecond,
-        timezoneOffsetMinutes,
       );
     } on ArgumentError {
       return Object.hash(
+        canonicalType,
         year,
         month,
         day,
