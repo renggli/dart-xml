@@ -403,6 +403,44 @@ void main() {
       );
     });
 
+    test('preserves exact offsets for repeated identical capture groups', () {
+      final repeated = analyzeXPathString('abab', '(a)b(a)b');
+      check(repeated.node.toXmlString()).equals(
+        '<fn:analyze-string-result xmlns:fn="http://www.w3.org/2005/xpath-functions">'
+        '<fn:match><fn:group nr="1">a</fn:group>b<fn:group nr="2">a</fn:group>b</fn:match>'
+        '</fn:analyze-string-result>',
+      );
+      check(repeated.stringValue).equals('abab');
+
+      final leading = analyzeXPathString('aa', '(a)a');
+      check(leading.node.toXmlString()).equals(
+        '<fn:analyze-string-result xmlns:fn="http://www.w3.org/2005/xpath-functions">'
+        '<fn:match><fn:group nr="1">a</fn:group>a</fn:match>'
+        '</fn:analyze-string-result>',
+      );
+
+      final emptyLeading = analyzeXPathString('b', '(x?)b');
+      check(emptyLeading.node.toXmlString()).equals(
+        '<fn:analyze-string-result xmlns:fn="http://www.w3.org/2005/xpath-functions">'
+        '<fn:match><fn:group nr="1"/>b</fn:match>'
+        '</fn:analyze-string-result>',
+      );
+
+      final nestedQuantified = analyzeXPathString('abab', '((a)b)+');
+      check(nestedQuantified.node.toXmlString()).equals(
+        '<fn:analyze-string-result xmlns:fn="http://www.w3.org/2005/xpath-functions">'
+        '<fn:match>ab<fn:group nr="1"><fn:group nr="2">a</fn:group>b</fn:group></fn:match>'
+        '</fn:analyze-string-result>',
+      );
+
+      final backref = analyzeXPathString('abba', r'([ab])([ab])\2\1');
+      check(backref.node.toXmlString()).equals(
+        '<fn:analyze-string-result xmlns:fn="http://www.w3.org/2005/xpath-functions">'
+        '<fn:match><fn:group nr="1">a</fn:group><fn:group nr="2">b</fn:group>ba</fn:match>'
+        '</fn:analyze-string-result>',
+      );
+    });
+
     test('throws FORX0001 for invalid flags', () {
       check(() => analyzeXPathString('abc', 'abc', flags: 'w'))
           .throws<XPathEvaluationException>()

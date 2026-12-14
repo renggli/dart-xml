@@ -154,9 +154,21 @@ final _xpathRegexpCache = XmlCache<({String pattern, String? flags}), RegExp>(
   50,
 );
 
+final _xpathRegexpWithOffsetsCache =
+    XmlCache<({String pattern, String? flags}), RegExp>(
+      (args) =>
+          compileXPathRegex(args.pattern, args.flags, captureOffsets: true),
+      50,
+    );
+
 /// Returns a cached compiled [RegExp] for [pattern] and [flags].
 RegExp getCachedXPathRegex(String pattern, String? flags) =>
     _xpathRegexpCache[(pattern: pattern, flags: flags)];
+
+/// Returns a cached compiled [RegExp] for [pattern] and [flags] instrumented
+/// with lookahead offset captures for each capturing group.
+RegExp getCachedXPathRegexWithOffsets(String pattern, String? flags) =>
+    _xpathRegexpWithOffsetsCache[(pattern: pattern, flags: flags)];
 
 /// Validates regular expression flags according to XPath 3.1 specifications.
 void validateXPathRegexFlags(String? flags) {
@@ -222,7 +234,11 @@ XPathRegexGroup _assignGroupNumbers(_RawGroup root) {
 }
 
 /// Compiles an XPath/XML Schema regular expression to Dart [RegExp].
-RegExp compileXPathRegex(String pattern, String? flags) {
+RegExp compileXPathRegex(
+  String pattern,
+  String? flags, {
+  bool captureOffsets = false,
+}) {
   validateXPathRegexFlags(flags);
   final isMultiLine = flags != null && flags.contains('m');
   final isCaseSensitive = flags == null || !flags.contains('i');
@@ -234,7 +250,11 @@ RegExp compileXPathRegex(String pattern, String? flags) {
   if (isLiteral) {
     ecmaPattern = RegExp.escape(pattern);
   } else {
-    ecmaPattern = translateXPathRegex(pattern, isFlagX: isFlagX);
+    ecmaPattern = translateXPathRegex(
+      pattern,
+      isFlagX: isFlagX,
+      captureOffsets: captureOffsets,
+    );
   }
 
   try {
@@ -257,6 +277,14 @@ final _defaultRegexParser = const XPathRegexTransformGrammar(isFlagX: false)
     .build();
 final _flagXRegexParser = const XPathRegexTransformGrammar(isFlagX: true)
     .build();
+final _defaultOffsetRegexParser = const XPathRegexTransformGrammar(
+  isFlagX: false,
+  captureOffsets: true,
+).build();
+final _flagXOffsetRegexParser = const XPathRegexTransformGrammar(
+  isFlagX: true,
+  captureOffsets: true,
+).build();
 
 final _defaultGroupParser = const _XPathRegexGroupGrammar(isFlagX: false)
     .build();
@@ -377,9 +405,15 @@ String _validateAndNormalizeBackreferences(String pattern) {
 }
 
 /// Translates W3C XML Schema regular expressions to ECMAScript/Dart compatible patterns using PetitParser.
-String translateXPathRegex(String pattern, {bool isFlagX = false}) {
+String translateXPathRegex(
+  String pattern, {
+  bool isFlagX = false,
+  bool captureOffsets = false,
+}) {
   final normalized = _validateAndNormalizeBackreferences(pattern);
-  final parser = isFlagX ? _flagXRegexParser : _defaultRegexParser;
+  final parser = captureOffsets
+      ? (isFlagX ? _flagXOffsetRegexParser : _defaultOffsetRegexParser)
+      : (isFlagX ? _flagXRegexParser : _defaultRegexParser);
   final result = parser.parse(normalized);
   if (result is Failure) {
     throw XPathEvaluationException(
@@ -465,9 +499,10 @@ class _XPathRegexGroupGrammar extends GrammarDefinition<_RawGroup> {
 
 /// PetitParser grammar that directly transforms XML Schema regular expressions to ECMAScript regular expressions.
 class XPathRegexTransformGrammar extends GrammarDefinition<String> {
-  const new({this.isFlagX = false});
+  const new({this.isFlagX = false, this.captureOffsets = false});
 
   final bool isFlagX;
+  final bool captureOffsets;
 
   Parser<void> ws() => isFlagX ? anyOf(' \t\r\n').plus() : failure();
 
@@ -529,8 +564,11 @@ class XPathRegexTransformGrammar extends GrammarDefinition<String> {
     ref0(literal),
   ].toChoiceParser();
 
-  Parser<String> capturingGroup() =>
-      seq3(char('('), ref0(regExp), char(')')).map3((_, body, _) => '($body)');
+  Parser<String> capturingGroup() => seq3(
+    char('('),
+    ref0(regExp),
+    char(')'),
+  ).map3((_, body, _) => captureOffsets ? '((?=([\\s\\S]*))$body)' : '($body)');
 
   Parser<String> nonCapturingGroup() => seq3(
     string('(?:'),
@@ -568,10 +606,14 @@ class XPathRegexTransformGrammar extends GrammarDefinition<String> {
     seq2(char(r'\'), anyOf(r'()[]{}^$|.?*+\')).flatten(),
   ].toChoiceParser();
 
-  Parser<String> backreference() => seq2(
-    char(r'\'),
-    pattern('1-9').seq(digit().starString()).flatten(),
-  ).map2((slash, digit) => '$slash$digit');
+  Parser<String> backreference() =>
+      seq2(char(r'\'), pattern('1-9').seq(digit().starString()).flatten()).map2(
+        (slash, digits) {
+          if (!captureOffsets) return '$slash$digits';
+          final nr = int.tryParse(digits);
+          return nr != null ? '$slash${nr * 2 - 1}' : '$slash$digits';
+        },
+      );
 
   Parser<String> unicodeProperty() => _unicodeProperty(inClass: false);
 

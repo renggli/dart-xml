@@ -107,7 +107,10 @@ XPathNode analyzeXPathString(String text, String pattern, {String? flags}) {
   } else {
     rootGroup = _xpathRegexGroupsCache[(pattern: pattern, isFlagX: isFlagX)];
   }
-  final regex = getCachedXPathRegex(pattern, flags);
+  final hasCapturingGroups = rootGroup.children.isNotEmpty;
+  final regex = hasCapturingGroups
+      ? getCachedXPathRegexWithOffsets(pattern, flags)
+      : getCachedXPathRegex(pattern, flags);
   if (regex.hasMatch('')) {
     throw XPathEvaluationException(
       XPathErrorCode.FORX0003,
@@ -137,7 +140,18 @@ XPathNode analyzeXPathString(String text, String pattern, {String? flags}) {
           'match',
           namespaceUri: 'http://www.w3.org/2005/xpath-functions',
           nest: () {
-            _buildMatchChildren(builder, match, rootGroup, match[0]!);
+            if (hasCapturingGroups) {
+              _buildMatchChildren(
+                builder,
+                text,
+                match,
+                rootGroup,
+                match.start,
+                match.end,
+              );
+            } else {
+              builder.text(match[0]!);
+            }
           },
         );
         lastIndex = match.end;
@@ -158,62 +172,34 @@ XPathNode analyzeXPathString(String text, String pattern, {String? flags}) {
 
 void _buildMatchChildren(
   XmlBuilder builder,
+  String text,
   RegExpMatch match,
   XPathRegexGroup parentGroup,
-  String parentText,
+  int parentStart,
+  int parentEnd,
 ) {
-  final activeChildren = parentGroup.children
-      .where((child) => match.group(child.nr) != null)
-      .toList();
-  if (activeChildren.isEmpty) {
-    if (parentText.isNotEmpty) {
-      builder.text(parentText);
+  var cursor = parentStart;
+  for (final child in parentGroup.children) {
+    final childText = match.group(child.nr * 2 - 1);
+    final suffix = match.group(child.nr * 2);
+    if (childText == null || suffix == null) continue;
+    final childStart = text.length - suffix.length;
+    final childEnd = childStart + childText.length;
+    if (childStart < cursor || childEnd > parentEnd) continue;
+    if (childStart > cursor) {
+      builder.text(text.substring(cursor, childStart));
     }
-    return;
+    builder.element(
+      'group',
+      namespaceUri: 'http://www.w3.org/2005/xpath-functions',
+      attributes: {'nr': child.nr.toString()},
+      nest: () {
+        _buildMatchChildren(builder, text, match, child, childStart, childEnd);
+      },
+    );
+    cursor = childEnd;
   }
-  var cursor = 0;
-  for (var i = 0; i < activeChildren.length; i++) {
-    final child = activeChildren[i];
-    final childText = match.group(child.nr)!;
-    var remainingMinLength = 0;
-    for (var j = i + 1; j < activeChildren.length; j++) {
-      remainingMinLength += match.group(activeChildren[j].nr)!.length;
-    }
-    final maxEnd = parentText.length - remainingMinLength;
-    if (childText.isNotEmpty) {
-      final searchLimit = maxEnd >= childText.length
-          ? maxEnd - childText.length
-          : cursor;
-      final idx = parentText.lastIndexOf(childText, searchLimit);
-      if (idx > cursor) {
-        builder.text(parentText.substring(cursor, idx));
-      }
-      builder.element(
-        'group',
-        namespaceUri: 'http://www.w3.org/2005/xpath-functions',
-        attributes: {'nr': child.nr.toString()},
-        nest: () {
-          _buildMatchChildren(builder, match, child, childText);
-        },
-      );
-      cursor = (idx >= cursor ? idx : cursor) + childText.length;
-    } else {
-      final idx = maxEnd < cursor ? cursor : maxEnd;
-      if (idx > cursor) {
-        builder.text(parentText.substring(cursor, idx));
-        cursor = idx;
-      }
-      builder.element(
-        'group',
-        namespaceUri: 'http://www.w3.org/2005/xpath-functions',
-        attributes: {'nr': child.nr.toString()},
-        nest: () {
-          _buildMatchChildren(builder, match, child, childText);
-        },
-      );
-    }
-  }
-  if (cursor < parentText.length) {
-    builder.text(parentText.substring(cursor));
+  if (cursor < parentEnd) {
+    builder.text(text.substring(cursor, parentEnd));
   }
 }
