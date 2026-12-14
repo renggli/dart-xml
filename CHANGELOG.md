@@ -1,5 +1,27 @@
 # Changelog
 
+## 7.3.0 (Unpublished)
+
+- PetitParser 7.3.0 requirement.
+- `XmlBuilder`, `XmlWriter`, `XmlPrettyWriter`, and `XmlNormalizer` fixes:
+  - Resolve inline namespace prefixes in `XmlBuilder` ([#226](https://github.com/renggli/dart-xml/issues/226)), pre-register the built-in `xml` namespace, ignore shadowed bindings during URI lookup, check active scope when allocating auto-declared prefixes, and clean up namespace bindings in `finally` blocks on exceptions.
+  - Improve `autoDeclareNamespaces` in `XmlBuilder` by declaring element namespaces before processing nested content, avoiding prefix collisions and attribute-removal side effects, and normalizing empty prefixes and URIs.
+  - Improve `repairNamespaces` in `XmlWriter` by undeclaring active default namespaces for no-namespace elements and handling prefix collisions and unprefixed namespaced attributes.
+  - Fix indentation and attribute handling edge cases in `XmlPrettyWriter`, and preserve non-XML Unicode whitespace in `XmlNormalizer`.
+- Core DOM, `XmlName`, entities, and mutator fixes:
+  - Compare attribute values in `XmlNode.isEqualNode`, respect explicit empty namespaces (`Q{}`) in `XmlName.parse`, and handle empty namespace URIs and prefixes consistently in `XmlName.parts` and `extendedQualified`.
+  - Improve DTD `<!ATTLIST ... ID>` parsing in `XmlDocument.getElementById`, validate digits strictly when decoding numeric character references, and document the default namespace return value in `lookupPrefix`.
+  - Make DOM mutators and the `innerXml` setter atomic with attribute type validation, and honor range length and element count validation in `XmlNodeList.setRange`.
+- Streaming and event fixes:
+  - Forward decoder errors and always close `XmlByteStreamDecoder`, fix encoding/BOM detection (including UTF-32 rejection and `utf-8` declarations), and handle surrogate pairs across chunk boundaries, synchronous cancellation, `allowMalformed` with BOMs, and broadcast streams.
+  - Keep the `XmlAnnotator` namespace stack consistent on validation errors, detect namespace-equivalent duplicate attributes, and encode `XmlDocument` and `XmlDocumentFragment` children in `XmlNodeEncoder`.
+- XPath 3.1 fixes and QT3 compliance:
+  - Preserve outer variable scope in 0-argument closures (`XPathContext`), fix `XmlNode.xpathGenerate` and `fn:path` sibling indexing across namespaces, and hash `XPathDateTime` by UTC instant and numeric/map keys (`XPathMap`) with exact precision.
+  - Fix `fn:uri-collection` URI validation, preserve order and duplicates for non-node results in `PathExpression`, track exact capture group offsets in `fn:analyze-string`, improve `fn:deep-equal` (fragments, text/CDATA, and namespace prefixes), escape attributes and split CDATA end markers in `fn:serialize`, keep `Q{}local` function lookups in no-namespace, and harden XPath function error handling on invalid arguments and empty documents.
+  - W3C XPath 3.1 QT3 compliance (`tool/xpath_qt3tests.dart`): improved from 93.1% (20,960 / 22,514) to 93.2% (20,980 / 22,514).
+- Documentation, skills, and packaging:
+  - Update the streaming skill to use `locationAt`, clarify `XPathConfiguration` `namespaceUris` usage in `README.md`, and exclude `AGENTS.md` files from the published package.
+
 ## 7.2.0
 
 - Dart 3.14 and PetitParser 7.2.0 requirement.
