@@ -581,6 +581,25 @@ void main() {
       }, (error, _) => uncaught.add(error));
       check(uncaught).isEmpty;
     });
+
+    test('forwards upstream errors after decoding starts', () async {
+      final source = StreamController<List<int>>();
+      final received = <String>[];
+      final errors = <Object>[];
+      final done = Completer<void>();
+      source.stream.decodeXmlStream().listen(
+        received.add,
+        onError: errors.add,
+        onDone: done.complete,
+      );
+      source.add(utf8.encode('<root>'));
+      source.addError(StateError('stream failure'));
+      await source.close();
+      await done.future;
+      check(received.join()).equals('<root>');
+      check(errors).length.equals(1);
+      check(errors.single).isA<StateError>();
+    });
   });
 
   group('XmlDocument BOM stripping', () {

@@ -64,7 +64,7 @@ extension XmlByteStreamDecoderExtension on Stream<List<int>> {
 ///
 /// Supports UTF-8, UTF-16 BE, and UTF-16 LE BOMs, BOM-less UTF-16 BE/LE
 /// documents starting with `<`, and XML `encoding` declarations for UTF-8,
-/// ISO-8859-1 / Latin-1, US-ASCII, and other encodings registered with
+/// ISO-8859-1 / Latin-1, US-ASCII, and other encodings supported by
 /// [Encoding.getByName]. UTF-32 BOMs and signatures are rejected with a
 /// [FormatException].
 ///
@@ -267,10 +267,7 @@ class XmlByteStreamDecoder extends StreamTransformerBase<List<int>, String> {
           isUtf16Le = true;
         } else {
           // The ASCII XML prolog may be longer than one byte-stream chunk.
-          final header = ascii.decode(
-            bytes.take(_maxPrologBytes).toList(),
-            allowInvalid: true,
-          );
+          final header = ascii.decode(bytes, allowInvalid: true);
           final encodingMatch = _encodingPattern.firstMatch(header);
           final resolved = _resolveEncoding(encodingMatch?.group(1));
           final encoding = resolved == utf8

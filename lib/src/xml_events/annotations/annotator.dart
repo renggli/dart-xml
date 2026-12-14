@@ -63,74 +63,83 @@ class XmlAnnotator {
         _handleStartElement(event, buffer, start);
       case XmlEndElementEvent():
         _handleEndElement(event, buffer, start);
-      default:
+      case XmlDeclarationEvent():
         if (validateDocument) {
           _handleDocument(event, buffer, start);
         }
         if (validateAttributes) {
-          _handleAttributes(event, buffer, start);
+          _handleDeclarationAttributes(event, buffer, start);
+        }
+      default:
+        if (validateDocument) {
+          _handleDocument(event, buffer, start);
         }
     }
   }
 
-  void _handleAttributes(XmlEvent event, String? buffer, int? start) {
-    if (event is XmlStartElementEvent) {
-      if (event.attributes.length < 2) return;
-      final names = <String>{};
-      final trackNamespaces = withNamespace || validateNamespace;
-      String? firstUri;
-      String? firstLocal;
-      Set<(String, String)>? expandedNames;
-      for (final attribute in event.attributes) {
-        if (!names.add(attribute.name)) {
-          throw XmlAttributeException.duplicateAttribute(
-            attribute.name,
-            buffer: buffer,
-            position: start,
-          );
-        }
-        if (trackNamespaces && attribute.namespacePrefix != null) {
-          final namespaceUri = withNamespace
-              ? attribute.namespaceUri
-              : _resolveNamespaceUri(attribute);
-          if (namespaceUri != null) {
-            final localName = attribute.localName;
-            if (firstUri == null || firstLocal == null) {
-              firstUri = namespaceUri;
-              firstLocal = localName;
-            } else if (expandedNames == null) {
-              if (firstUri == namespaceUri && firstLocal == localName) {
-                throw XmlAttributeException.duplicateAttribute(
-                  attribute.name,
-                  buffer: buffer,
-                  position: start,
-                );
-              }
-              expandedNames = {
-                (firstUri, firstLocal),
-                (namespaceUri, localName),
-              };
-            } else if (!expandedNames.add((namespaceUri, localName))) {
+  void _handleStartElementAttributes(
+    XmlStartElementEvent event,
+    String? buffer,
+    int? start,
+  ) {
+    if (event.attributes.length < 2) return;
+    final names = <String>{};
+    final trackNamespaces = withNamespace || validateNamespace;
+    String? firstUri;
+    String? firstLocal;
+    Set<(String, String)>? expandedNames;
+    for (final attribute in event.attributes) {
+      if (!names.add(attribute.name)) {
+        throw XmlAttributeException.duplicateAttribute(
+          attribute.name,
+          buffer: buffer,
+          position: start,
+        );
+      }
+      if (trackNamespaces && attribute.namespacePrefix != null) {
+        final namespaceUri = withNamespace
+            ? attribute.namespaceUri
+            : _resolveNamespaceUri(attribute);
+        if (namespaceUri != null) {
+          final localName = attribute.localName;
+          if (firstUri == null || firstLocal == null) {
+            firstUri = namespaceUri;
+            firstLocal = localName;
+          } else if (expandedNames == null) {
+            if (firstUri == namespaceUri && firstLocal == localName) {
               throw XmlAttributeException.duplicateAttribute(
                 attribute.name,
                 buffer: buffer,
                 position: start,
               );
             }
+            expandedNames = {(firstUri, firstLocal), (namespaceUri, localName)};
+          } else if (!expandedNames.add((namespaceUri, localName))) {
+            throw XmlAttributeException.duplicateAttribute(
+              attribute.name,
+              buffer: buffer,
+              position: start,
+            );
           }
         }
       }
-    } else if (event is XmlDeclarationEvent) {
-      if (event.attributes.length < 2) return;
-      final names = <String>{};
-      for (final attribute in event.attributes) {
-        if (!names.add(attribute.name)) {
-          throw XmlAttributeException.duplicateAttribute(
-            attribute.name,
-            buffer: buffer,
-            position: start,
-          );
-        }
+    }
+  }
+
+  void _handleDeclarationAttributes(
+    XmlDeclarationEvent event,
+    String? buffer,
+    int? start,
+  ) {
+    if (event.attributes.length < 2) return;
+    final names = <String>{};
+    for (final attribute in event.attributes) {
+      if (!names.add(attribute.name)) {
+        throw XmlAttributeException.duplicateAttribute(
+          attribute.name,
+          buffer: buffer,
+          position: start,
+        );
       }
     }
   }
@@ -177,7 +186,7 @@ class XmlAnnotator {
         _handleDocument(event, buffer, start);
       }
       if (validateAttributes) {
-        _handleAttributes(event, buffer, start);
+        _handleStartElementAttributes(event, buffer, start);
       }
       if (withParent) {
         for (final attribute in event.attributes) {
