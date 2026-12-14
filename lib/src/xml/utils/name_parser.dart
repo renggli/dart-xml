@@ -55,7 +55,9 @@ bool isValidQName(String s) {
 
 /// Parses an EQName (`Q{uri}local` or `prefix:local` or `local`).
 ///
-/// Returns `(uri, prefix, local)` where `uri` or `prefix` may be `null`.
+/// Returns `(prefix, local, uri)` where `uri` is `null` if no `Q{...}`
+/// qualifier was present, `''` for an explicit empty `Q{}`, or the URI inside
+/// the braces, and `prefix` is `null` if no prefix is present.
 ({String? prefix, String local, String? uri}) parseEQNameParts(String eqName) {
   String? uri;
   var name = eqName;
@@ -63,9 +65,8 @@ bool isValidQName(String s) {
     final end = name.indexOf(XmlToken.closeQualifiedUrl);
     if (end == -1) {
       throw XmlParserException('Invalid extended qualified name: $eqName');
-    } else if (end > XmlToken.openQualifiedUrl.length) {
-      uri = name.substring(XmlToken.openQualifiedUrl.length, end);
     }
+    uri = name.substring(XmlToken.openQualifiedUrl.length, end);
     name = name.substring(end + XmlToken.closeQualifiedUrl.length);
   }
   final (:prefix, :local) = splitQualifiedName(name);

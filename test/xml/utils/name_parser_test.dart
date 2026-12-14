@@ -94,7 +94,7 @@ void main() {
       check(parseEQNameParts('Q{http://example.com}p:foo'))
           .equals((prefix: 'p', local: 'foo', uri: 'http://example.com'));
       check(parseEQNameParts('Q{}foo'))
-          .equals((prefix: null, local: 'foo', uri: null));
+          .equals((prefix: null, local: 'foo', uri: ''));
       check(() => parseEQNameParts('Q{unclosed')).throws<Exception>();
     });
   });

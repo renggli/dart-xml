@@ -55,6 +55,31 @@ void main() {
         ..extendedQualified.equals('bar')
         ..asString.equals('bar');
     });
+    test(
+      'with empty extended form overrides default and mapped namespaces',
+      () {
+        check(XmlName.parse('Q{}bar', namespaceUri: namespaceUri))
+          ..qualified.equals('bar')
+          ..prefix.isNull
+          ..local.equals('bar')
+          ..namespaceUri.isNull
+          ..extendedQualified.equals('bar')
+          ..asString.equals('bar');
+        check(
+            XmlName.parse(
+              'Q{}foo:bar',
+              namespaceUri: namespaceUri,
+              namespaceUris: const {'foo': namespaceUri},
+            ),
+          )
+          ..qualified.equals('foo:bar')
+          ..prefix.equals('foo')
+          ..local.equals('bar')
+          ..namespaceUri.isNull
+          ..extendedQualified.equals('foo:bar')
+          ..asString.equals('foo:bar');
+      },
+    );
     test('with invalid extended form', () {
       check(() => XmlName.parse('Q{bar')).throws<XmlParserException>();
     });

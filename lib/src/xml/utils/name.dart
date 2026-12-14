@@ -37,12 +37,12 @@ sealed class XmlName with XmlHasVisitor, XmlHasWriter {
     Map<String, String>? namespaceUris,
   }) {
     final (:prefix, :local, :uri) = parseEQNameParts(name);
-    final effectiveUri =
-        uri ??
-        (prefix != null && namespaceUris != null
-            ? namespaceUris[prefix]
-            : null) ??
-        namespaceUri;
+    final effectiveUri = uri != null
+        ? (uri.isEmpty ? null : uri)
+        : (prefix != null && namespaceUris != null
+                  ? namespaceUris[prefix]
+                  : null) ??
+              namespaceUri;
     final qualified = prefix == null
         ? local
         : '$prefix${XmlToken.namespace}$local';
