@@ -862,6 +862,152 @@ void main() {
           check(element.toXmlString(repairNamespaces: true))
               .equals('<root xml:space="preserve"/>');
         });
+        test(
+          'rewrites conflicting attribute prefix against inherited element',
+          () {
+            final root = XmlElement(
+              XmlName('outer'),
+              [XmlAttribute(const XmlName.namespace(name: 'p'), 'http://a')],
+              [
+                XmlElement(
+                  const XmlName.parts(
+                    'child',
+                    prefix: 'p',
+                    namespaceUri: 'http://a',
+                  ),
+                  [
+                    XmlAttribute(
+                      const XmlName.parts(
+                        'attr',
+                        prefix: 'p',
+                        namespaceUri: 'http://b',
+                      ),
+                      '1',
+                    ),
+                  ],
+                ),
+              ],
+            );
+            final xml = root.toXmlString(repairNamespaces: true);
+            check(xml).equals(
+              '<outer xmlns:p="http://a">'
+              '<p:child ns0:attr="1" xmlns:ns0="http://b"/>'
+              '</outer>',
+            );
+            final reparsed = XmlDocument.parse(xml)
+                .rootElement
+                .firstElementChild!;
+            check(reparsed.name.namespaceUri).equals('http://a');
+            check(reparsed.getAttribute('attr', namespaceUri: 'http://b'))
+                .equals('1');
+          },
+        );
+        test('rewrites conflicting attribute prefix against inherited sibling attribute', () {
+          final root = XmlElement(
+            XmlName('outer'),
+            [XmlAttribute(const XmlName.namespace(name: 'p'), 'http://a')],
+            [
+              XmlElement(XmlName('child'), [
+                XmlAttribute(
+                  const XmlName.parts(
+                    'x',
+                    prefix: 'p',
+                    namespaceUri: 'http://a',
+                  ),
+                  '1',
+                ),
+                XmlAttribute(
+                  const XmlName.parts(
+                    'y',
+                    prefix: 'p',
+                    namespaceUri: 'http://b',
+                  ),
+                  '2',
+                ),
+              ]),
+            ],
+          );
+          final xml = root.toXmlString(repairNamespaces: true);
+          check(xml).equals(
+            '<outer xmlns:p="http://a">'
+            '<child p:x="1" ns0:y="2" xmlns:ns0="http://b"/>'
+            '</outer>',
+          );
+          final reparsed = XmlDocument.parse(xml)
+              .rootElement
+              .firstElementChild!;
+          check(reparsed.getAttribute('x', namespaceUri: 'http://a'))
+              .equals('1');
+          check(reparsed.getAttribute('y', namespaceUri: 'http://b'))
+              .equals('2');
+        });
+        test('rewrites conflicting attribute prefix against reused inherited prefix', () {
+          final root = XmlElement(
+            XmlName('outer'),
+            [XmlAttribute(const XmlName.namespace(name: 'p'), 'http://a')],
+            [
+              XmlElement(XmlName('child'), [
+                XmlAttribute(
+                  const XmlName.parts('x', namespaceUri: 'http://a'),
+                  '1',
+                ),
+                XmlAttribute(
+                  const XmlName.parts(
+                    'y',
+                    prefix: 'p',
+                    namespaceUri: 'http://b',
+                  ),
+                  '2',
+                ),
+              ]),
+            ],
+          );
+          final xml = root.toXmlString(repairNamespaces: true);
+          check(xml).equals(
+            '<outer xmlns:p="http://a">'
+            '<child p:x="1" ns0:y="2" xmlns:ns0="http://b"/>'
+            '</outer>',
+          );
+          final reparsed = XmlDocument.parse(xml)
+              .rootElement
+              .firstElementChild!;
+          check(reparsed.getAttribute('x', namespaceUri: 'http://a'))
+              .equals('1');
+          check(reparsed.getAttribute('y', namespaceUri: 'http://b'))
+              .equals('2');
+        });
+        test('guards reserved xml and xmlns namespace URIs', () {
+          const xmlUri = 'http://www.w3.org/XML/1998/namespace';
+          const xmlnsUri = 'http://www.w3.org/2000/xmlns/';
+          final unprefixedXmlElem = XmlElement(
+            const XmlName.parts('foo', namespaceUri: xmlUri),
+            const [],
+            [XmlText('hi')],
+          );
+          check(unprefixedXmlElem.toXmlString(repairNamespaces: true))
+              .equals('<xml:foo>hi</xml:foo>');
+
+          final prefixedXmlElem = XmlElement(
+            const XmlName.parts('foo', prefix: 'p', namespaceUri: xmlUri),
+          );
+          check(prefixedXmlElem.toXmlString(repairNamespaces: true))
+              .equals('<xml:foo/>');
+
+          final prefixedXmlnsElem = XmlElement(
+            const XmlName.parts('foo', prefix: 'p', namespaceUri: xmlnsUri),
+          );
+          check(prefixedXmlnsElem.toXmlString(repairNamespaces: true))
+              .equals('<p:foo/>');
+
+          final prefixedXmlAttr = XmlElement(XmlName('root'), [
+            XmlAttribute(
+              const XmlName.parts('space', prefix: 'p', namespaceUri: xmlUri),
+              'preserve',
+            ),
+          ]);
+          check(prefixedXmlAttr.toXmlString(repairNamespaces: true))
+              .equals('<root xml:space="preserve"/>');
+        });
         test('pretty printing with repairNamespaces', () {
           final child = XmlElement(
             const XmlName.parts(
