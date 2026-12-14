@@ -439,6 +439,73 @@ void main() {
         '<fn:match><fn:group nr="1">a</fn:group><fn:group nr="2">b</fn:group>ba</fn:match>'
         '</fn:analyze-string-result>',
       );
+
+      final trailing = analyzeXPathString('aa', 'a(a)');
+      check(trailing.node.toXmlString()).equals(
+        '<fn:analyze-string-result xmlns:fn="http://www.w3.org/2005/xpath-functions">'
+        '<fn:match>a<fn:group nr="1">a</fn:group></fn:match>'
+        '</fn:analyze-string-result>',
+      );
+    });
+
+    test(
+      'handles escaped brackets and subtraction inside character classes',
+      () {
+        final escapedClass = analyzeXPathString(']a', r'[\]()](a)');
+        check(escapedClass.node.toXmlString()).equals(
+          '<fn:analyze-string-result xmlns:fn="http://www.w3.org/2005/xpath-functions">'
+          '<fn:match>]<fn:group nr="1">a</fn:group></fn:match>'
+          '</fn:analyze-string-result>',
+        );
+
+        final subtracted = analyzeXPathString('ba', r'[a-z-[()]](a)');
+        check(subtracted.node.toXmlString()).equals(
+          '<fn:analyze-string-result xmlns:fn="http://www.w3.org/2005/xpath-functions">'
+          '<fn:match>b<fn:group nr="1">a</fn:group></fn:match>'
+          '</fn:analyze-string-result>',
+        );
+      },
+    );
+
+    test('handles anchored patterns with multiline flag and fallback', () {
+      final multiline = analyzeXPathString(
+        'a1\na2\nb3',
+        r'^(a)(\d)$',
+        flags: 'm',
+      );
+      check(multiline.node.toXmlString()).equals(
+        '<fn:analyze-string-result xmlns:fn="http://www.w3.org/2005/xpath-functions">'
+        '<fn:match><fn:group nr="1">a</fn:group><fn:group nr="2">1</fn:group></fn:match>'
+        '<fn:non-match>\n</fn:non-match>'
+        '<fn:match><fn:group nr="1">a</fn:group><fn:group nr="2">2</fn:group></fn:match>'
+        '<fn:non-match>\nb3</fn:non-match>'
+        '</fn:analyze-string-result>',
+      );
+
+      final endFallback = analyzeXPathString('abx', r'(a)b$|a');
+      check(endFallback.node.toXmlString()).equals(
+        '<fn:analyze-string-result xmlns:fn="http://www.w3.org/2005/xpath-functions">'
+        '<fn:match>a</fn:match>'
+        '<fn:non-match>bx</fn:non-match>'
+        '</fn:analyze-string-result>',
+      );
+
+      final anchoredSurrogate = analyzeXPathString('😀ab😀', r'^(x)(y)|(a)(b)');
+      check(anchoredSurrogate.node.toXmlString()).equals(
+        '<fn:analyze-string-result xmlns:fn="http://www.w3.org/2005/xpath-functions">'
+        '<fn:non-match>😀</fn:non-match>'
+        '<fn:match><fn:group nr="3">a</fn:group><fn:group nr="4">b</fn:group></fn:match>'
+        '<fn:non-match>😀</fn:non-match>'
+        '</fn:analyze-string-result>',
+      );
+    });
+
+    test('scales linearly on large inputs with capturing groups', () {
+      final input = List.filled(2000, 'ab12').join(' ');
+      final singleGroup = analyzeXPathString(input, r'(\w+)');
+      check(singleGroup.stringValue).equals(input);
+      final multiGroup = analyzeXPathString(input, r'([a-z]+)(\d+)');
+      check(multiGroup.stringValue).equals(input);
     });
 
     test('throws FORX0001 for invalid flags', () {

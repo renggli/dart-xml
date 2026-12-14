@@ -161,6 +161,17 @@ final _xpathRegexpWithOffsetsCache =
       50,
     );
 
+final _xpathRegexpAnchoredOffsetsCache =
+    XmlCache<({String pattern, String? flags}), RegExp>(
+      (args) => compileXPathRegex(
+        args.pattern,
+        args.flags,
+        captureOffsets: true,
+        anchorFullMatch: true,
+      ),
+      50,
+    );
+
 /// Returns a cached compiled [RegExp] for [pattern] and [flags].
 RegExp getCachedXPathRegex(String pattern, String? flags) =>
     _xpathRegexpCache[(pattern: pattern, flags: flags)];
@@ -169,6 +180,11 @@ RegExp getCachedXPathRegex(String pattern, String? flags) =>
 /// with lookahead offset captures for each capturing group.
 RegExp getCachedXPathRegexWithOffsets(String pattern, String? flags) =>
     _xpathRegexpWithOffsetsCache[(pattern: pattern, flags: flags)];
+
+/// Returns a cached full-match anchored [RegExp] for [pattern] and [flags]
+/// instrumented with lookahead offset captures for each capturing group.
+RegExp getCachedXPathRegexWithAnchoredOffsets(String pattern, String? flags) =>
+    _xpathRegexpAnchoredOffsetsCache[(pattern: pattern, flags: flags)];
 
 /// Validates regular expression flags according to XPath 3.1 specifications.
 void validateXPathRegexFlags(String? flags) {
@@ -238,23 +254,24 @@ RegExp compileXPathRegex(
   String pattern,
   String? flags, {
   bool captureOffsets = false,
+  bool anchorFullMatch = false,
 }) {
   validateXPathRegexFlags(flags);
-  final isMultiLine = flags != null && flags.contains('m');
+  final isMultiLine = !anchorFullMatch && flags != null && flags.contains('m');
   final isCaseSensitive = flags == null || !flags.contains('i');
   final isDotAll = flags != null && flags.contains('s');
   final isLiteral = flags != null && flags.contains('q');
   final isFlagX = flags != null && flags.contains('x');
 
-  final String ecmaPattern;
-  if (isLiteral) {
-    ecmaPattern = RegExp.escape(pattern);
-  } else {
-    ecmaPattern = translateXPathRegex(
-      pattern,
-      isFlagX: isFlagX,
-      captureOffsets: captureOffsets,
-    );
+  var ecmaPattern = isLiteral
+      ? RegExp.escape(pattern)
+      : translateXPathRegex(
+          pattern,
+          isFlagX: isFlagX,
+          captureOffsets: captureOffsets,
+        );
+  if (anchorFullMatch) {
+    ecmaPattern = '^(?:$ecmaPattern)\$';
   }
 
   try {
@@ -489,8 +506,15 @@ class _XPathRegexGroupGrammar extends GrammarDefinition<_RawGroup> {
     char(')'),
   ).map3((_, body, _) => body.children);
 
-  Parser<String> charClass() =>
-      char('[').seq(pattern('^]').star()).seq(char(']')).flatten();
+  Parser<String> charClass() => seq3(
+    char('['),
+    [
+      ref0(escaped),
+      seq2(char('-'), ref0(charClass)),
+      anyOf(r'[]\').neg(),
+    ].toChoiceParser().star(),
+    char(']'),
+  ).flatten();
 
   Parser<String> escaped() => seq2(char(r'\'), any()).flatten();
 

@@ -108,15 +108,15 @@ XPathNode analyzeXPathString(String text, String pattern, {String? flags}) {
     rootGroup = _xpathRegexGroupsCache[(pattern: pattern, isFlagX: isFlagX)];
   }
   final hasCapturingGroups = rootGroup.children.isNotEmpty;
-  final regex = hasCapturingGroups
-      ? getCachedXPathRegexWithOffsets(pattern, flags)
-      : getCachedXPathRegex(pattern, flags);
+  final regex = getCachedXPathRegex(pattern, flags);
   if (regex.hasMatch('')) {
     throw XPathEvaluationException(
       XPathErrorCode.FORX0003,
       'Regular expression matches zero-length string',
     );
   }
+  final hasAnchors = hasCapturingGroups && _hasUnescapedAnchor(pattern);
+  RegExp? offsetRegex;
 
   final builder = XmlBuilder();
   builder.element(
@@ -140,17 +140,101 @@ XPathNode analyzeXPathString(String text, String pattern, {String? flags}) {
           'match',
           namespaceUri: 'http://www.w3.org/2005/xpath-functions',
           nest: () {
-            if (hasCapturingGroups) {
-              _buildMatchChildren(
-                builder,
-                text,
-                match,
-                rootGroup,
-                match.start,
-                match.end,
-              );
-            } else {
+            if (!hasCapturingGroups) {
               builder.text(match[0]!);
+              return;
+            }
+            var activeCount = 0;
+            XPathRegexGroup? singleChild;
+            for (final child in rootGroup.children) {
+              if (match.group(child.nr) != null) {
+                activeCount++;
+                singleChild = child;
+                if (activeCount > 1) break;
+              }
+            }
+            if (activeCount == 0) {
+              builder.text(match[0]!);
+            } else if (activeCount == 1 &&
+                singleChild!.children.isEmpty &&
+                match.group(singleChild.nr)!.length ==
+                    match.end - match.start) {
+              builder.element(
+                'group',
+                namespaceUri: 'http://www.w3.org/2005/xpath-functions',
+                attributes: {'nr': singleChild.nr.toString()},
+                nest: () => builder.text(match[0]!),
+              );
+            } else if (!hasAnchors) {
+              offsetRegex ??= getCachedXPathRegexWithAnchoredOffsets(
+                pattern,
+                flags,
+              );
+              final matchedText = match[0]!;
+              final offsetMatch = offsetRegex!.firstMatch(matchedText);
+              if (offsetMatch != null) {
+                _buildMatchChildren(
+                  builder,
+                  matchedText,
+                  offsetMatch,
+                  rootGroup,
+                  0,
+                  matchedText.length,
+                );
+              } else {
+                builder.text(matchedText);
+              }
+            } else {
+              offsetRegex ??= getCachedXPathRegexWithOffsets(pattern, flags);
+              var windowStart = match.start;
+              if (windowStart > 0) {
+                windowStart--;
+                if (windowStart > 0 &&
+                    _isLowSurrogate(text.codeUnitAt(windowStart)) &&
+                    _isHighSurrogate(text.codeUnitAt(windowStart - 1))) {
+                  windowStart--;
+                }
+              }
+              var windowEnd = match.end;
+              if (windowEnd < text.length) {
+                windowEnd++;
+                if (windowEnd < text.length &&
+                    _isHighSurrogate(text.codeUnitAt(windowEnd - 1)) &&
+                    _isLowSurrogate(text.codeUnitAt(windowEnd))) {
+                  windowEnd++;
+                }
+              }
+              final window = text.substring(windowStart, windowEnd);
+              final localStart = match.start - windowStart;
+              final localEnd = match.end - windowStart;
+              final windowMatch = offsetRegex!.matchAsPrefix(
+                window,
+                localStart,
+              );
+              if (windowMatch is RegExpMatch && windowMatch.end == localEnd) {
+                _buildMatchChildren(
+                  builder,
+                  window,
+                  windowMatch,
+                  rootGroup,
+                  localStart,
+                  localEnd,
+                );
+              } else {
+                final fullMatch = offsetRegex!.matchAsPrefix(text, match.start);
+                if (fullMatch is RegExpMatch) {
+                  _buildMatchChildren(
+                    builder,
+                    text,
+                    fullMatch,
+                    rootGroup,
+                    match.start,
+                    match.end,
+                  );
+                } else {
+                  builder.text(match[0]!);
+                }
+              }
             }
           },
         );
@@ -169,6 +253,35 @@ XPathNode analyzeXPathString(String text, String pattern, {String? flags}) {
   );
   return XPathNode(builder.buildDocument().rootElement);
 }
+
+bool _hasUnescapedAnchor(String pattern) {
+  var classDepth = 0;
+  for (var i = 0; i < pattern.length; i++) {
+    final c = pattern[i];
+    if (c == r'\') {
+      i++;
+      continue;
+    }
+    if (classDepth > 0) {
+      if (c == '[') {
+        classDepth++;
+      } else if (c == ']') {
+        classDepth--;
+      }
+      continue;
+    }
+    if (c == '[') {
+      classDepth++;
+    } else if (c == '^' || c == r'$') {
+      return true;
+    }
+  }
+  return false;
+}
+
+bool _isHighSurrogate(int codeUnit) => codeUnit >= 0xD800 && codeUnit <= 0xDBFF;
+
+bool _isLowSurrogate(int codeUnit) => codeUnit >= 0xDC00 && codeUnit <= 0xDFFF;
 
 void _buildMatchChildren(
   XmlBuilder builder,
