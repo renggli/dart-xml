@@ -310,6 +310,130 @@ void main() {
       check(errors).length.equals(1);
       check(errors.first).isA<FormatException>();
     });
+
+    test('explicit utf-8 declaration overrides defaultEncoding', () async {
+      for (final declared in ['UTF-8', 'utf-8', 'utf8']) {
+        final xml = '<?xml version="1.0" encoding="$declared"?><root>€</root>';
+        final decoded = await Stream.value(utf8.encode(xml))
+            .decodeXmlStream(defaultEncoding: latin1)
+            .join();
+        check(decoded).equals(xml);
+      }
+    });
+
+    test(
+      'utf-32 bom and signatures are rejected with FormatException',
+      () async {
+        final utf32Cases = [
+          // UTF-32 LE BOM + "<a/>"
+          [
+            0xFF,
+            0xFE,
+            0x00,
+            0x00,
+            0x3C,
+            0x00,
+            0x00,
+            0x00,
+            0x61,
+            0x00,
+            0x00,
+            0x00,
+            0x2F,
+            0x00,
+            0x00,
+            0x00,
+            0x3E,
+            0x00,
+            0x00,
+            0x00,
+          ],
+          // UTF-32 BE BOM + "<a/>"
+          [
+            0x00,
+            0x00,
+            0xFE,
+            0xFF,
+            0x00,
+            0x00,
+            0x00,
+            0x3C,
+            0x00,
+            0x00,
+            0x00,
+            0x61,
+            0x00,
+            0x00,
+            0x00,
+            0x2F,
+            0x00,
+            0x00,
+            0x00,
+            0x3E,
+          ],
+          // UTF-32 LE without BOM ("<a/>")
+          [
+            0x3C,
+            0x00,
+            0x00,
+            0x00,
+            0x61,
+            0x00,
+            0x00,
+            0x00,
+            0x2F,
+            0x00,
+            0x00,
+            0x00,
+            0x3E,
+            0x00,
+            0x00,
+            0x00,
+          ],
+          // UTF-32 BE without BOM ("<a/>")
+          [
+            0x00,
+            0x00,
+            0x00,
+            0x3C,
+            0x00,
+            0x00,
+            0x00,
+            0x61,
+            0x00,
+            0x00,
+            0x00,
+            0x2F,
+            0x00,
+            0x00,
+            0x00,
+            0x3E,
+          ],
+        ];
+        for (final bytes in utf32Cases) {
+          await check(Stream.value(bytes).decodeXmlStream().join())
+              .throws<FormatException>();
+          await check(
+            Stream.fromIterable(bytes.map((b) => [b])).decodeXmlStream().join(),
+          ).throws<FormatException>();
+        }
+      },
+    );
+
+    test('empty utf-16 bom streams decode to empty string', () async {
+      check(await Stream.value([0xFF, 0xFE]).decodeXmlStream().join()).isEmpty;
+      check(await Stream.value([0xFE, 0xFF]).decodeXmlStream().join()).isEmpty;
+    });
+
+    test('ascii stream declaring utf-16 is not garbled as utf-16', () async {
+      for (final declared in ['UTF-16', 'UTF-16BE', 'UTF-16LE']) {
+        final xml = '<?xml version="1.0" encoding="$declared"?><root/>';
+        final decoded = await Stream.value(utf8.encode(xml))
+            .decodeXmlStream()
+            .join();
+        check(decoded).equals(xml);
+      }
+    });
   });
 
   group('XmlDocument BOM stripping', () {

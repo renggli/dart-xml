@@ -75,6 +75,17 @@ class XmlByteStreamDecoder extends StreamTransformerBase<List<int>, String> {
     caseSensitive: false,
   );
 
+  static Encoding? _resolveEncoding(String? name) {
+    if (name == null) return null;
+    final lower = name.toLowerCase();
+    return switch (lower) {
+      'utf-8' || 'utf8' => utf8,
+      'iso-8859-1' || 'latin1' || 'latin-1' => latin1,
+      'us-ascii' || 'ascii' => ascii,
+      _ => Encoding.getByName(lower),
+    };
+  }
+
   static bool _readyToDecode(List<int> bytes) {
     if (bytes.length < 4) return false;
     if (bytes.length >= _maxPrologBytes) return true;
@@ -157,7 +168,7 @@ class XmlByteStreamDecoder extends StreamTransformerBase<List<int>, String> {
       if (isUtf16Be || isUtf16Le) {
         processUtf16(data);
       } else {
-        standardSink!.add(data);
+        standardSink?.add(data);
       }
     }
 
@@ -172,6 +183,26 @@ class XmlByteStreamDecoder extends StreamTransformerBase<List<int>, String> {
         standardSink = utf8.decoder.startChunkedConversion(
           StringConversionSink.from(controller),
         );
+      } else if (bytes.length >= 4 &&
+          ((bytes[0] == 0xFF &&
+                  bytes[1] == 0xFE &&
+                  bytes[2] == 0x00 &&
+                  bytes[3] == 0x00) ||
+              (bytes[0] == 0x00 &&
+                  bytes[1] == 0x00 &&
+                  bytes[2] == 0xFE &&
+                  bytes[3] == 0xFF) ||
+              (bytes[0] == 0x00 &&
+                  bytes[1] == 0x00 &&
+                  bytes[2] == 0x00 &&
+                  bytes[3] == 0x3C) ||
+              (bytes[0] == 0x3C &&
+                  bytes[1] == 0x00 &&
+                  bytes[2] == 0x00 &&
+                  bytes[3] == 0x00))) {
+        // UTF-32 BOM or signature.
+        initialized = true;
+        throw const FormatException('Unsupported UTF-32 encoding');
       } else if (bytes.length >= 2 && bytes[0] == 0xFE && bytes[1] == 0xFF) {
         // UTF-16 BE BOM
         sliceOffset = 2;
@@ -183,11 +214,8 @@ class XmlByteStreamDecoder extends StreamTransformerBase<List<int>, String> {
       } else if (bytes.length >= 4 && bytes[0] == 0x00 && bytes[1] == 0x3C) {
         // UTF-16 BE starts with '<' even without an XML declaration.
         isUtf16Be = true;
-      } else if (bytes.length >= 4 &&
-          bytes[0] == 0x3C &&
-          bytes[1] == 0x00 &&
-          (bytes[2] != 0x00 || bytes[3] != 0x00)) {
-        // UTF-16 LE starts with '<'. Exclude the UTF-32 LE signature.
+      } else if (bytes.length >= 4 && bytes[0] == 0x3C && bytes[1] == 0x00) {
+        // UTF-16 LE starts with '<' (UTF-32 LE already handled above).
         isUtf16Le = true;
       } else {
         // The ASCII XML prolog may be longer than one byte-stream chunk.
@@ -196,25 +224,13 @@ class XmlByteStreamDecoder extends StreamTransformerBase<List<int>, String> {
           allowInvalid: true,
         );
         final encodingMatch = _encodingPattern.firstMatch(header);
-        final encodingName = encodingMatch?.group(1)?.toLowerCase();
-        if (encodingName == 'iso-8859-1' || encodingName == 'latin1') {
-          standardSink = latin1.decoder.startChunkedConversion(
-            StringConversionSink.from(controller),
-          );
-        } else if (encodingName == 'us-ascii' || encodingName == 'ascii') {
-          standardSink = ascii.decoder.startChunkedConversion(
-            StringConversionSink.from(controller),
-          );
-        } else if (encodingName == 'utf-16' || encodingName == 'utf-16be') {
-          isUtf16Be = true;
-        } else if (encodingName == 'utf-16le') {
-          isUtf16Le = true;
-        } else {
-          final enc = defaultEncoding ?? utf8;
-          standardSink = enc.decoder.startChunkedConversion(
-            StringConversionSink.from(controller),
-          );
-        }
+        final encoding =
+            _resolveEncoding(encodingMatch?.group(1)) ??
+            defaultEncoding ??
+            utf8;
+        standardSink = encoding.decoder.startChunkedConversion(
+          StringConversionSink.from(controller),
+        );
       }
 
       initialized = true;
@@ -254,9 +270,7 @@ class XmlByteStreamDecoder extends StreamTransformerBase<List<int>, String> {
                 const FormatException('Incomplete UTF-16 code unit'),
               );
             }
-            if (standardSink != null) {
-              standardSink!.close();
-            }
+            standardSink?.close();
           } on Object catch (error, stackTrace) {
             controller.addError(error, stackTrace);
           } finally {
