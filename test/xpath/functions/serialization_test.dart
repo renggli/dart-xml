@@ -63,6 +63,21 @@ void main() {
       check(res).not(Condition.it()..contains('<![CDATA[italic]]>'));
     });
 
+    test('escapes attributes and splits ]]> in cdata-section-elements', () {
+      final doc = XmlDocument.parse('<r a="1&quot;2&amp;3">x]]>y</r>');
+      final res = doc
+          .xpathEvaluate(
+            "serialize(/r, map{'cdata-section-elements': (QName('', 'r'))})",
+          )
+          .first
+          .stringValue;
+      check(res)
+          .equals('<r a="1&quot;2&amp;3"><![CDATA[x]]]]><![CDATA[>y]]></r>');
+      final reparsed = XmlDocument.parse(res);
+      check(reparsed.rootElement.getAttribute('a')).equals('1"2&3');
+      check(reparsed.rootElement.innerText).equals('x]]>y');
+    });
+
     test('serializes with use-character-maps', () {
       final charMap = XPathMap({
         const XPathString(r'$'): const XPathSequence.single(XPathString('£')),
@@ -121,6 +136,15 @@ void main() {
       ]).first.stringValue;
       check(res).contains('<!DOCTYPE html>');
       check(res).contains('<p>Hi</p>');
+    });
+
+    test('escapes attribute values in html method', () {
+      final doc = XmlDocument.parse('<p title="a&quot;b&amp;c">hi</p>');
+      final res = doc
+          .xpathEvaluate("serialize(/p, map{'method': 'html'})")
+          .first
+          .stringValue;
+      check(res).equals('<p title="a&quot;b&amp;c">hi</p>');
     });
 
     test('serializes json method', () {

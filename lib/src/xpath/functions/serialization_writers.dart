@@ -1,3 +1,5 @@
+import '../../xml/entities/default_mapping.dart';
+import '../../xml/enums/attribute_type.dart';
 import '../../xml/nodes/attribute.dart';
 import '../../xml/nodes/declaration.dart';
 import '../../xml/nodes/document.dart';
@@ -149,7 +151,11 @@ void _writeNodeWithCdata(
 
     sb.write('<${node.name.qualified}');
     for (final attr in node.attributes) {
-      sb.write(' ${attr.name.qualified}="${attr.value}"');
+      final encoded = defaultEntityMapping.encodeAttributeValueWithQuotes(
+        attr.value,
+        XmlAttributeType.DOUBLE_QUOTE,
+      );
+      sb.write(' ${attr.name.qualified}=$encoded');
     }
     if (node.children.isEmpty && node.isSelfClosing) {
       sb.write('/>');
@@ -158,7 +164,8 @@ void _writeNodeWithCdata(
     sb.write('>');
     for (final child in node.children) {
       if (isCdata && child is XmlText) {
-        sb.write('<![CDATA[${child.value}]]>');
+        final escaped = child.value.replaceAll(']]>', ']]]]><![CDATA[>');
+        sb.write('<![CDATA[$escaped]]>');
       } else {
         _writeNodeWithCdata(sb, child, cdataElements);
       }
@@ -213,7 +220,11 @@ void _writeHtmlNode(
     final nameLower = node.name.local.toLowerCase();
     sb.write('<${node.name.qualified}');
     for (final attr in node.attributes) {
-      sb.write(' ${attr.name.qualified}="${attr.value}"');
+      final encoded = defaultEntityMapping.encodeAttributeValueWithQuotes(
+        attr.value,
+        XmlAttributeType.DOUBLE_QUOTE,
+      );
+      sb.write(' ${attr.name.qualified}=$encoded');
     }
     if (node.children.isEmpty && node.isSelfClosing && nameLower != 'head') {
       sb.write('/>');
