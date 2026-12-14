@@ -41,6 +41,12 @@ void testDefaultMapping(XmlEntityMapping entityMapping) {
     test('unicode invalid', () {
       check(entityMapping.decode('&#-1;')).equals('&#-1;');
       check(entityMapping.decode('&#x-1;')).equals('&#x-1;');
+      check(entityMapping.decode('&#+65;')).equals('&#+65;');
+      check(entityMapping.decode('&#x+41;')).equals('&#x+41;');
+      check(entityMapping.decode('&# 65;')).equals('&# 65;');
+      check(entityMapping.decode('&#65 ;')).equals('&#65 ;');
+      check(entityMapping.decode('&#x 41;')).equals('&#x 41;');
+      check(entityMapping.decode('&#x41 ;')).equals('&#x41 ;');
       check(entityMapping.decode('&#1114112;')).equals('&#1114112;');
       check(entityMapping.decode('&#x110000;')).equals('&#x110000;');
     });

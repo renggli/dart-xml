@@ -27,10 +27,10 @@ class XmlDefaultEntityMapping extends XmlEntityMapping {
     if (input.length > 1 && input[0] == '#') {
       if (input.length > 2 && (input[1] == 'x' || input[1] == 'X')) {
         // Hexadecimal character reference.
-        return _decodeNumericEntity(input.substring(2), 16);
+        return _decodeNumericEntity(input, 2, 16);
       } else {
         // Decimal character reference.
-        return _decodeNumericEntity(input.substring(1), 10);
+        return _decodeNumericEntity(input, 1, 10);
       }
     } else {
       // Named character reference.
@@ -38,9 +38,23 @@ class XmlDefaultEntityMapping extends XmlEntityMapping {
     }
   }
 
-  String? _decodeNumericEntity(String input, int radix) {
-    final value = int.tryParse(input, radix: radix);
-    if (value == null || value < 0 || 0x10FFFF < value) return null;
+  String? _decodeNumericEntity(String input, int start, int radix) {
+    var value = 0;
+    for (var i = start; i < input.length; i++) {
+      final code = input.codeUnitAt(i);
+      final int digit;
+      if (code >= 0x30 && code <= 0x39) {
+        digit = code - 0x30;
+      } else if (radix == 16 && code >= 0x41 && code <= 0x46) {
+        digit = code - 0x37;
+      } else if (radix == 16 && code >= 0x61 && code <= 0x66) {
+        digit = code - 0x57;
+      } else {
+        return null;
+      }
+      value = value * radix + digit;
+      if (value > 0x10FFFF) return null;
+    }
     return String.fromCharCode(value);
   }
 
