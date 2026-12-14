@@ -15,8 +15,8 @@ import '../nodes/node.dart';
 import '../nodes/processing.dart';
 import '../nodes/text.dart';
 import '../utils/name.dart';
+import '../utils/name_parser.dart';
 import '../utils/namespace.dart' as ns;
-import '../utils/token.dart';
 import 'namespace.dart';
 import 'node.dart';
 
@@ -434,9 +434,7 @@ class XmlBuilder {
       );
     }
     NamespaceDefinition? definition;
-    final colon = name.indexOf(XmlToken.namespace);
-    final localName = colon > 0 ? name.substring(colon + 1) : name;
-    final namePrefix = colon > 0 ? name.substring(0, colon) : null;
+    final (prefix: namePrefix, local: localName) = splitQualifiedName(name);
     if (prefix != null) {
       definition = _namespacePrefixes[prefix]?.lastOrNull;
       if (definition == null) {
@@ -465,7 +463,7 @@ class XmlBuilder {
         definition = _namespaceUris[uri]?.lastOrNull;
       }
     } else {
-      definition = _namespacePrefixes[null]?.lastOrNull;
+      definition = _namespacePrefixes[namePrefix]?.lastOrNull;
     }
     if (definition != null) {
       definition.isUsed = true;

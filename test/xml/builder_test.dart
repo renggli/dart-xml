@@ -628,6 +628,101 @@ void main() {
     check(actual).equals(expected);
     assertDocumentTreeInvariants(xml);
   });
+  test('prefixed element with default namespace in scope', () {
+    const gpxUri = 'http://www.topografix.com/GPX/1/1';
+    const garminUri = 'http://www.garmin.com/xmlschemas/TrackPointExtension/v1';
+    final builder = XmlBuilder();
+    builder.element(
+      'gpx',
+      namespaceUris: {null: gpxUri, 'gpxtpx': garminUri},
+      nest: () {
+        builder.element('gpxtpx:hr', nest: '142');
+      },
+    );
+    final xml = builder.buildDocument();
+    check(xml.toXmlString()).equals(
+      '<gpx xmlns="$gpxUri" xmlns:gpxtpx="$garminUri">'
+      '<gpxtpx:hr>142</gpxtpx:hr>'
+      '</gpx>',
+    );
+    final hr = xml.rootElement.firstElementChild!;
+    check(hr.name)
+      ..prefix.equals('gpxtpx')
+      ..local.equals('hr')
+      ..namespaceUri.equals(garminUri);
+    assertDocumentTreeInvariants(xml);
+  });
+  test('prefixed element with default namespace in scope (optimized)', () {
+    const gpxUri = 'http://www.topografix.com/GPX/1/1';
+    const garminUri = 'http://www.garmin.com/xmlschemas/TrackPointExtension/v1';
+    final builder = XmlBuilder(optimizeNamespaces: true);
+    builder.element(
+      'gpx',
+      namespaceUris: {
+        null: gpxUri,
+        'gpxtpx': garminUri,
+        'unused': 'http://unused.example.com/',
+      },
+      nest: () {
+        builder.element('gpxtpx:hr', nest: '142');
+      },
+    );
+    final xml = builder.buildDocument();
+    check(xml.toXmlString()).equals(
+      '<gpx xmlns="$gpxUri" xmlns:gpxtpx="$garminUri">'
+      '<gpxtpx:hr>142</gpxtpx:hr>'
+      '</gpx>',
+    );
+    assertDocumentTreeInvariants(xml);
+  });
+  test('undeclared prefix on element with default namespace in scope', () {
+    const gpxUri = 'http://www.topografix.com/GPX/1/1';
+    final builder = XmlBuilder();
+    builder.element(
+      'gpx',
+      namespaceUris: {null: gpxUri},
+      nest: () {
+        builder.element('unknown:hr');
+      },
+    );
+    final xml = builder.buildDocument();
+    check(xml.toXmlString()).equals('<gpx xmlns="$gpxUri"><unknown:hr/></gpx>');
+    final hr = xml.rootElement.firstElementChild!;
+    check(hr.name)
+      ..prefix.equals('unknown')
+      ..local.equals('hr')
+      ..namespaceUri.isNull;
+    assertDocumentTreeInvariants(xml);
+  });
+  test('prefixed attribute with default namespace in scope', () {
+    const gpxUri = 'http://www.topografix.com/GPX/1/1';
+    const garminUri = 'http://www.garmin.com/xmlschemas/TrackPointExtension/v1';
+    final builder = XmlBuilder();
+    builder.element(
+      'gpx',
+      namespaceUris: {null: gpxUri, 'gpxtpx': garminUri},
+      nest: () {
+        builder.attribute('gpxtpx:attr', '1');
+        builder.attribute('unknown:attr', '2');
+      },
+    );
+    final xml = builder.buildDocument();
+    check(xml.toXmlString()).equals(
+      '<gpx xmlns="$gpxUri" xmlns:gpxtpx="$garminUri" '
+      'gpxtpx:attr="1" unknown:attr="2"/>',
+    );
+    final declaredAttr = xml.rootElement.getAttributeNode('gpxtpx:attr')!;
+    check(declaredAttr.name)
+      ..prefix.equals('gpxtpx')
+      ..local.equals('attr')
+      ..namespaceUri.equals(garminUri);
+    final unknownAttr = xml.rootElement.getAttributeNode('unknown:attr')!;
+    check(unknownAttr.name)
+      ..prefix.equals('unknown')
+      ..local.equals('attr')
+      ..namespaceUri.isNull;
+    assertDocumentTreeInvariants(xml);
+  });
   test('default namespace binding (deprecated)', () {
     const uri = 'http://www.w3.org/2001/XMLSchema';
     final builder = XmlBuilder();
