@@ -7,6 +7,10 @@ import '../atomic.dart';
 import '../types.dart';
 
 final _float32Holder = Float32List(1);
+final _doubleBytes = ByteData(8);
+final _ten = BigInt.from(10);
+const _maxExactDoubleInt = 9007199254740992; // 2^53
+const _maxExactDouble = 9007199254740992.0;
 
 /// Converts a 64-bit Dart [double] to a 32-bit single-precision IEEE 754 float.
 double roundToFloat(double value) {
@@ -222,12 +226,10 @@ final class XPathInteger extends XPathNumeric {
     }
     if (other is XPathDecimal) return toDecimal() == other;
     if (other is XPathDouble) {
-      return !other.value.isNaN && toDouble() == other.value;
+      return _sameExactNumeric(this, other.value);
     }
     return false;
   }
-
-  static const _maxExactDoubleInt = 9007199254740992; // 2^53
 
   @override
   int get hashCode {
@@ -299,8 +301,6 @@ final class XPathDecimal extends XPathNumeric {
     }
     return (u, s);
   }
-
-  static final BigInt _ten = BigInt.from(10);
 
   /// The canonical zero decimal (`0`).
   static final zero = XPathDecimal(BigInt.zero, 0);
@@ -539,7 +539,7 @@ final class XPathDecimal extends XPathNumeric {
       return unscaledValue == other.unscaledValue && scale == other.scale;
     }
     if (other is XPathDouble) {
-      return !other.value.isNaN && toDouble() == other.value;
+      return _sameExactNumeric(this, other.value);
     }
     return false;
   }
@@ -749,10 +749,11 @@ final class XPathDouble extends XPathNumeric {
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
+    if (other is XPathDouble) {
+      return !value.isNaN && !other.value.isNaN && value == other.value;
+    }
     if (other is XPathNumeric) {
-      final otherD = other.toDouble();
-      if (value.isNaN || otherD.isNaN) return false;
-      return value == otherD;
+      return _sameExactNumeric(other, value);
     }
     return false;
   }
@@ -771,6 +772,40 @@ bool _isExactDouble(BigInt value) {
   if (shift <= 0) return true;
   if (abs.bitLength > 1024) return false;
   return ((abs >> shift) << shift) == abs;
+}
+
+bool _sameExactNumeric(XPathNumeric exact, double d) {
+  if (d.isNaN || d.isInfinite) return false;
+  if (exact is XPathInteger) {
+    if (d == 0.0) return exact.intValue == 0;
+    if (d != d.truncateToDouble()) return false;
+    final i = exact.intValue;
+    if (i != null && i >= -_maxExactDoubleInt && i <= _maxExactDoubleInt) {
+      return i.toDouble() == d;
+    }
+    if (d >= -_maxExactDouble && d <= _maxExactDouble) {
+      return false;
+    }
+  } else if (d == 0.0) {
+    return (exact as XPathDecimal).unscaledValue == BigInt.zero;
+  }
+  final dec = exact.toDecimal();
+  _doubleBytes.setFloat64(0, d);
+  final high = _doubleBytes.getUint32(0);
+  final low = _doubleBytes.getUint32(4);
+  final negative = (high >> 31) != 0;
+  final expBits = (high >> 20) & 0x7FF;
+  final fracHigh = high & 0xFFFFF;
+  final mantissaHigh = expBits == 0 ? fracHigh : (fracHigh | 0x100000);
+  final mantissa = (BigInt.from(mantissaHigh) << 32) | BigInt.from(low);
+  final signedMantissa = negative ? -mantissa : mantissa;
+  final exp = expBits == 0 ? -1074 : expBits - 1075;
+  if (exp >= 0) {
+    return dec.scale == 0 && dec.unscaledValue == (signedMantissa << exp);
+  }
+  final shift = -exp;
+  if (dec.scale > shift) return false;
+  return (dec.unscaledValue << shift) == signedMantissa * _ten.pow(dec.scale);
 }
 
 String _toXPathScientific(double value) {

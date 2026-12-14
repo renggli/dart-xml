@@ -100,10 +100,25 @@ void main() {
       const pow53Dbl = XPathDouble(9007199254740992.0);
       check(XPathMap.sameKey(pow53, pow53Plus1)).isFalse;
       check(XPathMap.sameKey(pow53, pow53Dbl)).isTrue;
+      check(XPathMap.sameKey(pow53Dbl, pow53)).isTrue;
       check(XPathMap.sameKey(pow53Plus1, pow53Dbl)).isFalse;
+      check(XPathMap.sameKey(pow53Dbl, pow53Plus1)).isFalse;
       check(XPathMap.sameKey(XPathDecimal.parse('1.5'), const XPathDouble(1.5)))
           .isTrue;
+      check(
+        XPathMap.sameKey(const XPathDouble(-1.5), XPathDecimal.parse('-1.5')),
+      ).isTrue;
+      check(XPathMap.sameKey(XPathDecimal.zero, const XPathDouble(-0.0)))
+          .isTrue;
       check(XPathMap.sameKey(XPathDecimal.parse('1.1'), const XPathDouble(1.1)))
+          .isFalse;
+      check(
+        XPathMap.sameKey(
+          const XPathDouble(double.nan),
+          const XPathDouble(double.nan),
+        ),
+      ).isTrue;
+      check(XPathMap.sameKey(const XPathDouble(double.nan), XPathInteger.zero))
           .isFalse;
       check(
         document.xpathEvaluate(

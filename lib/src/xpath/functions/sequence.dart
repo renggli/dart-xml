@@ -315,7 +315,9 @@ Iterable<XPathInteger> _evalIndexOfSync(
 ) sync* {
   var index = 1;
   for (final item in seq.atomize()) {
-    if (item == search) {
+    if (item is XPathNumeric && search is XPathNumeric
+        ? _numericEqual(item, search)
+        : item == search) {
       yield XPathInteger.fromInt(index);
     }
     index++;
@@ -441,13 +443,23 @@ bool _deepEqual(Object? a, Object? b) {
   }
 
   if (a is XPathAtomic && b is XPathAtomic) {
-    if (a is XPathDouble && b is XPathDouble) {
-      if (a.value.isNaN && b.value.isNaN) return true;
+    if (a is XPathNumeric && b is XPathNumeric) {
+      return _numericEqual(a, b, nanEqual: true);
     }
     return a == b;
   }
 
   return false;
+}
+
+bool _numericEqual(XPathNumeric a, XPathNumeric b, {bool nanEqual = false}) {
+  final aNaN = a is XPathDouble && a.value.isNaN;
+  final bNaN = b is XPathDouble && b.value.isNaN;
+  if (aNaN || bNaN) return nanEqual && aNaN && bNaN;
+  if (a is XPathDouble || b is XPathDouble) {
+    return a.toDouble() == b.toDouble();
+  }
+  return a == b;
 }
 
 XPathSequence _evalDeepEqual(

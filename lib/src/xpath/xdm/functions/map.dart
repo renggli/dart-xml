@@ -1,5 +1,4 @@
 import 'dart:collection';
-import 'dart:typed_data';
 
 import '../../evaluation/context.dart';
 import '../../exceptions/error_code.dart';
@@ -110,23 +109,11 @@ final class XPathMap extends XPathFunctionItem {
   /// Determines if two map keys [a] and [b] are identical per the XPath 3.1 map key equality rules.
   static bool sameKey(XPathAtomic a, XPathAtomic b) {
     if (identical(a, b)) return true;
-    if (a is XPathNumeric && b is XPathNumeric) {
-      if (a is XPathDouble &&
-          a.value.isNaN &&
-          b is XPathDouble &&
-          b.value.isNaN) {
-        return true;
-      }
-      if (a is XPathDouble && b is XPathDouble) {
-        return !a.value.isNaN && !b.value.isNaN && a.value == b.value;
-      }
-      if (a is XPathDouble) {
-        return _sameExactNumeric(b, a.value);
-      }
-      if (b is XPathDouble) {
-        return _sameExactNumeric(a, b.value);
-      }
-      return a == b;
+    if (a is XPathDouble &&
+        a.value.isNaN &&
+        b is XPathDouble &&
+        b.value.isNaN) {
+      return true;
     }
     if (a is XPathDateTime && b is XPathDateTime) {
       if ((a.timezoneOffsetMinutes == null) !=
@@ -136,45 +123,6 @@ final class XPathMap extends XPathFunctionItem {
       return a == b;
     }
     return a == b;
-  }
-
-  static final _doubleBytes = ByteData(8);
-  static const _maxExactDoubleInt = 9007199254740992; // 2^53
-  static const _maxExactDouble = 9007199254740992.0;
-
-  static bool _sameExactNumeric(XPathNumeric exact, double d) {
-    if (d.isNaN || d.isInfinite) return false;
-    if (exact is XPathInteger) {
-      if (d == 0.0) return exact.intValue == 0;
-      if (d != d.truncateToDouble()) return false;
-      final i = exact.intValue;
-      if (i != null && i >= -_maxExactDoubleInt && i <= _maxExactDoubleInt) {
-        return i.toDouble() == d;
-      }
-      if (d >= -_maxExactDouble && d <= _maxExactDouble) {
-        return false;
-      }
-    } else if (d == 0.0) {
-      return (exact as XPathDecimal).unscaledValue == BigInt.zero;
-    }
-    final dec = exact.toDecimal();
-    _doubleBytes.setFloat64(0, d);
-    final high = _doubleBytes.getUint32(0);
-    final low = _doubleBytes.getUint32(4);
-    final negative = (high >> 31) != 0;
-    final expBits = (high >> 20) & 0x7FF;
-    final fracHigh = high & 0xFFFFF;
-    final mantissaHigh = expBits == 0 ? fracHigh : (fracHigh | 0x100000);
-    final mantissa = (BigInt.from(mantissaHigh) << 32) | BigInt.from(low);
-    final signedMantissa = negative ? -mantissa : mantissa;
-    final exp = expBits == 0 ? -1074 : expBits - 1075;
-    if (exp >= 0) {
-      return dec.scale == 0 && dec.unscaledValue == (signedMantissa << exp);
-    }
-    final shift = -exp;
-    if (dec.scale > shift) return false;
-    return (dec.unscaledValue << shift) ==
-        signedMantissa * BigInt.from(10).pow(dec.scale);
   }
 
   @override

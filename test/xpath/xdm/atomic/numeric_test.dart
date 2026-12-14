@@ -440,13 +440,54 @@ void main() {
         final hugeInt = BigInt.parse('9007199254740993');
         final xHugeInt = XPathInteger(hugeInt);
         check(xHugeInt.hashCode).equals(hugeInt.hashCode);
+        check(xHugeInt == xPow53Dbl).isFalse;
+        check(xPow53Dbl == xHugeInt).isFalse;
+        check(xHugeInt == xPow53Int).isFalse;
+
+        final exactPow54 = BigInt.one << 54;
+        final xPow54Int = XPathInteger(exactPow54);
+        const xPow54Dbl = XPathDouble(18014398509481984.0);
+        check(xPow54Int == xPow54Dbl).isTrue;
+        check(xPow54Dbl == xPow54Int).isTrue;
+        check(xPow54Int.hashCode).equals(xPow54Dbl.hashCode);
+
+        final exactPow53Plus2 = XPathInteger((BigInt.one << 53) + BigInt.two);
+        const xPow53Plus2Dbl = XPathDouble(9007199254740994.0);
+        check(exactPow53Plus2 == xPow53Plus2Dbl).isTrue;
+        check(exactPow53Plus2.hashCode).equals(xPow53Plus2Dbl.hashCode);
+
+        final negPow54 = -exactPow54;
+        final xNegPow54Int = XPathInteger(negPow54);
+        const xNegPow54Dbl = XPathDouble(-18014398509481984.0);
+        check(xNegPow54Int == xNegPow54Dbl).isTrue;
+        check(xNegPow54Int.hashCode).equals(xNegPow54Dbl.hashCode);
+
+        final overflowInt = XPathInteger(BigInt.one << 1025);
+        check(overflowInt == XPathDouble.infinity).isFalse;
+        check(XPathDouble.infinity == overflowInt).isFalse;
 
         final xHugeDec = XPathDecimal(hugeInt, 0);
         check(xHugeDec.hashCode).equals(hugeInt.hashCode);
+        check(xHugeDec == xPow53Dbl).isFalse;
+        check(xPow53Dbl == xHugeDec).isFalse;
 
         final hugeUnscaled = BigInt.parse('1${'0' * 399}1');
         final xInfDec = XPathDecimal(hugeUnscaled, 10);
         check(xInfDec.hashCode).isA<int>();
+        check(xInfDec == XPathDouble.infinity).isFalse;
+        check(XPathDouble.infinity == xInfDec).isFalse;
+
+        check(XPathDecimal.zero == const XPathDouble(-0.0)).isTrue;
+        check(const XPathDouble(-0.0) == XPathDecimal.zero).isTrue;
+        check(XPathDecimal.zero.hashCode)
+            .equals(const XPathDouble(-0.0).hashCode);
+        check(XPathDecimal.parse('-1.5') == const XPathDouble(-1.5)).isTrue;
+        check(XPathDecimal.parse('-1.5').hashCode)
+            .equals(const XPathDouble(-1.5).hashCode);
+        check(XPathDecimal.parse('1.1') == const XPathDouble(1.1)).isFalse;
+        check(const XPathDouble(1.1) == XPathDecimal.parse('1.1')).isFalse;
+        check(XPathInteger.fromInt(1) == XPathDouble.nan).isFalse;
+        check(XPathDouble.nan == XPathInteger.fromInt(1)).isFalse;
 
         // XPathDecimal.toDouble() at scale >= 19 and scale >= 309
         final powNeg19 = XPathDecimal.parse('0.0000019073486328125');

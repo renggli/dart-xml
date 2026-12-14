@@ -427,6 +427,15 @@ void main() {
       ).equals(XPathSequence.empty);
     });
 
+    test('uses numeric promotion for decimal and double values', () {
+      check(
+        fnIndexOf(context, [
+          XPathSequence.single(XPathDecimal.parse('1.1')),
+          const XPathSequence.single(XPathDouble(1.1)),
+        ]),
+      ).isXPathSequence([1]);
+    });
+
     test('ignores items that throw on equality comparison', () {
       check(
         fnIndexOf(context, [
@@ -581,6 +590,18 @@ void main() {
           seq({'a': double.nan}),
         ]),
       ).isXPathSequence([true]);
+      check(
+        fnDeepEqual(context, [
+          seq([double.nan]),
+          seq([1]),
+        ]),
+      ).isXPathSequence([false]);
+      check(
+        fnDeepEqual(context, [
+          XPathSequence.single(XPathDecimal.parse('1.1')),
+          const XPathSequence.single(XPathDouble(1.1)),
+        ]),
+      ).isXPathSequence([true]);
     });
     test('XmlNodes comparison', () {
       final doc1 = XmlDocument.parse('<r a="1">text</r>');
@@ -611,6 +632,13 @@ void main() {
       final pi3 = XmlProcessing('target', 'other');
       check(fnDeepEqual(context, [seq(pi1), seq(pi2)])).isXPathSequence([true]);
       check(fnDeepEqual(context, [seq(pi1), seq(pi3)]))
+          .isXPathSequence([false]);
+      final comment1 = XmlComment('note');
+      final comment2 = XmlComment('note');
+      final comment3 = XmlComment('other');
+      check(fnDeepEqual(context, [seq(comment1), seq(comment2)]))
+          .isXPathSequence([true]);
+      check(fnDeepEqual(context, [seq(comment1), seq(comment3)]))
           .isXPathSequence([false]);
       final mixed1 = XmlDocument.parse('<r>hello<!--c-->world</r>');
       final mixed2 = XmlDocument.parse('<r>hello<!--c-->world</r>');
