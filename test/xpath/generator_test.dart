@@ -55,14 +55,38 @@ void main() {
   test('declaration', () {
     final node = XmlDeclaration();
     check(node.xpathGenerate()).equals('');
+    final doc = XmlDocument.parse('<?xml version="1.0"?><root/>');
+    check(doc.declaration!.xpathGenerate()).equals('');
   });
   test('doctype', () {
     final node = XmlDoctype('root');
     check(node.xpathGenerate()).equals('');
+    final doc = XmlDocument.parse('<!DOCTYPE root><root/>');
+    check(doc.doctypeElement!.xpathGenerate()).equals('');
   });
   test('fragment', () {
     final node = XmlDocumentFragment();
     check(node.xpathGenerate()).equals('');
+    final fragment = XmlDocumentFragment.parse('<a/><a/>');
+    check(fragment.childElements.first.xpathGenerate()).equals('Q{}a[1]');
+    check(fragment.childElements.last.xpathGenerate()).equals('Q{}a[2]');
+  });
+  test('element with mixed namespaced and no-namespace siblings', () {
+    final document = XmlDocument.parse(
+      '<root><a xmlns="http://example.com"/><a/><a xmlns="http://example.com"/><a/></root>',
+    );
+    final children = document.rootElement.childElements.toList();
+    check(children[0].xpathGenerate())
+        .equals('/Q{}root[1]/Q{http://example.com}a[1]');
+    check(children[1].xpathGenerate()).equals('/Q{}root[1]/Q{}a[1]');
+    check(children[2].xpathGenerate())
+        .equals('/Q{}root[1]/Q{http://example.com}a[2]');
+    check(children[3].xpathGenerate()).equals('/Q{}root[1]/Q{}a[2]');
+    for (final child in children) {
+      final path = child.xpathGenerate();
+      check(document.xpath(path).single).equals(child);
+      check(child.xpathEvaluate('path(.)').single.stringValue).equals(path);
+    }
   });
   test('nested structure', () {
     final document = XmlDocument.parse('''

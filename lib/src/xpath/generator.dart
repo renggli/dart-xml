@@ -70,7 +70,9 @@ String xpathNodePath(XmlNode node, {String? byId}) {
               index++;
             }
           } else {
-            if (sibling.name.qualified == current.name.qualified) {
+            final siblingUri = sibling.name.namespaceUri;
+            if ((siblingUri == null || siblingUri.isEmpty) &&
+                sibling.name.qualified == current.name.qualified) {
               index++;
             }
           }
@@ -142,6 +144,7 @@ String xpathNodePath(XmlNode node, {String? byId}) {
     }
     current = current.parent;
   }
+  if (components.isEmpty) return '';
   final isDocRoot = node.root is XmlDocument;
   final path = components.reversed.join('/');
   return isDocRoot ? '/$path' : path;
