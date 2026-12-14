@@ -184,6 +184,16 @@ void main() {
       final function = expr(closureContext).first as XPathFunctionItem;
       check(function(context, [])).equals(result);
     });
+    test('zero-argument closure captures outer variables', () {
+      final doc = XmlDocument.parse('<root/>');
+      check(doc.xpathEvaluate(r'let $x := 42 return (function() { $x })()'))
+          .isXPathSequence([42]);
+      check(
+        doc.xpathEvaluate(
+          r'let $x := 10, $y := 32 return (function() { (function() { $x + $y })() })()',
+        ),
+      ).isXPathSequence([42]);
+    });
     test('invalid number of arguments', () {
       const expr = InlineFunctionExpression(VariableExpression('a'), ['a']);
       final function = expr(context).first as XPathFunctionItem;

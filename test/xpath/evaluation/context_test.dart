@@ -118,6 +118,12 @@ void main() {
       check(copy.configuration).identicalTo(base.configuration);
       check(copy.currentDateTime).identicalTo(base.currentDateTime);
     });
+    test('with empty variables preserves existing scope', () {
+      final copy = base.copy(variables: const {});
+      check(copy.variables).identicalTo(base.variables);
+      check(copy.parentContext).identicalTo(base.parentContext);
+      check(copy.getVariable('var1')).isXPathSequence([42]);
+    });
     test('with overrides', () {
       final variables = {'var2': XPathSequence.fromObject(43)};
       final copy = base.copy(

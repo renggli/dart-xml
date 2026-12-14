@@ -78,7 +78,7 @@ final class XPathContext {
       item ?? this.item,
       position: position ?? this.position,
       last: last ?? this.last,
-      variables: variables ?? this.variables,
+      variables: hasNewVariables ? variables : this.variables,
       parentContext: hasNewVariables ? this : parentContext,
       currentDateTime: currentDateTime,
     );
