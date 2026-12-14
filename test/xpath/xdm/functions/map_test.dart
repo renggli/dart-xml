@@ -79,6 +79,37 @@ void main() {
           .isTrue;
       check(XPathMap.sameKey(const XPathString('x'), const XPathString('y')))
           .isFalse;
+
+      // Exact precision above 2^53 and between double/decimal
+      final pow53 = XPathInteger(BigInt.from(1) << 53);
+      final pow53Plus1 = XPathInteger((BigInt.from(1) << 53) + BigInt.one);
+      const pow53Dbl = XPathDouble(9007199254740992.0);
+      check(XPathMap.sameKey(pow53, pow53Plus1)).isFalse;
+      check(XPathMap.sameKey(pow53, pow53Dbl)).isTrue;
+      check(XPathMap.sameKey(pow53Plus1, pow53Dbl)).isFalse;
+      check(XPathMap.sameKey(XPathDecimal.parse('1.5'), const XPathDouble(1.5)))
+          .isTrue;
+      check(XPathMap.sameKey(XPathDecimal.parse('1.1'), const XPathDouble(1.1)))
+          .isFalse;
+      check(
+        document.xpathEvaluate(
+          "map:size(map{9007199254740992: 'a', 9007199254740993: 'b'})",
+        ),
+      ).isXPathSequence([2]);
+
+      // Temporal keys distinguish timezone presence per XPath 3.1 op:same-key
+      final withTz = XPathDateTime.tryParse('2021-01-01T12:00:00Z')!;
+      final withOtherTz = XPathDateTime.tryParse('2021-01-01T14:00:00+02:00')!;
+      final withoutTz = XPathDateTime.tryParse('2021-01-01T12:00:00')!;
+      check(XPathMap.sameKey(withTz, withOtherTz)).isTrue;
+      check(XPathMap.keyHashCode(withTz))
+          .equals(XPathMap.keyHashCode(withOtherTz));
+      check(XPathMap.sameKey(withTz, withoutTz)).isFalse;
+      check(
+        document.xpathEvaluate(
+          'map:get(map{current-dateTime(): 100, adjust-dateTime-to-timezone(current-dateTime(), ()): 101}, current-dateTime())',
+        ),
+      ).isXPathSequence([100]);
     });
 
     test('keyHashCode is consistent with sameKey', () {

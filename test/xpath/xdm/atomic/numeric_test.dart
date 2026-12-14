@@ -428,6 +428,15 @@ void main() {
         check(dec1.hashCode).equals(dbl1.hashCode);
         check(const XPathDouble(1e20).stringValue).equals('1.0E20');
 
+        final exactPow53 = BigInt.from(1) << 53;
+        final xPow53Int = XPathInteger(exactPow53);
+        final xPow53Dec = XPathDecimal(exactPow53, 0);
+        const xPow53Dbl = XPathDouble(9007199254740992.0);
+        check(xPow53Int == xPow53Dbl).isTrue;
+        check(xPow53Dec == xPow53Dbl).isTrue;
+        check(xPow53Int.hashCode).equals(xPow53Dbl.hashCode);
+        check(xPow53Dec.hashCode).equals(xPow53Dbl.hashCode);
+
         final hugeInt = BigInt.parse('9007199254740993');
         final xHugeInt = XPathInteger(hugeInt);
         check(xHugeInt.hashCode).equals(hugeInt.hashCode);

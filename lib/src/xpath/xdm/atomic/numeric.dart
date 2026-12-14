@@ -229,7 +229,7 @@ final class XPathInteger extends XPathNumeric {
 
   @override
   int get hashCode {
-    if (value.bitLength <= 53) {
+    if (_isExactDouble(value)) {
       final d = value.toDouble();
       return (d == 0.0 ? 0.0 : d).hashCode;
     }
@@ -512,7 +512,7 @@ final class XPathDecimal extends XPathNumeric {
   @override
   int get hashCode {
     if (scale == 0) {
-      if (unscaledValue.bitLength <= 53) {
+      if (_isExactDouble(unscaledValue)) {
         final d = unscaledValue.toDouble();
         return (d == 0.0 ? 0.0 : d).hashCode;
       }
@@ -728,6 +728,14 @@ final class XPathDouble extends XPathNumeric {
     final d = value == 0.0 ? 0.0 : value;
     return d.hashCode;
   }
+}
+
+bool _isExactDouble(BigInt value) {
+  final abs = value.abs();
+  final shift = abs.bitLength - 53;
+  if (shift <= 0) return true;
+  if (abs.bitLength > 1024) return false;
+  return ((abs >> shift) << shift) == abs;
 }
 
 String _toXPathScientific(double value) {

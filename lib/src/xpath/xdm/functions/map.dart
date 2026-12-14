@@ -1,9 +1,11 @@
 import 'dart:collection';
+import 'dart:typed_data';
 
 import '../../evaluation/context.dart';
 import '../../exceptions/error_code.dart';
 import '../../exceptions/evaluation_exception.dart';
 import '../atomic.dart';
+import '../atomic/date_time.dart';
 import '../atomic/numeric.dart';
 import '../function_item.dart';
 import '../sequence.dart';
@@ -70,6 +72,9 @@ final class XPathMap extends XPathFunctionItem {
       if (d.isNaN) return 0;
       return (d == 0.0 ? 0.0 : d).hashCode;
     }
+    if (a is XPathDateTime) {
+      return Object.hash(a.hashCode, a.timezoneOffsetMinutes != null);
+    }
     return a.hashCode;
   }
 
@@ -101,12 +106,54 @@ final class XPathMap extends XPathFunctionItem {
   static bool sameKey(XPathAtomic a, XPathAtomic b) {
     if (identical(a, b)) return true;
     if (a is XPathNumeric && b is XPathNumeric) {
-      final da = a.toDouble();
-      final db = b.toDouble();
-      if (da.isNaN && db.isNaN) return true;
-      return da == db;
+      if (a is XPathDouble &&
+          a.value.isNaN &&
+          b is XPathDouble &&
+          b.value.isNaN) {
+        return true;
+      }
+      if (a is XPathDouble && b is XPathDouble) {
+        return !a.value.isNaN && !b.value.isNaN && a.value == b.value;
+      }
+      if (a is XPathDouble) {
+        return _sameExactNumeric(b, a.value);
+      }
+      if (b is XPathDouble) {
+        return _sameExactNumeric(a, b.value);
+      }
+      return a == b;
+    }
+    if (a is XPathDateTime && b is XPathDateTime) {
+      if ((a.timezoneOffsetMinutes == null) !=
+          (b.timezoneOffsetMinutes == null)) {
+        return false;
+      }
+      return a == b;
     }
     return a == b;
+  }
+
+  static bool _sameExactNumeric(XPathNumeric exact, double d) {
+    if (d.isNaN || d.isInfinite) return false;
+    final dec = exact.toDecimal();
+    if (d == 0.0) return dec.unscaledValue == BigInt.zero;
+    final data = ByteData(8)..setFloat64(0, d);
+    final high = data.getUint32(0);
+    final low = data.getUint32(4);
+    final negative = (high >> 31) != 0;
+    final expBits = (high >> 20) & 0x7FF;
+    final fracHigh = high & 0xFFFFF;
+    final mantissaHigh = expBits == 0 ? fracHigh : (fracHigh | 0x100000);
+    final mantissa = (BigInt.from(mantissaHigh) << 32) | BigInt.from(low);
+    final signedMantissa = negative ? -mantissa : mantissa;
+    final exp = expBits == 0 ? -1074 : expBits - 1075;
+    if (exp >= 0) {
+      return dec.scale == 0 && dec.unscaledValue == (signedMantissa << exp);
+    }
+    final shift = -exp;
+    if (dec.scale > shift) return false;
+    return (dec.unscaledValue << shift) ==
+        signedMantissa * BigInt.from(10).pow(dec.scale);
   }
 
   @override
@@ -128,7 +175,9 @@ final class XPathMap extends XPathFunctionItem {
   int get hashCode {
     var hash = 0;
     for (final entry in entries.entries) {
-      hash = (hash + Object.hash(entry.key, entry.value)) & 0x3fffffff;
+      hash =
+          (hash + Object.hash(keyHashCode(entry.key), entry.value)) &
+          0x3fffffff;
     }
     return hash;
   }
