@@ -323,6 +323,8 @@ bool _compareData(XmlNode node1, XmlNode node2) {
     } else {
       return node1.value == node2.value;
     }
+  } else if (node1 is XmlAttribute && node2 is XmlAttribute) {
+    return node1.value == node2.value;
   } else if (node1 is XmlDoctype && node2 is XmlDoctype) {
     return node1.name == node2.name &&
         node1.externalId == node2.externalId &&

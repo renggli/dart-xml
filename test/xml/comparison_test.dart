@@ -412,6 +412,38 @@ void main() {
       check(a1.isEqualNode(a2)).isFalse;
       check(a2.isEqualNode(a1)).isFalse;
     });
+
+    test('attributes with same name and value', () {
+      final a1 = XmlAttribute(XmlName('x'), '1');
+      final a2 = XmlAttribute(XmlName('x'), '1');
+      check(a1.isEqualNode(a2)).isTrue;
+      check(a2.isEqualNode(a1)).isTrue;
+    });
+
+    test('attributes with same name and different value', () {
+      final a1 = XmlAttribute(XmlName('x'), '1');
+      final a2 = XmlAttribute(XmlName('x'), '2');
+      check(a1.isEqualNode(a2)).isFalse;
+      check(a2.isEqualNode(a1)).isFalse;
+    });
+
+    test('elements with differing attribute values', () {
+      final doc1 = XmlDocument.parse('<a x="1"/>');
+      final doc2 = XmlDocument.parse('<a x="2"/>');
+      final doc3 = XmlDocument.parse('<a x="1"/>');
+      check(doc1.isEqualNode(doc2)).isFalse;
+      check(doc2.isEqualNode(doc1)).isFalse;
+      check(doc1.isEqualNode(doc3)).isTrue;
+    });
+
+    test('declarations with differing attribute values', () {
+      final doc1 = XmlDocument.parse('<?xml version="1.0"?><a/>');
+      final doc2 = XmlDocument.parse('<?xml version="1.1"?><a/>');
+      final doc3 = XmlDocument.parse('<?xml version="1.0"?><a/>');
+      check(doc1.isEqualNode(doc2)).isFalse;
+      check(doc2.isEqualNode(doc1)).isFalse;
+      check(doc1.isEqualNode(doc3)).isTrue;
+    });
   });
 
   group('contains', () {
