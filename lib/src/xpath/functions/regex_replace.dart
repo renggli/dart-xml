@@ -140,8 +140,9 @@ XPathNode analyzeXPathString(String text, String pattern, {String? flags}) {
           'match',
           namespaceUri: 'http://www.w3.org/2005/xpath-functions',
           nest: () {
+            final matchedText = match[0] ?? '';
             if (!hasCapturingGroups) {
-              builder.text(match[0]!);
+              builder.text(matchedText);
               return;
             }
             var activeCount = 0;
@@ -154,24 +155,24 @@ XPathNode analyzeXPathString(String text, String pattern, {String? flags}) {
               }
             }
             if (activeCount == 0) {
-              builder.text(match[0]!);
+              builder.text(matchedText);
             } else if (activeCount == 1 &&
-                singleChild!.children.isEmpty &&
-                match.group(singleChild.nr)!.length ==
+                singleChild != null &&
+                singleChild.children.isEmpty &&
+                match.group(singleChild.nr)?.length ==
                     match.end - match.start) {
               builder.element(
                 'group',
                 namespaceUri: 'http://www.w3.org/2005/xpath-functions',
                 attributes: {'nr': singleChild.nr.toString()},
-                nest: () => builder.text(match[0]!),
+                nest: () => builder.text(matchedText),
               );
             } else if (!hasAnchors) {
-              offsetRegex ??= getCachedXPathRegexWithAnchoredOffsets(
+              final re = offsetRegex ??= getCachedXPathRegexWithAnchoredOffsets(
                 pattern,
                 flags,
               );
-              final matchedText = match[0]!;
-              final offsetMatch = offsetRegex!.firstMatch(matchedText);
+              final offsetMatch = re.firstMatch(matchedText);
               if (offsetMatch != null) {
                 _buildMatchChildren(
                   builder,
@@ -185,7 +186,10 @@ XPathNode analyzeXPathString(String text, String pattern, {String? flags}) {
                 builder.text(matchedText);
               }
             } else {
-              offsetRegex ??= getCachedXPathRegexWithOffsets(pattern, flags);
+              final re = offsetRegex ??= getCachedXPathRegexWithOffsets(
+                pattern,
+                flags,
+              );
               var windowStart = match.start;
               if (windowStart > 0) {
                 windowStart--;
@@ -207,10 +211,7 @@ XPathNode analyzeXPathString(String text, String pattern, {String? flags}) {
               final window = text.substring(windowStart, windowEnd);
               final localStart = match.start - windowStart;
               final localEnd = match.end - windowStart;
-              final windowMatch = offsetRegex!.matchAsPrefix(
-                window,
-                localStart,
-              );
+              final windowMatch = re.matchAsPrefix(window, localStart);
               if (windowMatch is RegExpMatch && windowMatch.end == localEnd) {
                 _buildMatchChildren(
                   builder,
@@ -221,8 +222,8 @@ XPathNode analyzeXPathString(String text, String pattern, {String? flags}) {
                   localEnd,
                 );
               } else {
-                final fullMatch = offsetRegex!.matchAsPrefix(text, match.start);
-                if (fullMatch is RegExpMatch) {
+                final fullMatch = re.matchAsPrefix(text, match.start);
+                if (fullMatch is RegExpMatch && fullMatch.end == match.end) {
                   _buildMatchChildren(
                     builder,
                     text,
@@ -232,7 +233,7 @@ XPathNode analyzeXPathString(String text, String pattern, {String? flags}) {
                     match.end,
                   );
                 } else {
-                  builder.text(match[0]!);
+                  builder.text(matchedText);
                 }
               }
             }

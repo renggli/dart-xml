@@ -8,6 +8,7 @@ import '../xdm/function_item.dart';
 import '../xdm/functions/array.dart';
 import '../xdm/item.dart';
 import '../xdm/sequence.dart';
+import 'arguments.dart';
 
 XPathArray _requireArray(XPathSequence seq, String fnName) {
   if (seq.length != 1 || seq.first is! XPathArray) {
@@ -46,19 +47,9 @@ XPathInteger _requireInteger(XPathSequence seq, String fnName) {
   return _coerceIntegerItem(atoms.first, fnName);
 }
 
-XPathFunctionItem _requireFunction(XPathSequence seq, String fnName) {
-  if (seq.length != 1 || seq.first is! XPathFunctionItem) {
-    throw XPathEvaluationException(
-      XPathErrorCode.XPTY0004,
-      'Expected a single function item for $fnName',
-    );
-  }
-  return seq.first as XPathFunctionItem;
-}
-
 XPathFunctionItem? _optionalFunction(XPathSequence seq, String fnName) {
   if (seq.isEmpty) return null;
-  return _requireFunction(seq, fnName);
+  return requireFunction(seq, fnName);
 }
 
 /// https://www.w3.org/TR/xpath-functions-31/#func-array-size
@@ -335,7 +326,7 @@ XPathSequence _fnArrayForEach(
   XPathSequence actionSeq,
 ) {
   final array = _requireArray(arraySeq, 'array:for-each');
-  final action = _requireFunction(actionSeq, 'array:for-each');
+  final action = requireFunction(actionSeq, 'array:for-each');
   final result = <XPathSequence>[];
   for (final item in array.members) {
     final value = action.call(context, [item]);
@@ -356,7 +347,7 @@ XPathSequence _fnArrayFilter(
   XPathSequence predicateSeq,
 ) {
   final array = _requireArray(arraySeq, 'array:filter');
-  final predicate = _requireFunction(predicateSeq, 'array:filter');
+  final predicate = requireFunction(predicateSeq, 'array:filter');
   final result = <XPathSequence>[];
   for (final item in array.members) {
     final value = predicate.call(context, [item]);
@@ -378,7 +369,7 @@ XPathSequence _fnArrayFoldLeft(
   XPathSequence actionSeq,
 ) {
   final array = _requireArray(arraySeq, 'array:fold-left');
-  final action = _requireFunction(actionSeq, 'array:fold-left');
+  final action = requireFunction(actionSeq, 'array:fold-left');
   var result = zero;
   for (final item in array.members) {
     result = action.call(context, [result, item]);
@@ -399,7 +390,7 @@ XPathSequence _fnArrayFoldRight(
   XPathSequence actionSeq,
 ) {
   final array = _requireArray(arraySeq, 'array:fold-right');
-  final action = _requireFunction(actionSeq, 'array:fold-right');
+  final action = requireFunction(actionSeq, 'array:fold-right');
   var result = zero;
   for (var i = array.members.length - 1; i >= 0; i--) {
     result = action.call(context, [array.members[i], result]);
@@ -421,7 +412,7 @@ XPathSequence _fnArrayForEachPair(
 ) {
   final array1 = _requireArray(array1Seq, 'array:for-each-pair');
   final array2 = _requireArray(array2Seq, 'array:for-each-pair');
-  final action = _requireFunction(actionSeq, 'array:for-each-pair');
+  final action = requireFunction(actionSeq, 'array:for-each-pair');
   final result = <XPathSequence>[];
   final len = array1.length < array2.length ? array1.length : array2.length;
   for (var i = 0; i < len; i++) {

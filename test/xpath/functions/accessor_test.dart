@@ -42,6 +42,11 @@ void main() {
           .which(
             isXPathEvaluationException(errorCode: XPathErrorCode.XPTY0004),
           );
+      check(() => document.xpathEvaluate('1 ! node-name()'))
+          .throws<XPathEvaluationException>()
+          .which(
+            isXPathEvaluationException(errorCode: XPathErrorCode.XPTY0004),
+          );
     });
 
     test('throws XPDY0002 on absent context item', () {

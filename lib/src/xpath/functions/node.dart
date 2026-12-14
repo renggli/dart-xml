@@ -10,7 +10,6 @@ import '../../xml/nodes/processing.dart';
 import '../../xml/utils/name.dart';
 import '../../xml/utils/namespace.dart';
 import '../evaluation/cardinality.dart';
-import '../evaluation/context.dart';
 import '../exceptions/error_code.dart';
 import '../exceptions/evaluation_exception.dart';
 import '../generator.dart';
@@ -19,44 +18,7 @@ import '../xdm/function_item.dart';
 import '../xdm/item.dart';
 import '../xdm/sequence.dart';
 import '../xdm/types.dart';
-
-XPathNode? _optionalNodeArg(
-  XPathContext context,
-  XPathSequence? arg,
-  String fnName,
-) {
-  if (arg == null) {
-    final item = context.item;
-    if (item is XPathSequence && item.isEmpty) {
-      throw XPathEvaluationException(
-        XPathErrorCode.XPDY0002,
-        'The context item is absent [err:XPDY0002]',
-      );
-    }
-    if (item is! XPathNode) {
-      throw XPathEvaluationException(
-        XPathErrorCode.XPTY0004,
-        'Context item for $fnName must be a node, got ${item.runtimeType}',
-      );
-    }
-    return item;
-  }
-  if (arg.isEmpty) return null;
-  if (arg.length > 1) {
-    throw XPathEvaluationException(
-      XPathErrorCode.XPTY0004,
-      'Argument to $fnName must contain at most one node, got ${arg.length}',
-    );
-  }
-  final item = arg.first;
-  if (item is! XPathNode) {
-    throw XPathEvaluationException(
-      XPathErrorCode.XPTY0004,
-      'Argument to $fnName must be a node, got ${item.type}',
-    );
-  }
-  return item;
-}
+import 'arguments.dart';
 
 XPathNode _requiredNodeArg(XPathSequence arg, String fnName) {
   if (arg.length != 1) {
@@ -79,11 +41,11 @@ XPathNode _requiredNodeArg(XPathSequence arg, String fnName) {
 final fnName = XPathFunctionItem.overloaded(XmlName('fn:name'), {
   0: XPathFunctionItem.fn0(
     XmlName('fn:name'),
-    (context) => _evalName(_optionalNodeArg(context, null, 'fn:name')),
+    (context) => _evalName(optionalNodeArg(context, null, 'fn:name')),
   ),
   1: XPathFunctionItem.fn1(
     XmlName('fn:name'),
-    (context, arg) => _evalName(_optionalNodeArg(context, arg, 'fn:name')),
+    (context, arg) => _evalName(optionalNodeArg(context, arg, 'fn:name')),
     parameterTypes: const [
       XPathSequenceType(
         itemType: xsNode,
@@ -120,12 +82,12 @@ final fnLocalName = XPathFunctionItem.overloaded(XmlName('fn:local-name'), {
   0: XPathFunctionItem.fn0(
     XmlName('fn:local-name'),
     (context) =>
-        _evalLocalName(_optionalNodeArg(context, null, 'fn:local-name')),
+        _evalLocalName(optionalNodeArg(context, null, 'fn:local-name')),
   ),
   1: XPathFunctionItem.fn1(
     XmlName('fn:local-name'),
     (context, arg) =>
-        _evalLocalName(_optionalNodeArg(context, arg, 'fn:local-name')),
+        _evalLocalName(optionalNodeArg(context, arg, 'fn:local-name')),
   ),
 });
 
@@ -147,14 +109,13 @@ final fnNamespaceUri = XPathFunctionItem.overloaded(
   {
     0: XPathFunctionItem.fn0(
       XmlName('fn:namespace-uri'),
-      (context) => _evalNamespaceUri(
-        _optionalNodeArg(context, null, 'fn:namespace-uri'),
-      ),
+      (context) =>
+          _evalNamespaceUri(optionalNodeArg(context, null, 'fn:namespace-uri')),
     ),
     1: XPathFunctionItem.fn1(
       XmlName('fn:namespace-uri'),
       (context, arg) =>
-          _evalNamespaceUri(_optionalNodeArg(context, arg, 'fn:namespace-uri')),
+          _evalNamespaceUri(optionalNodeArg(context, arg, 'fn:namespace-uri')),
     ),
   },
 );
@@ -178,7 +139,7 @@ XPathSequence _evalNamespaceUri(XPathNode? nodeItem) {
 final fnId = XPathFunctionItem.overloaded(XmlName('fn:id'), {
   1: XPathFunctionItem.fn1(
     XmlName('fn:id'),
-    (context, arg) => _evalId(arg, _optionalNodeArg(context, null, 'fn:id')),
+    (context, arg) => _evalId(arg, optionalNodeArg(context, null, 'fn:id')),
   ),
   2: XPathFunctionItem.fn2(
     XmlName('fn:id'),
@@ -213,7 +174,7 @@ final fnElementWithId = XPathFunctionItem.overloaded(
       XmlName('fn:element-with-id'),
       (context, arg) => _evalElementWithId(
         arg,
-        _optionalNodeArg(context, null, 'fn:element-with-id'),
+        optionalNodeArg(context, null, 'fn:element-with-id'),
       ),
     ),
     2: XPathFunctionItem.fn2(
@@ -250,7 +211,7 @@ final fnIdref = XPathFunctionItem.overloaded(XmlName('fn:idref'), {
   1: XPathFunctionItem.fn1(
     XmlName('fn:idref'),
     (context, arg) =>
-        _evalIdref(arg, _optionalNodeArg(context, null, 'fn:idref')),
+        _evalIdref(arg, optionalNodeArg(context, null, 'fn:idref')),
   ),
   2: XPathFunctionItem.fn2(
     XmlName('fn:idref'),
@@ -282,12 +243,12 @@ final fnGenerateId = XPathFunctionItem.overloaded(XmlName('fn:generate-id'), {
   0: XPathFunctionItem.fn0(
     XmlName('fn:generate-id'),
     (context) =>
-        _evalGenerateId(_optionalNodeArg(context, null, 'fn:generate-id')),
+        _evalGenerateId(optionalNodeArg(context, null, 'fn:generate-id')),
   ),
   1: XPathFunctionItem.fn1(
     XmlName('fn:generate-id'),
     (context, arg) =>
-        _evalGenerateId(_optionalNodeArg(context, arg, 'fn:generate-id')),
+        _evalGenerateId(optionalNodeArg(context, arg, 'fn:generate-id')),
   ),
 });
 
@@ -304,11 +265,11 @@ XPathSequence _evalGenerateId(XPathNode? nodeItem) {
 final fnRoot = XPathFunctionItem.overloaded(XmlName('fn:root'), {
   0: XPathFunctionItem.fn0(
     XmlName('fn:root'),
-    (context) => _evalRoot(_optionalNodeArg(context, null, 'fn:root')),
+    (context) => _evalRoot(optionalNodeArg(context, null, 'fn:root')),
   ),
   1: XPathFunctionItem.fn1(
     XmlName('fn:root'),
-    (context, arg) => _evalRoot(_optionalNodeArg(context, arg, 'fn:root')),
+    (context, arg) => _evalRoot(optionalNodeArg(context, arg, 'fn:root')),
   ),
 });
 
@@ -322,12 +283,12 @@ final fnHasChildren = XPathFunctionItem.overloaded(XmlName('fn:has-children'), {
   0: XPathFunctionItem.fn0(
     XmlName('fn:has-children'),
     (context) =>
-        _evalHasChildren(_optionalNodeArg(context, null, 'fn:has-children')),
+        _evalHasChildren(optionalNodeArg(context, null, 'fn:has-children')),
   ),
   1: XPathFunctionItem.fn1(
     XmlName('fn:has-children'),
     (context, arg) =>
-        _evalHasChildren(_optionalNodeArg(context, arg, 'fn:has-children')),
+        _evalHasChildren(optionalNodeArg(context, arg, 'fn:has-children')),
   ),
 });
 
@@ -405,11 +366,11 @@ final fnOutermost = XPathFunctionItem.fn1(XmlName('fn:outermost'), (
 final fnPath = XPathFunctionItem.overloaded(XmlName('fn:path'), {
   0: XPathFunctionItem.fn0(
     XmlName('fn:path'),
-    (context) => _evalPath(_optionalNodeArg(context, null, 'fn:path')),
+    (context) => _evalPath(optionalNodeArg(context, null, 'fn:path')),
   ),
   1: XPathFunctionItem.fn1(
     XmlName('fn:path'),
-    (context, arg) => _evalPath(_optionalNodeArg(context, arg, 'fn:path')),
+    (context, arg) => _evalPath(optionalNodeArg(context, arg, 'fn:path')),
   ),
 });
 

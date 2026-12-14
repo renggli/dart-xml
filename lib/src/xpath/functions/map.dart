@@ -11,6 +11,7 @@ import '../xdm/functions/array.dart';
 import '../xdm/functions/map.dart';
 import '../xdm/item.dart';
 import '../xdm/sequence.dart';
+import 'arguments.dart';
 
 XPathMap _requireMap(XPathSequence seq, String fnName) {
   if (seq.length != 1 || seq.first is! XPathMap) {
@@ -31,16 +32,6 @@ XPathAtomic _requireKey(XPathSequence seq, String fnName) {
     );
   }
   return _normalizeKey(atoms.first);
-}
-
-XPathFunctionItem _requireFunction(XPathSequence seq, String fnName) {
-  if (seq.length != 1 || seq.first is! XPathFunctionItem) {
-    throw XPathEvaluationException(
-      XPathErrorCode.XPTY0004,
-      'Expected a single function item for $fnName',
-    );
-  }
-  return seq.first as XPathFunctionItem;
 }
 
 /// https://www.w3.org/TR/xpath-functions-31/#func-map-size
@@ -134,16 +125,7 @@ XPathSequence _fnMapMerge2(
   XPathContext context,
   XPathSequence maps,
   XPathSequence optionsSeq,
-) {
-  final optionsItem = optionsSeq.firstOrNull;
-  if (optionsSeq.length != 1 || optionsItem is! XPathMap) {
-    throw XPathEvaluationException(
-      XPathErrorCode.XPTY0004,
-      'The second argument to map:merge must be a single map(*)',
-    );
-  }
-  return _evalMapMerge(maps, optionsItem);
-}
+) => _evalMapMerge(maps, _requireMap(optionsSeq, 'map:merge'));
 
 XPathSequence _evalMapMerge(XPathSequence maps, XPathMap? options) {
   var duplicates = 'use-first';
@@ -223,7 +205,7 @@ XPathSequence _fnMapForEach(
   XPathSequence actionSeq,
 ) {
   final map = _requireMap(mapSeq, 'map:for-each');
-  final action = _requireFunction(actionSeq, 'map:for-each');
+  final action = requireFunction(actionSeq, 'map:for-each');
   return XPathSequence(_fnMapForEachSync(context, map, action));
 }
 

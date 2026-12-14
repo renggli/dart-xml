@@ -13,58 +13,18 @@ import '../xdm/atomic/string.dart';
 import '../xdm/function_item.dart';
 import '../xdm/item.dart';
 import '../xdm/sequence.dart';
-
-XPathItem _requireContextItem(XPathContext context, String fnName) {
-  final item = context.item;
-  if (item is XPathItem) return item;
-  throw XPathEvaluationException(
-    XPathErrorCode.XPDY0002,
-    'The context item is absent for $fnName',
-  );
-}
-
-XPathNode? _optionalNodeArg(
-  XPathContext context,
-  XPathSequence? arg,
-  String fnName,
-) {
-  if (arg == null) {
-    final item = _requireContextItem(context, fnName);
-    if (item is! XPathNode) {
-      throw XPathEvaluationException(
-        XPathErrorCode.XPTY0004,
-        'Context item for $fnName must be a node, got ${item.type}',
-      );
-    }
-    return item;
-  }
-  if (arg.isEmpty) return null;
-  if (arg.length > 1) {
-    throw XPathEvaluationException(
-      XPathErrorCode.XPTY0004,
-      'Argument to $fnName must contain at most one node, got ${arg.length}',
-    );
-  }
-  final item = arg.first;
-  if (item is! XPathNode) {
-    throw XPathEvaluationException(
-      XPathErrorCode.XPTY0004,
-      'Argument to $fnName must be a node, got ${item.type}',
-    );
-  }
-  return item;
-}
+import 'arguments.dart';
 
 /// https://www.w3.org/TR/xpath-functions-31/#func-node-name
 final fnNodeName = XPathFunctionItem.overloaded(XmlName('fn:node-name'), {
   0: XPathFunctionItem.fn0(
     XmlName('fn:node-name'),
-    (context) => _evalNodeName(_optionalNodeArg(context, null, 'fn:node-name')),
+    (context) => _evalNodeName(optionalNodeArg(context, null, 'fn:node-name')),
   ),
   1: XPathFunctionItem.fn1(
     XmlName('fn:node-name'),
     (context, arg) =>
-        _evalNodeName(_optionalNodeArg(context, arg, 'fn:node-name')),
+        _evalNodeName(optionalNodeArg(context, arg, 'fn:node-name')),
   ),
 });
 
@@ -83,11 +43,11 @@ XPathSequence _evalNodeName(XPathNode? nodeItem) {
 final fnNilled = XPathFunctionItem.overloaded(XmlName('fn:nilled'), {
   0: XPathFunctionItem.fn0(
     XmlName('fn:nilled'),
-    (context) => _evalNilled(_optionalNodeArg(context, null, 'fn:nilled')),
+    (context) => _evalNilled(optionalNodeArg(context, null, 'fn:nilled')),
   ),
   1: XPathFunctionItem.fn1(
     XmlName('fn:nilled'),
-    (context, arg) => _evalNilled(_optionalNodeArg(context, arg, 'fn:nilled')),
+    (context, arg) => _evalNilled(optionalNodeArg(context, arg, 'fn:nilled')),
   ),
 });
 
@@ -113,7 +73,7 @@ XPathSequence _evalNilled(XPathNode? nodeItem) {
 /// https://www.w3.org/TR/xpath-functions-31/#func-string
 final fnString = XPathFunctionItem.overloaded(XmlName('fn:string'), {
   0: XPathFunctionItem.fn0(XmlName('fn:string'), (context) {
-    final item = _requireContextItem(context, 'fn:string');
+    final item = requireContextItem(context, 'fn:string');
     return XPathSequence.single(XPathString(item.stringValue));
   }),
   1: XPathFunctionItem.fn1(XmlName('fn:string'), (context, arg) {
@@ -133,7 +93,7 @@ final fnData = XPathFunctionItem.overloaded(XmlName('fn:data'), {
   0: XPathFunctionItem.fn0(
     XmlName('fn:data'),
     (context) => XPathSequence(
-      XPathSequence.single(_requireContextItem(context, 'fn:data')).atomize(),
+      XPathSequence.single(requireContextItem(context, 'fn:data')).atomize(),
     ),
   ),
   1: XPathFunctionItem.fn1(
@@ -147,12 +107,12 @@ final fnBaseUri = XPathFunctionItem.overloaded(XmlName('fn:base-uri'), {
   0: XPathFunctionItem.fn0(
     XmlName('fn:base-uri'),
     (context) =>
-        _evalBaseUri(context, _optionalNodeArg(context, null, 'fn:base-uri')),
+        _evalBaseUri(context, optionalNodeArg(context, null, 'fn:base-uri')),
   ),
   1: XPathFunctionItem.fn1(
     XmlName('fn:base-uri'),
     (context, arg) =>
-        _evalBaseUri(context, _optionalNodeArg(context, arg, 'fn:base-uri')),
+        _evalBaseUri(context, optionalNodeArg(context, arg, 'fn:base-uri')),
   ),
 });
 
@@ -204,14 +164,14 @@ final fnDocumentUri = XPathFunctionItem.overloaded(XmlName('fn:document-uri'), {
     XmlName('fn:document-uri'),
     (context) => _evalDocumentUri(
       context,
-      _optionalNodeArg(context, null, 'fn:document-uri'),
+      optionalNodeArg(context, null, 'fn:document-uri'),
     ),
   ),
   1: XPathFunctionItem.fn1(
     XmlName('fn:document-uri'),
     (context, arg) => _evalDocumentUri(
       context,
-      _optionalNodeArg(context, arg, 'fn:document-uri'),
+      optionalNodeArg(context, arg, 'fn:document-uri'),
     ),
   ),
 });

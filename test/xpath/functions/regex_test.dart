@@ -508,6 +508,19 @@ void main() {
       check(multiGroup.stringValue).equals(input);
     });
 
+    test('handles flag x with capturing groups', () {
+      final result = analyzeXPathString(
+        'ab12',
+        r' ( [a-z]+ ) ( \d+ ) ',
+        flags: 'x',
+      );
+      check(result.node.toXmlString()).equals(
+        '<fn:analyze-string-result xmlns:fn="http://www.w3.org/2005/xpath-functions">'
+        '<fn:match><fn:group nr="1">ab</fn:group><fn:group nr="2">12</fn:group></fn:match>'
+        '</fn:analyze-string-result>',
+      );
+    });
+
     test('throws FORX0001 for invalid flags', () {
       check(() => analyzeXPathString('abc', 'abc', flags: 'w'))
           .throws<XPathEvaluationException>()

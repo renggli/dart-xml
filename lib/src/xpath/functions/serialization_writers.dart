@@ -150,13 +150,7 @@ void _writeNodeWithCdata(
     });
 
     sb.write('<${node.name.qualified}');
-    for (final attr in node.attributes) {
-      final encoded = defaultEntityMapping.encodeAttributeValueWithQuotes(
-        attr.value,
-        XmlAttributeType.DOUBLE_QUOTE,
-      );
-      sb.write(' ${attr.name.qualified}=$encoded');
-    }
+    _writeAttributes(sb, node.attributes);
     if (node.children.isEmpty && node.isSelfClosing) {
       sb.write('/>');
       return;
@@ -219,13 +213,7 @@ void _writeHtmlNode(
   if (node is XmlElement) {
     final nameLower = node.name.local.toLowerCase();
     sb.write('<${node.name.qualified}');
-    for (final attr in node.attributes) {
-      final encoded = defaultEntityMapping.encodeAttributeValueWithQuotes(
-        attr.value,
-        XmlAttributeType.DOUBLE_QUOTE,
-      );
-      sb.write(' ${attr.name.qualified}=$encoded');
-    }
+    _writeAttributes(sb, node.attributes);
     if (node.children.isEmpty && node.isSelfClosing && nameLower != 'head') {
       sb.write('/>');
       return;
@@ -242,6 +230,16 @@ void _writeHtmlNode(
     sb.write('</${node.name.qualified}>');
   } else {
     sb.write(node.toXmlString());
+  }
+}
+
+void _writeAttributes(StringBuffer sb, List<XmlAttribute> attributes) {
+  for (final attr in attributes) {
+    final encoded = defaultEntityMapping.encodeAttributeValueWithQuotes(
+      attr.value,
+      XmlAttributeType.DOUBLE_QUOTE,
+    );
+    sb.write(' ${attr.name.qualified}=$encoded');
   }
 }
 

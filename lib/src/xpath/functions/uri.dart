@@ -96,24 +96,21 @@ bool _isHexDigit(int c) =>
     (c >= 0x41 && c <= 0x46) ||
     (c >= 0x61 && c <= 0x66);
 
-bool _isValidUriReference(String s) {
+Uri? _tryParseUriReference(String s) {
   if (s.contains('\\') ||
       s.contains('>') ||
       s.contains('<') ||
       s.contains(' ') ||
       s.startsWith(':/')) {
-    return false;
+    return null;
   }
   if (!_isValidUriPercentEncoding(s)) {
-    return false;
+    return null;
   }
-  try {
-    Uri.parse(s);
-    return true;
-  } on FormatException {
-    return false;
-  }
+  return Uri.tryParse(s);
 }
+
+bool _isValidUriReference(String s) => _tryParseUriReference(s) != null;
 
 /// https://www.w3.org/TR/xpath-functions-31/#func-doc
 final fnDoc = XPathFunctionItem.fn1(XmlName('fn:doc'), _fnDoc);
@@ -154,25 +151,11 @@ final fnCollection = XPathFunctionItem.overloaded(XmlName('fn:collection'), {
   1: XPathFunctionItem.fn1(XmlName('fn:collection'), _fnCollection1),
 });
 
-XPathSequence _fnCollection0(XPathContext context) {
-  final nodes = context.configuration.collections[''];
-  if (nodes != null) {
-    return XPathSequence(nodes.map(XPathNode.new));
-  }
-  throw XPathEvaluationException(
-    XPathErrorCode.FODC0002,
-    'No default collection available',
-  );
-}
+XPathSequence _fnCollection0(XPathContext context) =>
+    XPathSequence(_lookupCollection(context, null).map(XPathNode.new));
 
 String _resolveCollectionUri(XPathContext context, String uriStr) {
-  if (!_isValidUriReference(uriStr)) {
-    throw XPathEvaluationException(
-      XPathErrorCode.FODC0004,
-      'Invalid collection URI: $uriStr',
-    );
-  }
-  final parsedUri = Uri.tryParse(uriStr);
+  final parsedUri = _tryParseUriReference(uriStr);
   if (parsedUri == null) {
     throw XPathEvaluationException(
       XPathErrorCode.FODC0004,
@@ -189,24 +172,32 @@ String _resolveCollectionUri(XPathContext context, String uriStr) {
   return uriStr;
 }
 
-XPathSequence _fnCollection1(XPathContext context, XPathSequence uriSeq) {
-  final uriItem = uriSeq.firstOrNull;
-  if (uriItem == null) return _fnCollection0(context);
-  final uriStr = uriItem is XPathString ? uriItem.value : uriItem.stringValue;
-  if (uriStr.isEmpty) return _fnCollection0(context);
-
+List<XmlNode> _lookupCollection(XPathContext context, XPathSequence? uriSeq) {
+  final uriItem = uriSeq?.firstOrNull;
+  final uriStr = uriItem == null
+      ? ''
+      : (uriItem is XPathString ? uriItem.value : uriItem.stringValue);
+  if (uriStr.isEmpty) {
+    final nodes = context.configuration.collections[''];
+    if (nodes != null) return nodes;
+    throw XPathEvaluationException(
+      XPathErrorCode.FODC0002,
+      'No default collection available',
+    );
+  }
   final resolved = _resolveCollectionUri(context, uriStr);
   final nodes =
       context.configuration.collections[resolved] ??
       context.configuration.collections[uriStr];
-  if (nodes != null) {
-    return XPathSequence(nodes.map(XPathNode.new));
-  }
+  if (nodes != null) return nodes;
   throw XPathEvaluationException(
     XPathErrorCode.FODC0002,
     'Collection not found: $uriStr',
   );
 }
+
+XPathSequence _fnCollection1(XPathContext context, XPathSequence uriSeq) =>
+    XPathSequence(_lookupCollection(context, uriSeq).map(XPathNode.new));
 
 /// https://www.w3.org/TR/xpath-functions-31/#func-uri-collection
 final fnUriCollection = XPathFunctionItem.overloaded(
@@ -233,35 +224,11 @@ XPathSequence _resolveCollectionUris(
   return XPathSequence(uris);
 }
 
-XPathSequence _fnUriCollection0(XPathContext context) {
-  final nodes = context.configuration.collections[''];
-  if (nodes != null) {
-    return _resolveCollectionUris(context, nodes);
-  }
-  throw XPathEvaluationException(
-    XPathErrorCode.FODC0002,
-    'No default collection available',
-  );
-}
+XPathSequence _fnUriCollection0(XPathContext context) =>
+    _resolveCollectionUris(context, _lookupCollection(context, null));
 
-XPathSequence _fnUriCollection1(XPathContext context, XPathSequence uriSeq) {
-  final uriItem = uriSeq.firstOrNull;
-  if (uriItem == null) return _fnUriCollection0(context);
-  final uriStr = uriItem is XPathString ? uriItem.value : uriItem.stringValue;
-  if (uriStr.isEmpty) return _fnUriCollection0(context);
-
-  final resolved = _resolveCollectionUri(context, uriStr);
-  final nodes =
-      context.configuration.collections[resolved] ??
-      context.configuration.collections[uriStr];
-  if (nodes != null) {
-    return _resolveCollectionUris(context, nodes);
-  }
-  throw XPathEvaluationException(
-    XPathErrorCode.FODC0002,
-    'Collection not found: $uriStr',
-  );
-}
+XPathSequence _fnUriCollection1(XPathContext context, XPathSequence uriSeq) =>
+    _resolveCollectionUris(context, _lookupCollection(context, uriSeq));
 
 /// https://www.w3.org/TR/xpath-functions-31/#func-unparsed-text
 final fnUnparsedText = XPathFunctionItem.overloaded(
