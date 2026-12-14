@@ -237,14 +237,20 @@ class XmlBuilder {
       if (autoDeclareNamespaces &&
           namespacePrefix == null &&
           effectiveNamespaceUri != null &&
+          effectiveNamespaceUri.isNotEmpty &&
           _lookupNamespaceUri(effectiveNamespaceUri) == null) {
-        nodeDefinition.name = _buildName(name, uri: effectiveNamespaceUri);
+        final (prefix: namePrefix, local: _) = splitQualifiedName(name);
+        _autoDeclareNamespace(
+          namePrefix,
+          effectiveNamespaceUri,
+          isAttribute: false,
+        );
       }
       attributes.forEach(attribute);
       if (nest != null) {
         _insert(nest);
       }
-      nodeDefinition.name ??= _buildName(
+      nodeDefinition.name = _buildName(
         name,
         prefix: namespacePrefix,
         uri: effectiveNamespaceUri,
@@ -379,6 +385,22 @@ class XmlBuilder {
     if (normalizedPrefix == ns.xmlns || normalizedPrefix == ns.xml) {
       throw ArgumentError('The "$normalizedPrefix" prefix cannot be bound.');
     }
+    final nodeDefinition = _nodes.last;
+    if (!isAutoDeclared) {
+      for (
+        var i = nodeDefinition.namespaceDefinitions.length - 1;
+        i >= 0;
+        i--
+      ) {
+        final existing = nodeDefinition.namespaceDefinitions[i];
+        if (existing.isAutoDeclared &&
+            !existing.isUsed &&
+            (existing.prefix == normalizedPrefix ||
+                existing.uri == normalizedUri)) {
+          _evictNamespaceDefinition(nodeDefinition, existing);
+        }
+      }
+    }
     if (optimizeNamespaces &&
         _namespacePrefixes[normalizedPrefix]?.lastOrNull?.uri ==
             normalizedUri) {
@@ -388,7 +410,6 @@ class XmlBuilder {
       XmlName.namespace(name: normalizedPrefix),
       normalizedUri ?? '',
     );
-    final nodeDefinition = _nodes.last;
     if (nodeDefinition.attributes.containsKey(attribute.qualifiedName)) {
       if (!isAutoDeclared) {
         for (final existing in nodeDefinition.namespaceDefinitions) {
@@ -414,6 +435,16 @@ class XmlBuilder {
     nodeDefinition.namespaceDefinitions.add(definition);
     _namespacePrefixes.putIfAbsent(normalizedPrefix, () => []).add(definition);
     _namespaceUris.putIfAbsent(normalizedUri, () => []).add(definition);
+  }
+
+  void _evictNamespaceDefinition(
+    NodeDefinition nodeDefinition,
+    NamespaceDefinition definition,
+  ) {
+    nodeDefinition.attributes.remove(definition.attribute.name.qualified);
+    nodeDefinition.namespaceDefinitions.remove(definition);
+    _namespacePrefixes[definition.prefix]?.remove(definition);
+    _namespaceUris[definition.uri]?.remove(definition);
   }
 
   /// Binds a namespace [prefix] to the provided [uri].
@@ -499,7 +530,8 @@ class XmlBuilder {
     NamespaceDefinition? definition;
     final (prefix: namePrefix, local: localName) = splitQualifiedName(name);
     if (prefix != null) {
-      definition = _namespacePrefixes[prefix]?.lastOrNull;
+      final normalizedPrefix = prefix.isEmpty ? null : prefix;
+      definition = _namespacePrefixes[normalizedPrefix]?.lastOrNull;
       if (definition == null || definition.uri == null) {
         throw ArgumentError('Undefined namespace prefix: $prefix');
       }
@@ -512,27 +544,11 @@ class XmlBuilder {
         if (!autoDeclareNamespaces) {
           throw ArgumentError('Undefined namespace URI: $uri');
         }
-        String? autoPrefix;
-        if (namePrefix != null &&
-            namePrefix != ns.xml &&
-            namePrefix != ns.xmlns &&
-            !_nodes.last.attributes.containsKey('${ns.xmlns}:$namePrefix')) {
-          autoPrefix = namePrefix;
-        } else if (namePrefix != null ||
-            isAttribute ||
-            _namespacePrefixes[null]?.lastOrNull?.uri != null ||
-            _nodes.last.attributes.containsKey(ns.xmlns)) {
-          var counter = 0;
-          while ((_namespacePrefixes['ns$counter']?.isNotEmpty ?? false) ||
-              _nodes.last.attributes.containsKey('${ns.xmlns}:ns$counter')) {
-            counter++;
-          }
-          autoPrefix = 'ns$counter';
-        } else {
-          autoPrefix = null;
-        }
-        _namespaceUri(autoPrefix, uri, isAutoDeclared: true);
-        definition = _namespaceUris[uri]?.lastOrNull;
+        definition = _autoDeclareNamespace(
+          namePrefix,
+          uri,
+          isAttribute: isAttribute,
+        );
       }
     } else {
       definition = _namespacePrefixes[namePrefix]?.lastOrNull;
@@ -548,6 +564,35 @@ class XmlBuilder {
     return XmlName(name);
   }
 
+  NamespaceDefinition? _autoDeclareNamespace(
+    String? namePrefix,
+    String uri, {
+    required bool isAttribute,
+  }) {
+    String? autoPrefix;
+    if (namePrefix != null &&
+        namePrefix != ns.xml &&
+        namePrefix != ns.xmlns &&
+        _namespacePrefixes[namePrefix]?.lastOrNull?.uri == null &&
+        !_nodes.last.attributes.containsKey('${ns.xmlns}:$namePrefix')) {
+      autoPrefix = namePrefix;
+    } else if (namePrefix != null ||
+        isAttribute ||
+        _namespacePrefixes[null]?.lastOrNull?.uri != null ||
+        _nodes.last.attributes.containsKey(ns.xmlns)) {
+      var counter = 0;
+      while ((_namespacePrefixes['ns$counter']?.isNotEmpty ?? false) ||
+          _nodes.last.attributes.containsKey('${ns.xmlns}:ns$counter')) {
+        counter++;
+      }
+      autoPrefix = 'ns$counter';
+    } else {
+      autoPrefix = null;
+    }
+    _namespaceUri(autoPrefix, uri, isAutoDeclared: true);
+    return _namespaceUris[uri]?.lastOrNull;
+  }
+
   // Internal method to resolve an existing qualified name without
   // auto-declaring or marking namespace definitions as used.
   String? _lookupQualifiedName(String name, {String? prefix, String? uri}) {
@@ -559,7 +604,8 @@ class XmlBuilder {
     final (prefix: _, local: localName) = splitQualifiedName(name);
     NamespaceDefinition? definition;
     if (prefix != null) {
-      definition = _namespacePrefixes[prefix]?.lastOrNull;
+      final normalizedPrefix = prefix.isEmpty ? null : prefix;
+      definition = _namespacePrefixes[normalizedPrefix]?.lastOrNull;
       if (definition == null || definition.uri == null) return null;
     } else if (uri != null) {
       definition = _lookupNamespaceUri(uri);

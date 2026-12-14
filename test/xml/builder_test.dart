@@ -1106,6 +1106,146 @@ void main() {
       assertDocumentTreeInvariants(doc);
     },
   );
+  test('autoDeclareNamespaces does not shadow active ancestor prefix on inline attribute', () {
+    const uriA = 'http://a.example.com/';
+    const uriB = 'http://b.example.com/';
+    final builder = XmlBuilder(autoDeclareNamespaces: true);
+    builder.element(
+      'outer',
+      namespaceUris: {'p': uriA},
+      nest: () {
+        builder.element(
+          'inner',
+          nest: () {
+            builder.attribute('first', '1', namespaceUri: uriA);
+            builder.attribute('p:second', '2', namespaceUri: uriB);
+          },
+        );
+        builder.element(
+          'p:other',
+          nest: () {
+            builder.attribute('p:attr', '3', namespaceUri: uriB);
+          },
+        );
+      },
+    );
+    final doc = builder.buildDocument();
+    final xml = doc.toXmlString();
+    check(xml).equals(
+      '<outer xmlns:p="$uriA">'
+      '<inner p:first="1" xmlns:ns0="$uriB" ns0:second="2"/>'
+      '<p:other xmlns:ns0="$uriB" ns0:attr="3"/>'
+      '</outer>',
+    );
+    final reparsed = XmlDocument.parse(xml).rootElement;
+    final inner = reparsed.childElements.first;
+    check(inner.getAttribute('first', namespaceUri: uriA)).equals('1');
+    check(inner.getAttribute('second', namespaceUri: uriB)).equals('2');
+    final other = reparsed.childElements.last;
+    check(other.name.namespaceUri).equals(uriA);
+    check(other.getAttribute('attr', namespaceUri: uriB)).equals('3');
+    assertDocumentTreeInvariants(doc);
+  });
+  test('autoDeclareNamespaces respects imperative namespaceUri declarations in nest', () {
+    const uriA = 'http://a.example.com/';
+    const uriB = 'http://b.example.com/';
+    for (final optimize in [false, true]) {
+      // Explicit prefixed binding for same URI overrides auto-declared default.
+      final prefixedBuilder = XmlBuilder(
+        autoDeclareNamespaces: true,
+        optimizeNamespaces: optimize,
+      );
+      prefixedBuilder.element(
+        'schema',
+        namespaceUri: uriA,
+        nest: () {
+          prefixedBuilder.namespaceUri('xsd', uriA);
+          prefixedBuilder.attribute('lang', 'en', namespaceUri: uriA);
+          prefixedBuilder.element('item', namespaceUri: uriA);
+        },
+      );
+      final prefixedDoc = prefixedBuilder.buildDocument();
+      check(prefixedDoc.toXmlString()).equals(
+        '<xsd:schema xmlns:xsd="$uriA" xsd:lang="en">'
+        '<xsd:item/>'
+        '</xsd:schema>',
+      );
+      assertDocumentTreeInvariants(prefixedDoc);
+
+      // Explicit default namespace for different URI evicts auto-declared default.
+      final defaultBuilder = XmlBuilder(
+        autoDeclareNamespaces: true,
+        optimizeNamespaces: optimize,
+      );
+      defaultBuilder.element(
+        'schema',
+        namespaceUri: uriA,
+        nest: () {
+          defaultBuilder.namespaceUri(null, uriB);
+          defaultBuilder.element('child');
+        },
+      );
+      final defaultDoc = defaultBuilder.buildDocument();
+      check(defaultDoc.toXmlString()).equals(
+        '<ns0:schema xmlns="$uriB" xmlns:ns0="$uriA">'
+        '<child/>'
+        '</ns0:schema>',
+      );
+      check(defaultDoc.rootElement.name.namespaceUri).equals(uriA);
+      check(defaultDoc.rootElement.firstElementChild!.name.namespaceUri)
+          .equals(uriB);
+      assertDocumentTreeInvariants(defaultDoc);
+    }
+
+    // Matching explicit declaration after a child used the auto-declared
+    // namespace succeeds once and rejects a duplicate explicit declaration.
+    final afterUseBuilder = XmlBuilder(autoDeclareNamespaces: true);
+    afterUseBuilder.element(
+      'schema',
+      namespaceUri: uriA,
+      nest: () {
+        afterUseBuilder.element('item', namespaceUri: uriA);
+        afterUseBuilder.namespaceUri(null, uriA);
+        check(() => afterUseBuilder.namespaceUri(null, uriA))
+            .throws<ArgumentError>();
+      },
+    );
+    check(afterUseBuilder.buildDocument().toXmlString())
+        .equals('<schema xmlns="$uriA"><item/></schema>');
+  });
+  test(
+    'empty namespacePrefix resolves default namespace on lookup and removal',
+    () {
+      const uri = 'http://example.com/';
+      final builder = XmlBuilder();
+      builder.element(
+        'root',
+        namespaceUris: {'': uri},
+        nest: () {
+          builder.attribute('a', '1', namespacePrefix: '');
+          builder.attribute('b', '2', namespacePrefix: '');
+          builder.attribute('b', null, namespacePrefix: '');
+          builder.element('child', namespacePrefix: '');
+        },
+      );
+      final doc = builder.buildDocument();
+      check(doc.toXmlString())
+          .equals('<root xmlns="$uri" a="1"><child/></root>');
+      check(doc.rootElement.getAttributeNode('a')!.name.namespaceUri)
+          .equals(uri);
+      check(doc.rootElement.getAttributeNode('b')).isNull;
+      check(doc.rootElement.firstElementChild!.name)
+        ..prefix.isNull
+        ..local.equals('child')
+        ..namespaceUri.equals(uri);
+      assertDocumentTreeInvariants(doc);
+
+      // Unbound empty prefix still throws ArgumentError.
+      final unbound = XmlBuilder();
+      check(() => unbound.element('root', namespacePrefix: ''))
+          .throws<ArgumentError>();
+    },
+  );
   test('autoDeclareNamespaces avoids reserved xml/xmlns inline prefix', () {
     const uri = 'http://example.com/';
     final builder = XmlBuilder(autoDeclareNamespaces: true);
