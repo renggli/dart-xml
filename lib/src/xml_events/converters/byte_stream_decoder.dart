@@ -133,10 +133,23 @@ class XmlByteStreamDecoder extends StreamTransformerBase<List<int>, String> {
         ? StreamController<String>.broadcast(sync: true)
         : StreamController<String>(sync: true);
     StreamSubscription<List<int>>? subscription;
-    var canceled = false;
+    void Function()? cancelSession;
+
+    Future<void>? cancelCurrentSession() {
+      cancelSession?.call();
+      cancelSession = null;
+      final sub = subscription;
+      subscription = null;
+      return sub?.cancel();
+    }
 
     controller.onListen = () {
-      canceled = false;
+      // A sync broadcast stream can fire onListen for a new listener before
+      // onCancel runs if the previous sole listener canceled and re-listened
+      // inside onData. Cancel any active session so it cannot leak events.
+      cancelCurrentSession();
+      var sessionCanceled = false;
+      cancelSession = () => sessionCanceled = true;
       var initialized = false;
       final initialBuffer = <int>[];
       Sink<List<int>>? standardSink;
@@ -275,7 +288,7 @@ class XmlByteStreamDecoder extends StreamTransformerBase<List<int>, String> {
       subscription = stream.listen(
         (data) {
           try {
-            if (canceled) return;
+            if (sessionCanceled) return;
             if (initialized) {
               processBytes(data);
               return;
@@ -283,37 +296,49 @@ class XmlByteStreamDecoder extends StreamTransformerBase<List<int>, String> {
             // Copy only as many bytes as are needed to recognize the prolog,
             // not the entire first chunk (which may be several megabytes).
             var index = 0;
-            while (!initialized && !canceled && index < data.length) {
+            while (!initialized && !sessionCanceled && index < data.length) {
               initialBuffer.add(data[index++]);
               if (_readyToDecode(initialBuffer)) {
                 initializeDecoder(initialBuffer);
               }
             }
-            if (initialized && !canceled) processBytes(data, index);
+            if (initialized && !sessionCanceled) processBytes(data, index);
           } on Object catch (error, stackTrace) {
+            if (!sessionCanceled) {
+              controller.addError(error, stackTrace);
+            }
+          }
+        },
+        onError: (Object error, StackTrace stackTrace) {
+          if (!sessionCanceled) {
             controller.addError(error, stackTrace);
           }
         },
-        onError: controller.addError,
         onDone: () {
           try {
-            if (!initialized && !canceled) {
+            if (!initialized && !sessionCanceled) {
               initializeDecoder(initialBuffer);
             }
-            if (!canceled) {
+            if (!sessionCanceled) {
               if (pendingHighSurrogate case final highSurrogate?) {
-                controller.add(String.fromCharCode(highSurrogate));
                 pendingHighSurrogate = null;
+                controller.add(String.fromCharCode(highSurrogate));
               }
-              if (pendingByte != null) {
-                controller.addError(
-                  const FormatException('Incomplete UTF-16 code unit'),
-                );
+              if (!sessionCanceled) {
+                if (pendingByte != null) {
+                  controller.addError(
+                    const FormatException('Incomplete UTF-16 code unit'),
+                  );
+                }
+                if (!sessionCanceled) {
+                  standardSink?.close();
+                }
               }
-              standardSink?.close();
             }
           } on Object catch (error, stackTrace) {
-            controller.addError(error, stackTrace);
+            if (!sessionCanceled) {
+              controller.addError(error, stackTrace);
+            }
           } finally {
             controller.close();
           }
@@ -326,12 +351,7 @@ class XmlByteStreamDecoder extends StreamTransformerBase<List<int>, String> {
       controller.onPause = () => subscription?.pause();
       controller.onResume = () => subscription?.resume();
     }
-    controller.onCancel = () {
-      canceled = true;
-      final sub = subscription;
-      subscription = null;
-      return sub?.cancel();
-    };
+    controller.onCancel = cancelCurrentSession;
 
     return controller.stream;
   }

@@ -521,6 +521,66 @@ void main() {
       check(first.join()).equals('<root>ok</root>');
       check(second.join()).equals('<root>ok</root>');
     });
+
+    test('broadcast sync cancel and immediate re-listen does not leak chunk remainder', () async {
+      final source = StreamController<List<int>>.broadcast();
+      final decoded = source.stream.decodeXmlStream();
+      final first = <String>[];
+      final second = <String>[];
+      final relistened = Completer<void>();
+      final done = Completer<void>();
+      late StreamSubscription<String> s1;
+      s1 = decoded.listen((chunk) {
+        first.add(chunk);
+        s1.cancel();
+        decoded.listen(second.add, onDone: done.complete);
+        relistened.complete();
+      });
+
+      source.add([
+        ...utf8.encode('<?xml version="1.0"?>'),
+        ...utf8.encode('<leaked/>'),
+      ]);
+      await relistened.future;
+      check(second).isEmpty;
+      source.add(utf8.encode('<fresh/>'));
+      await source.close();
+      await done.future;
+
+      check(first).deepEquals(['<?xml version="1.0"?>']);
+      check(second.join()).equals('<fresh/>');
+    });
+
+    test('onDone sync cancel after trailing lone high surrogate skips dangling byte error', () async {
+      // Single-subscription stream: UTF-16 LE BOM + lone high surrogate + dangling byte.
+      final bytes = [0xFF, 0xFE, 0x3D, 0xD8, 0x3C];
+      final first = await Stream.value(bytes).decodeXmlStream().first;
+      check(first.codeUnits).deepEquals([0xD83D]);
+
+      // Broadcast stream: canceling synchronously on the flushed high surrogate
+      // must not emit an unhandled FormatException or leak it to a new listener.
+      final uncaught = <Object>[];
+      await runZonedGuarded(() async {
+        final source = StreamController<List<int>>.broadcast();
+        final decoded = source.stream.decodeXmlStream();
+        final received = <String>[];
+        final errors = <Object>[];
+        late StreamSubscription<String> sub;
+        sub = decoded.listen((chunk) {
+          received.add(chunk);
+          sub.cancel();
+        }, onError: errors.add);
+
+        source.add(bytes);
+        await source.close();
+        await Future<void>.delayed(Duration.zero);
+
+        check(received).length.equals(1);
+        check(received.single.codeUnits).deepEquals([0xD83D]);
+        check(errors).isEmpty;
+      }, (error, _) => uncaught.add(error));
+      check(uncaught).isEmpty;
+    });
   });
 
   group('XmlDocument BOM stripping', () {
