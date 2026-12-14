@@ -310,6 +310,36 @@ void main() {
           );
         },
       );
+      test('xml:space lookup supports xml namespace URI and precedence', () {
+        const xmlUri = 'http://www.w3.org/XML/1998/namespace';
+        final namespaced = XmlElement(
+          XmlName('root'),
+          [
+            XmlAttribute(
+              const XmlName.parts('space', namespaceUri: xmlUri),
+              'preserve',
+            ),
+          ],
+          [XmlText('  keep  ')],
+        );
+        check(namespaced.toXmlString(pretty: true))
+            .equals('<root space="preserve">  keep  </root>');
+
+        final withBoth = XmlElement(
+          XmlName('root'),
+          [
+            XmlAttribute(
+              const XmlName.parts('space', namespaceUri: xmlUri),
+              'default',
+            ),
+            XmlAttribute(XmlName('xml:space'), 'preserve'),
+          ],
+          [XmlText('  keep  ')],
+        );
+        check(
+          withBoth.toXmlString(pretty: true),
+        ).equals('<root space="default" xml:space="preserve">  keep  </root>');
+      });
       test('preserve non-XML Unicode spaces while pretty printing', () {
         const input = '<root>\u00A0שלום\u00A0עולם\u2003שלום\u00A0</root>';
         final document = XmlDocument.parse(input);

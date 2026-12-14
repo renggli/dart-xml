@@ -7,6 +7,8 @@ import '../nodes/document_fragment.dart';
 import '../nodes/element.dart';
 import '../nodes/node.dart';
 import '../nodes/text.dart';
+import '../utils/name.dart';
+import '../utils/namespace.dart' as ns;
 import '../utils/token.dart';
 import 'writer.dart';
 
@@ -78,53 +80,75 @@ class XmlPrettyWriter extends XmlWriter {
   void visitElement(XmlElement node) {
     withNamespaceScope(node, () {
       final elementName = elementNameFor(node);
-      final xmlSpace =
-          node.getAttribute('xml:space') ??
-          node.getAttribute(
-            'space',
-            namespaceUri: 'http://www.w3.org/XML/1998/namespace',
-          );
+      final xmlSpace = _getXmlSpace(node);
       final shouldPreserve =
           (preserveWhitespace != null && preserveWhitespace!(node)) ||
           xmlSpace == 'preserve';
-      final shouldDefault = xmlSpace == 'default';
-      final wasPretty = pretty;
-      if (shouldPreserve) {
-        pretty = false;
-      } else if (shouldDefault) {
-        pretty = true;
-      }
-      try {
-        buffer.write(XmlToken.openElement);
-        visit(elementName);
-        writeAttributes(node);
-        if (node.children.isEmpty && node.isSelfClosing) {
-          if (spaceBeforeSelfClose != null && spaceBeforeSelfClose!(node)) {
-            buffer.write(' ');
-          }
-          buffer.write(XmlToken.closeEndElement);
-        } else {
-          buffer.write(XmlToken.closeElement);
-          if (node.children.isNotEmpty) {
-            if (pretty) {
-              _writePrettyChildren(node);
-            } else {
-              level++;
-              try {
-                writeIterable(node.children);
-              } finally {
-                level--;
-              }
-            }
-          }
-          buffer.write(XmlToken.openEndElement);
-          visit(elementName);
-          buffer.write(XmlToken.closeElement);
+      final nextPretty = shouldPreserve
+          ? false
+          : xmlSpace == 'default'
+          ? true
+          : pretty;
+      if (nextPretty != pretty) {
+        final wasPretty = pretty;
+        pretty = nextPretty;
+        try {
+          _writeElement(node, elementName);
+        } finally {
+          pretty = wasPretty;
         }
-      } finally {
-        pretty = wasPretty;
+      } else {
+        _writeElement(node, elementName);
       }
     });
+  }
+
+  String? _getXmlSpace(XmlElement node) {
+    final attributes = node.attributes;
+    if (attributes.isEmpty) return null;
+    String? fallback;
+    for (var i = 0; i < attributes.length; i++) {
+      final attribute = attributes[i];
+      final name = attribute.name;
+      if (name.local == 'space') {
+        if (name.prefix == ns.xml) {
+          return attribute.value;
+        }
+        if (fallback == null && name.namespaceUri == ns.xmlUri) {
+          fallback = attribute.value;
+        }
+      }
+    }
+    return fallback;
+  }
+
+  void _writeElement(XmlElement node, XmlName elementName) {
+    buffer.write(XmlToken.openElement);
+    visit(elementName);
+    writeAttributes(node);
+    if (node.children.isEmpty && node.isSelfClosing) {
+      if (spaceBeforeSelfClose != null && spaceBeforeSelfClose!(node)) {
+        buffer.write(' ');
+      }
+      buffer.write(XmlToken.closeEndElement);
+    } else {
+      buffer.write(XmlToken.closeElement);
+      if (node.children.isNotEmpty) {
+        if (pretty) {
+          _writePrettyChildren(node);
+        } else {
+          level++;
+          try {
+            writeIterable(node.children);
+          } finally {
+            level--;
+          }
+        }
+      }
+      buffer.write(XmlToken.openEndElement);
+      visit(elementName);
+      buffer.write(XmlToken.closeElement);
+    }
   }
 
   void _writePrettyChildren(XmlElement node) {
