@@ -97,6 +97,52 @@ void main() {
         ),
       ).isXPathSequence([2]);
 
+      // Exact decimal/double equivalence at scale >= 19 and >= 309
+      final decNeg19 = XPathDecimal.parse('0.0000019073486328125');
+      const dblNeg19 = XPathDouble(1.9073486328125e-6);
+      check(XPathMap.sameKey(decNeg19, dblNeg19)).isTrue;
+      check(XPathMap.keyHashCode(decNeg19))
+          .equals(XPathMap.keyHashCode(dblNeg19));
+      check(
+        () => document.xpathEvaluate(
+          'map{0.0000019073486328125: 1, 1.9073486328125e-6: 2}',
+        ),
+      ).throws<XPathEvaluationException>().which(
+        isXPathEvaluationException(errorCode: XPathErrorCode.XQDY0137),
+      );
+
+      final decNeg310 = XPathDecimal(BigInt.from(5).pow(310), 310);
+      const dblNeg310 = XPathDouble(4.794036587204811e-94);
+      check(XPathMap.sameKey(decNeg310, dblNeg310)).isTrue;
+      check(XPathMap.keyHashCode(decNeg310))
+          .equals(XPathMap.keyHashCode(dblNeg310));
+      final highScaleEntries = XPathMap.createEntries()
+        ..[decNeg310] = const XPathSequence.single(XPathString('a'))
+        ..[dblNeg310] = const XPathSequence.single(XPathString('b'));
+      check(highScaleEntries).length.equals(1);
+
+      // Mixed integer/double hits and misses
+      final numericMap = XPathMap(
+        XPathMap.createEntries({
+          XPathInteger.fromInt(0): const XPathSequence.single(
+            XPathString('zero'),
+          ),
+          XPathInteger.fromInt(42): const XPathSequence.single(
+            XPathString('forty-two'),
+          ),
+          pow53Plus1: const XPathSequence.single(XPathString('big')),
+        }),
+      );
+      check(numericMap.get(const XPathDouble(-0.0)))
+          .isNotNull()
+          .isXPathSequence(['zero']);
+      check(numericMap.get(const XPathDouble(42.0)))
+          .isNotNull()
+          .isXPathSequence(['forty-two']);
+      check(numericMap.get(const XPathDouble(42.5))).isNull;
+      check(numericMap.get(const XPathDouble(99.0))).isNull;
+      check(numericMap.get(pow53Dbl)).isNull;
+
       // Temporal keys distinguish timezone presence per XPath 3.1 op:same-key
       final withTz = XPathDateTime.tryParse('2021-01-01T12:00:00Z')!;
       final withOtherTz = XPathDateTime.tryParse('2021-01-01T14:00:00+02:00')!;

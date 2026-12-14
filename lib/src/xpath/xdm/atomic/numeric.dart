@@ -227,8 +227,14 @@ final class XPathInteger extends XPathNumeric {
     return false;
   }
 
+  static const _maxExactDoubleInt = 9007199254740992; // 2^53
+
   @override
   int get hashCode {
+    final i = intValue;
+    if (i != null && i >= -_maxExactDoubleInt && i <= _maxExactDoubleInt) {
+      return i.toDouble().hashCode;
+    }
     if (_isExactDouble(value)) {
       final d = value.toDouble();
       return (d == 0.0 ? 0.0 : d).hashCode;
@@ -331,10 +337,39 @@ final class XPathDecimal extends XPathNumeric {
   @override
   bool get effectiveBooleanValue => unscaledValue != BigInt.zero;
 
+  static const _doublePowersOfTen = <double>[
+    1e0,
+    1e1,
+    1e2,
+    1e3,
+    1e4,
+    1e5,
+    1e6,
+    1e7,
+    1e8,
+    1e9,
+    1e10,
+    1e11,
+    1e12,
+    1e13,
+    1e14,
+    1e15,
+    1e16,
+    1e17,
+    1e18,
+    1e19,
+    1e20,
+    1e21,
+    1e22,
+  ];
+
   @override
   double toDouble() {
     if (scale == 0) return unscaledValue.toDouble();
-    return unscaledValue.toDouble() / math.pow(10, scale);
+    if (scale <= 22 && unscaledValue.bitLength <= 53) {
+      return unscaledValue.toDouble() / _doublePowersOfTen[scale];
+    }
+    return double.parse(stringValue);
   }
 
   @override

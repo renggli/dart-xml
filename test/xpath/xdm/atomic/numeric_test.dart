@@ -447,6 +447,19 @@ void main() {
         final hugeUnscaled = BigInt.parse('1${'0' * 399}1');
         final xInfDec = XPathDecimal(hugeUnscaled, 10);
         check(xInfDec.hashCode).isA<int>();
+
+        // XPathDecimal.toDouble() at scale >= 19 and scale >= 309
+        final powNeg19 = XPathDecimal.parse('0.0000019073486328125');
+        check(powNeg19.toDouble()).equals(1.9073486328125e-6);
+        check(powNeg19 == const XPathDouble(1.9073486328125e-6)).isTrue;
+        check(powNeg19.hashCode)
+            .equals(const XPathDouble(1.9073486328125e-6).hashCode);
+
+        final powNeg310 = XPathDecimal(BigInt.from(5).pow(310), 310);
+        const dblNeg310 = 4.794036587204811e-94;
+        check(powNeg310.toDouble()).equals(dblNeg310);
+        check(powNeg310 == const XPathDouble(dblNeg310)).isTrue;
+        check(powNeg310.hashCode).equals(const XPathDouble(dblNeg310).hashCode);
       },
     );
   });

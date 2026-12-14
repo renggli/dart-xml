@@ -133,13 +133,29 @@ final class XPathMap extends XPathFunctionItem {
     return a == b;
   }
 
+  static final _doubleBytes = ByteData(8);
+  static const _maxExactDoubleInt = 9007199254740992; // 2^53
+  static const _maxExactDouble = 9007199254740992.0;
+
   static bool _sameExactNumeric(XPathNumeric exact, double d) {
     if (d.isNaN || d.isInfinite) return false;
+    if (exact is XPathInteger) {
+      if (d == 0.0) return exact.intValue == 0;
+      if (d != d.truncateToDouble()) return false;
+      final i = exact.intValue;
+      if (i != null && i >= -_maxExactDoubleInt && i <= _maxExactDoubleInt) {
+        return i.toDouble() == d;
+      }
+      if (d >= -_maxExactDouble && d <= _maxExactDouble) {
+        return false;
+      }
+    } else if (d == 0.0) {
+      return (exact as XPathDecimal).unscaledValue == BigInt.zero;
+    }
     final dec = exact.toDecimal();
-    if (d == 0.0) return dec.unscaledValue == BigInt.zero;
-    final data = ByteData(8)..setFloat64(0, d);
-    final high = data.getUint32(0);
-    final low = data.getUint32(4);
+    _doubleBytes.setFloat64(0, d);
+    final high = _doubleBytes.getUint32(0);
+    final low = _doubleBytes.getUint32(4);
     final negative = (high >> 31) != 0;
     final expBits = (high >> 20) & 0x7FF;
     final fracHigh = high & 0xFFFFF;
