@@ -267,6 +267,49 @@ void main() {
       await completer.future;
       check(buffer.toString()).equals(xml);
     });
+
+    test('invalid utf-8 forwards FormatException to stream', () async {
+      await check(
+        Stream.value([0x80, 0x80, 0x80, 0x80]).decodeXmlStream().join(),
+      ).throws<FormatException>();
+    });
+
+    test(
+      'truncated utf-8 at eof forwards FormatException and closes',
+      () async {
+        await check(
+          Stream.value([0x3C, 0x61, 0x3E, 0xC3]).decodeXmlStream().join(),
+        ).throws<FormatException>();
+        await check(Stream.value([0xC3]).decodeXmlStream().join())
+            .throws<FormatException>();
+      },
+    );
+
+    test(
+      'invalid non-ascii byte with us-ascii declaration forwards error',
+      () async {
+        final bytes = [
+          ...ascii.encode('<?xml version="1.0" encoding="us-ascii"?>'),
+          0x80,
+        ];
+        await check(Stream.value(bytes).decodeXmlStream().join())
+            .throws<FormatException>();
+      },
+    );
+
+    test('cancelOnError false receives error and completes cleanly', () async {
+      final errors = <Object>[];
+      final done = Completer<void>();
+      Stream.value([0x3C, 0x61, 0x3E, 0xC3]).decodeXmlStream().listen(
+        (_) {},
+        onError: errors.add,
+        onDone: done.complete,
+        cancelOnError: false,
+      );
+      await done.future;
+      check(errors).length.equals(1);
+      check(errors.first).isA<FormatException>();
+    });
   });
 
   group('XmlDocument BOM stripping', () {

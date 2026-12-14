@@ -224,35 +224,44 @@ class XmlByteStreamDecoder extends StreamTransformerBase<List<int>, String> {
     controller.onListen = () {
       subscription = stream.listen(
         (data) {
-          if (initialized) {
-            processBytes(data);
-            return;
-          }
-          // Copy only as many bytes as are needed to recognize the prolog,
-          // not the entire first chunk (which may be several megabytes).
-          var index = 0;
-          while (!initialized && index < data.length) {
-            initialBuffer.add(data[index++]);
-            if (_readyToDecode(initialBuffer)) {
-              initializeDecoder(initialBuffer);
+          try {
+            if (initialized) {
+              processBytes(data);
+              return;
             }
+            // Copy only as many bytes as are needed to recognize the prolog,
+            // not the entire first chunk (which may be several megabytes).
+            var index = 0;
+            while (!initialized && index < data.length) {
+              initialBuffer.add(data[index++]);
+              if (_readyToDecode(initialBuffer)) {
+                initializeDecoder(initialBuffer);
+              }
+            }
+            if (initialized) processBytes(data, index);
+          } on Object catch (error, stackTrace) {
+            controller.addError(error, stackTrace);
           }
-          if (initialized) processBytes(data, index);
         },
         onError: controller.addError,
         onDone: () {
-          if (!initialized) {
-            initializeDecoder(initialBuffer);
+          try {
+            if (!initialized) {
+              initializeDecoder(initialBuffer);
+            }
+            if (pendingByte != null) {
+              controller.addError(
+                const FormatException('Incomplete UTF-16 code unit'),
+              );
+            }
+            if (standardSink != null) {
+              standardSink!.close();
+            }
+          } on Object catch (error, stackTrace) {
+            controller.addError(error, stackTrace);
+          } finally {
+            controller.close();
           }
-          if (pendingByte != null) {
-            controller.addError(
-              const FormatException('Incomplete UTF-16 code unit'),
-            );
-          }
-          if (standardSink != null) {
-            standardSink!.close();
-          }
-          controller.close();
         },
         cancelOnError: false,
       );
