@@ -4,7 +4,9 @@ import '../../xml/nodes/comment.dart';
 import '../../xml/nodes/declaration.dart';
 import '../../xml/nodes/doctype.dart';
 import '../../xml/nodes/document.dart';
+import '../../xml/nodes/document_fragment.dart';
 import '../../xml/nodes/element.dart';
+import '../../xml/nodes/namespace.dart';
 import '../../xml/nodes/node.dart';
 import '../../xml/nodes/processing.dart';
 import '../../xml/nodes/text.dart';
@@ -373,8 +375,13 @@ bool _deepEqual(Object? a, Object? b) {
   if (a is XPathNode && b is XPathNode) {
     final na = a.node;
     final nb = b.node;
+    if ((na is XmlText || na is XmlCDATA) &&
+        (nb is XmlText || nb is XmlCDATA)) {
+      return na.value == nb.value;
+    }
     if (na.nodeType != nb.nodeType) return false;
-    if (na is XmlDocument && nb is XmlDocument) {
+    if ((na is XmlDocument && nb is XmlDocument) ||
+        (na is XmlDocumentFragment && nb is XmlDocumentFragment)) {
       final childrenA = _deepEqualChildren(na);
       final childrenB = _deepEqualChildren(nb);
       if (childrenA.length != childrenB.length) return false;
@@ -426,6 +433,9 @@ bool _deepEqual(Object? a, Object? b) {
     }
     if (na is XmlProcessing && nb is XmlProcessing) {
       return na.target == nb.target && na.value == nb.value;
+    }
+    if (na is XmlNamespace && nb is XmlNamespace) {
+      return na.prefix == nb.prefix && na.uri == nb.uri;
     }
     return na.value == nb.value;
   }

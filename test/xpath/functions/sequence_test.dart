@@ -503,6 +503,27 @@ void main() {
         ]),
       ).isXPathSequence([false]);
     });
+    test('compares document fragments, text vs CDATA, and namespace nodes', () {
+      final doc = XmlDocument.parse(
+        '<r xmlns:a="http://x" xmlns:b="http://x"><a>hi</a><b><![CDATA[hi]]></b></r>',
+      );
+      check(
+        doc.xpathEvaluate(
+          "deep-equal(parse-xml-fragment('<a/>'), parse-xml-fragment('<b/>'))",
+        ),
+      ).isXPathSequence([false]);
+      check(
+        doc.xpathEvaluate(
+          "deep-equal(parse-xml-fragment('<a/>'), parse-xml-fragment('<a/>'))",
+        ),
+      ).isXPathSequence([true]);
+      check(doc.xpathEvaluate('deep-equal(/r/a/text(), /r/b/text())'))
+          .isXPathSequence([true]);
+      check(doc.xpathEvaluate('deep-equal(/r/namespace::a, /r/namespace::b)'))
+          .isXPathSequence([false]);
+      check(doc.xpathEvaluate('deep-equal(/r/namespace::a, /r/namespace::a)'))
+          .isXPathSequence([true]);
+    });
     test('lists and maps comparison', () {
       check(
         fnDeepEqual(context, [
