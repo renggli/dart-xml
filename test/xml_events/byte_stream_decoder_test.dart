@@ -434,6 +434,93 @@ void main() {
         check(decoded).equals(xml);
       }
     });
+
+    test('sync cancel stops decoding remainder of initial chunk', () async {
+      final bytes = [...utf8.encode('<?xml version="1.0"?>'), 0xFF, 0xFF];
+      final first = await Stream.value(bytes).decodeXmlStream().first;
+      check(first).equals('<?xml version="1.0"?>');
+    });
+
+    test(
+      'utf-16 surrogate pairs are not split across emitted chunks',
+      () async {
+        const xml = '<r>😀🎉</r>';
+        for (final littleEndian in [true, false]) {
+          final encoded = <int>[
+            if (littleEndian) ...[0xFF, 0xFE] else ...[0xFE, 0xFF],
+            for (final unit in xml.codeUnits)
+              ...(littleEndian
+                  ? [unit & 0xFF, (unit >> 8) & 0xFF]
+                  : [(unit >> 8) & 0xFF, unit & 0xFF]),
+          ];
+          final chunks = await Stream.fromIterable(encoded.map((b) => [b]))
+              .decodeXmlStream()
+              .toList();
+          check(chunks.join()).equals(xml);
+          for (final chunk in chunks) {
+            check(chunk).isNotEmpty;
+            final last = chunk.codeUnitAt(chunk.length - 1);
+            check(last >= 0xD800 && last <= 0xDBFF).isFalse;
+            final first = chunk.codeUnitAt(0);
+            check(first >= 0xDC00 && first <= 0xDFFF).isFalse;
+          }
+        }
+      },
+    );
+
+    test('utf-16 trailing lone high surrogate at eof is flushed', () async {
+      final bytes = [0xFF, 0xFE, 0x3D, 0xD8];
+      final decoded = await Stream.value(bytes).decodeXmlStream().join();
+      check(decoded.codeUnits).deepEquals([0xD83D]);
+    });
+
+    test('defaultEncoding Utf8Codec allowMalformed is honored with utf-8 bom and declaration', () async {
+      const allowMalformed = Utf8Codec(allowMalformed: true);
+      final bomBytes = [
+        0xEF,
+        0xBB,
+        0xBF,
+        ...utf8.encode('<a>'),
+        0xFF,
+        ...utf8.encode('</a>'),
+      ];
+      final decodedBom = await Stream.value(bomBytes)
+          .decodeXmlStream(defaultEncoding: allowMalformed)
+          .join();
+      check(decodedBom).equals('<a>\uFFFD</a>');
+
+      final declBytes = [
+        ...utf8.encode('<?xml version="1.0" encoding="UTF-8"?><a>'),
+        0xFF,
+        ...utf8.encode('</a>'),
+      ];
+      final decodedDecl = await Stream.value(declBytes)
+          .decodeXmlStream(defaultEncoding: allowMalformed)
+          .join();
+      check(decodedDecl)
+          .equals('<?xml version="1.0" encoding="UTF-8"?><a>\uFFFD</a>');
+    });
+
+    test('preserves isBroadcast and supports multiple listeners', () async {
+      final source = StreamController<List<int>>.broadcast();
+      final decoded = source.stream.decodeXmlStream();
+      check(decoded.isBroadcast).isTrue;
+
+      final first = <String>[];
+      final second = <String>[];
+      final done1 = Completer<void>();
+      final done2 = Completer<void>();
+      decoded.listen(first.add, onDone: done1.complete);
+      decoded.listen(second.add, onDone: done2.complete);
+
+      source.add(utf8.encode('<root>'));
+      source.add(utf8.encode('ok</root>'));
+      await source.close();
+      await Future.wait([done1.future, done2.future]);
+
+      check(first.join()).equals('<root>ok</root>');
+      check(second.join()).equals('<root>ok</root>');
+    });
   });
 
   group('XmlDocument BOM stripping', () {

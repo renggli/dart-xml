@@ -24,7 +24,9 @@ extension XmlByteStreamDecoderExtension on Stream<List<int>> {
   /// Converts a byte stream into a sequence of [XmlEvent] objects.
   ///
   /// Automatically detects and strips Byte Order Marks (BOM) and resolves XML
-  /// encoding declarations before parsing events.
+  /// encoding declarations before parsing events. See [XmlByteStreamDecoder]
+  /// for information about [defaultEncoding] and supported encodings, and
+  /// [XmlEventDecoder] for information about the remaining parameters.
   ///
   /// For example:
   ///
@@ -59,6 +61,16 @@ extension XmlByteStreamDecoderExtension on Stream<List<int>> {
 
 /// A [StreamTransformer] that decodes a byte stream to a string stream,
 /// detecting and stripping Byte Order Marks (BOM) and sniffing XML encoding.
+///
+/// Supports UTF-8, UTF-16 BE, and UTF-16 LE BOMs, BOM-less UTF-16 BE/LE
+/// documents starting with `<`, and XML `encoding` declarations for UTF-8,
+/// ISO-8859-1 / Latin-1, US-ASCII, and other encodings registered with
+/// [Encoding.getByName]. UTF-32 BOMs and signatures are rejected with a
+/// [FormatException].
+///
+/// Up to 4 KB (4096 bytes) of the initial XML declaration prolog are buffered
+/// while sniffing the encoding declaration before falling back to
+/// [defaultEncoding] (or [utf8]).
 class XmlByteStreamDecoder extends StreamTransformerBase<List<int>, String> {
   /// Creates a byte stream decoder with an optional [defaultEncoding] fallback
   /// (defaults to UTF-8 when no BOM or XML encoding declaration is found).
@@ -117,130 +129,153 @@ class XmlByteStreamDecoder extends StreamTransformerBase<List<int>, String> {
 
   @override
   Stream<String> bind(Stream<List<int>> stream) {
-    late StreamSubscription<List<int>> subscription;
-    final controller = StreamController<String>(sync: true);
-
-    var initialized = false;
-    final initialBuffer = <int>[];
-    Sink<List<int>>? standardSink;
-    var isUtf16Le = false;
-    var isUtf16Be = false;
-    int? pendingByte;
-
-    void processUtf16(List<int> bytes) {
-      if (bytes.isEmpty) return;
-      var offset = 0;
-      final codeUnits = <int>[];
-      if (pendingByte != null) {
-        final b0 = pendingByte!;
-        final b1 = bytes[0];
-        pendingByte = null;
-        offset = 1;
-        codeUnits.add(isUtf16Le ? (b1 << 8) | b0 : (b0 << 8) | b1);
-      }
-      final remaining = bytes.length - offset;
-      final pairs = remaining ~/ 2;
-      for (var i = 0; i < pairs; i++) {
-        final b0 = bytes[offset++];
-        final b1 = bytes[offset++];
-        codeUnits.add(isUtf16Le ? (b1 << 8) | b0 : (b0 << 8) | b1);
-      }
-      if (offset < bytes.length) {
-        pendingByte = bytes[offset];
-      }
-      if (codeUnits.isNotEmpty) {
-        controller.add(String.fromCharCodes(codeUnits));
-      }
-    }
-
-    void processBytes(List<int> bytes, [int offset = 0]) {
-      if (offset >= bytes.length) return;
-      var data = bytes;
-      if (offset != 0) {
-        // A large Uint8List first chunk should not be copied just to skip
-        // the XML declaration.
-        if (bytes is Uint8List) {
-          data = Uint8List.sublistView(bytes, offset);
-        } else {
-          data = bytes.sublist(offset);
-        }
-      }
-      if (isUtf16Be || isUtf16Le) {
-        processUtf16(data);
-      } else {
-        standardSink?.add(data);
-      }
-    }
-
-    void initializeDecoder(List<int> bytes) {
-      var sliceOffset = 0;
-      if (bytes.length >= 3 &&
-          bytes[0] == 0xEF &&
-          bytes[1] == 0xBB &&
-          bytes[2] == 0xBF) {
-        // UTF-8 BOM
-        sliceOffset = 3;
-        standardSink = utf8.decoder.startChunkedConversion(
-          StringConversionSink.from(controller),
-        );
-      } else if (bytes.length >= 4 &&
-          ((bytes[0] == 0xFF &&
-                  bytes[1] == 0xFE &&
-                  bytes[2] == 0x00 &&
-                  bytes[3] == 0x00) ||
-              (bytes[0] == 0x00 &&
-                  bytes[1] == 0x00 &&
-                  bytes[2] == 0xFE &&
-                  bytes[3] == 0xFF) ||
-              (bytes[0] == 0x00 &&
-                  bytes[1] == 0x00 &&
-                  bytes[2] == 0x00 &&
-                  bytes[3] == 0x3C) ||
-              (bytes[0] == 0x3C &&
-                  bytes[1] == 0x00 &&
-                  bytes[2] == 0x00 &&
-                  bytes[3] == 0x00))) {
-        // UTF-32 BOM or signature.
-        initialized = true;
-        throw const FormatException('Unsupported UTF-32 encoding');
-      } else if (bytes.length >= 2 && bytes[0] == 0xFE && bytes[1] == 0xFF) {
-        // UTF-16 BE BOM
-        sliceOffset = 2;
-        isUtf16Be = true;
-      } else if (bytes.length >= 2 && bytes[0] == 0xFF && bytes[1] == 0xFE) {
-        // UTF-16 LE BOM
-        sliceOffset = 2;
-        isUtf16Le = true;
-      } else if (bytes.length >= 4 && bytes[0] == 0x00 && bytes[1] == 0x3C) {
-        // UTF-16 BE starts with '<' even without an XML declaration.
-        isUtf16Be = true;
-      } else if (bytes.length >= 4 && bytes[0] == 0x3C && bytes[1] == 0x00) {
-        // UTF-16 LE starts with '<' (UTF-32 LE already handled above).
-        isUtf16Le = true;
-      } else {
-        // The ASCII XML prolog may be longer than one byte-stream chunk.
-        final header = ascii.decode(
-          bytes.take(_maxPrologBytes).toList(),
-          allowInvalid: true,
-        );
-        final encodingMatch = _encodingPattern.firstMatch(header);
-        final encoding =
-            _resolveEncoding(encodingMatch?.group(1)) ??
-            defaultEncoding ??
-            utf8;
-        standardSink = encoding.decoder.startChunkedConversion(
-          StringConversionSink.from(controller),
-        );
-      }
-
-      initialized = true;
-      processBytes(bytes, sliceOffset);
-    }
+    final controller = stream.isBroadcast
+        ? StreamController<String>.broadcast(sync: true)
+        : StreamController<String>(sync: true);
+    StreamSubscription<List<int>>? subscription;
+    var canceled = false;
 
     controller.onListen = () {
+      canceled = false;
+      var initialized = false;
+      final initialBuffer = <int>[];
+      Sink<List<int>>? standardSink;
+      var isUtf16Le = false;
+      var isUtf16Be = false;
+      int? pendingByte;
+      int? pendingHighSurrogate;
+
+      void processUtf16(List<int> bytes) {
+        if (bytes.isEmpty) return;
+        if (pendingByte == null && bytes.length == 1) {
+          pendingByte = bytes[0];
+          return;
+        }
+        var offset = 0;
+        final codeUnits = <int>[];
+        if (pendingHighSurrogate case final highSurrogate?) {
+          codeUnits.add(highSurrogate);
+          pendingHighSurrogate = null;
+        }
+        if (pendingByte case final b0?) {
+          final b1 = bytes[0];
+          pendingByte = null;
+          offset = 1;
+          codeUnits.add(isUtf16Le ? (b1 << 8) | b0 : (b0 << 8) | b1);
+        }
+        final remaining = bytes.length - offset;
+        final pairs = remaining ~/ 2;
+        for (var i = 0; i < pairs; i++) {
+          final b0 = bytes[offset++];
+          final b1 = bytes[offset++];
+          codeUnits.add(isUtf16Le ? (b1 << 8) | b0 : (b0 << 8) | b1);
+        }
+        if (offset < bytes.length) {
+          pendingByte = bytes[offset];
+        }
+        if (codeUnits.isNotEmpty) {
+          final last = codeUnits.last;
+          if (last >= 0xD800 && last <= 0xDBFF) {
+            pendingHighSurrogate = codeUnits.removeLast();
+          }
+        }
+        if (codeUnits.isNotEmpty) {
+          controller.add(String.fromCharCodes(codeUnits));
+        }
+      }
+
+      void processBytes(List<int> bytes, [int offset = 0]) {
+        if (offset >= bytes.length) return;
+        var data = bytes;
+        if (offset != 0) {
+          // A large Uint8List first chunk should not be copied just to skip
+          // the XML declaration.
+          if (bytes is Uint8List) {
+            data = Uint8List.sublistView(bytes, offset);
+          } else {
+            data = bytes.sublist(offset);
+          }
+        }
+        if (isUtf16Be || isUtf16Le) {
+          processUtf16(data);
+        } else {
+          standardSink?.add(data);
+        }
+      }
+
+      void initializeDecoder(List<int> bytes) {
+        final utf8Encoding = switch (defaultEncoding) {
+          final Utf8Codec codec => codec,
+          _ => utf8,
+        };
+        var sliceOffset = 0;
+        if (bytes.length >= 3 &&
+            bytes[0] == 0xEF &&
+            bytes[1] == 0xBB &&
+            bytes[2] == 0xBF) {
+          // UTF-8 BOM
+          sliceOffset = 3;
+          standardSink = utf8Encoding.decoder.startChunkedConversion(
+            StringConversionSink.from(controller),
+          );
+        } else if (bytes.length >= 4 &&
+            ((bytes[0] == 0xFF &&
+                    bytes[1] == 0xFE &&
+                    bytes[2] == 0x00 &&
+                    bytes[3] == 0x00) ||
+                (bytes[0] == 0x00 &&
+                    bytes[1] == 0x00 &&
+                    bytes[2] == 0xFE &&
+                    bytes[3] == 0xFF) ||
+                (bytes[0] == 0x00 &&
+                    bytes[1] == 0x00 &&
+                    bytes[2] == 0x00 &&
+                    bytes[3] == 0x3C) ||
+                (bytes[0] == 0x3C &&
+                    bytes[1] == 0x00 &&
+                    bytes[2] == 0x00 &&
+                    bytes[3] == 0x00))) {
+          // UTF-32 BOM or signature.
+          initialized = true;
+          throw const FormatException('Unsupported UTF-32 encoding');
+        } else if (bytes.length >= 2 && bytes[0] == 0xFE && bytes[1] == 0xFF) {
+          // UTF-16 BE BOM
+          sliceOffset = 2;
+          isUtf16Be = true;
+        } else if (bytes.length >= 2 && bytes[0] == 0xFF && bytes[1] == 0xFE) {
+          // UTF-16 LE BOM
+          sliceOffset = 2;
+          isUtf16Le = true;
+        } else if (bytes.length >= 4 && bytes[0] == 0x00 && bytes[1] == 0x3C) {
+          // UTF-16 BE starts with '<' even without an XML declaration.
+          isUtf16Be = true;
+        } else if (bytes.length >= 4 && bytes[0] == 0x3C && bytes[1] == 0x00) {
+          // UTF-16 LE starts with '<' (UTF-32 LE already handled above).
+          isUtf16Le = true;
+        } else {
+          // The ASCII XML prolog may be longer than one byte-stream chunk.
+          final header = ascii.decode(
+            bytes.take(_maxPrologBytes).toList(),
+            allowInvalid: true,
+          );
+          final encodingMatch = _encodingPattern.firstMatch(header);
+          final resolved = _resolveEncoding(encodingMatch?.group(1));
+          final encoding = resolved == utf8
+              ? utf8Encoding
+              : (resolved ?? defaultEncoding ?? utf8);
+          standardSink = encoding.decoder.startChunkedConversion(
+            StringConversionSink.from(controller),
+          );
+        }
+
+        initialized = true;
+        processBytes(bytes, sliceOffset);
+      }
+
       subscription = stream.listen(
         (data) {
           try {
+            if (canceled) return;
             if (initialized) {
               processBytes(data);
               return;
@@ -248,13 +283,13 @@ class XmlByteStreamDecoder extends StreamTransformerBase<List<int>, String> {
             // Copy only as many bytes as are needed to recognize the prolog,
             // not the entire first chunk (which may be several megabytes).
             var index = 0;
-            while (!initialized && index < data.length) {
+            while (!initialized && !canceled && index < data.length) {
               initialBuffer.add(data[index++]);
               if (_readyToDecode(initialBuffer)) {
                 initializeDecoder(initialBuffer);
               }
             }
-            if (initialized) processBytes(data, index);
+            if (initialized && !canceled) processBytes(data, index);
           } on Object catch (error, stackTrace) {
             controller.addError(error, stackTrace);
           }
@@ -262,15 +297,21 @@ class XmlByteStreamDecoder extends StreamTransformerBase<List<int>, String> {
         onError: controller.addError,
         onDone: () {
           try {
-            if (!initialized) {
+            if (!initialized && !canceled) {
               initializeDecoder(initialBuffer);
             }
-            if (pendingByte != null) {
-              controller.addError(
-                const FormatException('Incomplete UTF-16 code unit'),
-              );
+            if (!canceled) {
+              if (pendingHighSurrogate case final highSurrogate?) {
+                controller.add(String.fromCharCode(highSurrogate));
+                pendingHighSurrogate = null;
+              }
+              if (pendingByte != null) {
+                controller.addError(
+                  const FormatException('Incomplete UTF-16 code unit'),
+                );
+              }
+              standardSink?.close();
             }
-            standardSink?.close();
           } on Object catch (error, stackTrace) {
             controller.addError(error, stackTrace);
           } finally {
@@ -281,9 +322,16 @@ class XmlByteStreamDecoder extends StreamTransformerBase<List<int>, String> {
       );
     };
 
-    controller.onPause = () => subscription.pause();
-    controller.onResume = () => subscription.resume();
-    controller.onCancel = () => subscription.cancel();
+    if (!stream.isBroadcast) {
+      controller.onPause = () => subscription?.pause();
+      controller.onResume = () => subscription?.resume();
+    }
+    controller.onCancel = () {
+      canceled = true;
+      final sub = subscription;
+      subscription = null;
+      return sub?.cancel();
+    };
 
     return controller.stream;
   }
