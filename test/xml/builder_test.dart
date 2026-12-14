@@ -1001,6 +1001,86 @@ void main() {
       assertDocumentTreeInvariants(doc);
     },
   );
+  test(
+    'autoDeclareNamespaces allocates fresh prefix on inline prefix collision',
+    () {
+      const uriA = 'http://a.example.com/';
+      const uriB = 'http://b.example.com/';
+      final builder = XmlBuilder(autoDeclareNamespaces: true);
+      builder.element(
+        'p:root',
+        namespaceUris: {'p': uriA},
+        nest: () {
+          builder.attribute('p:attr', 'val', namespaceUri: uriB);
+        },
+      );
+      final doc = builder.buildDocument();
+      check(doc.toXmlString())
+          .equals('<p:root xmlns:p="$uriA" xmlns:ns0="$uriB" ns0:attr="val"/>');
+      check(doc.rootElement.getAttributeNode('attr', namespaceUri: uriB)?.name)
+          .isNotNull()
+        ..prefix.equals('ns0')
+        ..local.equals('attr')
+        ..namespaceUri.equals(uriB);
+      assertDocumentTreeInvariants(doc);
+    },
+  );
+  test('autoDeclareNamespaces avoids reserved xml/xmlns inline prefix', () {
+    const uri = 'http://example.com/';
+    final builder = XmlBuilder(autoDeclareNamespaces: true);
+    builder.element(
+      'root',
+      nest: () {
+        builder.attribute('xml:foo', '1', namespaceUri: uri);
+        builder.attribute('xmlns:bar', '2', namespaceUri: 'http://other.com/');
+      },
+    );
+    final doc = builder.buildDocument();
+    check(doc.toXmlString()).equals(
+      '<root xmlns:ns0="$uri" ns0:foo="1" '
+      'xmlns:ns1="http://other.com/" ns1:bar="2"/>',
+    );
+    assertDocumentTreeInvariants(doc);
+  });
+  test(
+    'attribute removal with null does not auto-declare or mark namespace used',
+    () {
+      const uri = 'http://unused.example.com/';
+      final autoBuilder = XmlBuilder(
+        autoDeclareNamespaces: true,
+        optimizeNamespaces: true,
+      );
+      autoBuilder.element(
+        'root',
+        nest: () {
+          autoBuilder.attribute('a', null, namespaceUri: uri);
+        },
+      );
+      check(autoBuilder.buildDocument().toXmlString()).equals('<root/>');
+
+      final optBuilder = XmlBuilder(optimizeNamespaces: true);
+      optBuilder.element(
+        'root',
+        namespaceUris: {'p': uri},
+        nest: () {
+          optBuilder.attribute('a', null, namespacePrefix: 'p');
+        },
+      );
+      check(optBuilder.buildDocument().toXmlString()).equals('<root/>');
+
+      final removeBuilder = XmlBuilder();
+      removeBuilder.element(
+        'root',
+        namespaceUris: {'p': uri},
+        nest: () {
+          removeBuilder.attribute('a', '1', namespacePrefix: 'p');
+          removeBuilder.attribute('a', null, namespaceUri: uri);
+        },
+      );
+      check(removeBuilder.buildDocument().toXmlString())
+          .equals('<root xmlns:p="$uri"/>');
+    },
+  );
   test('both prefix and uri', () {
     final builder = XmlBuilder();
     check(

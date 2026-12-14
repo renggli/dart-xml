@@ -288,22 +288,29 @@ class XmlBuilder {
     XmlAttributeType? attributeType,
     @Deprecated('Use `namespaceUri` instead') String? namespace,
   }) {
-    final attributeName = _buildName(
-      name,
-      prefix: namespacePrefix,
-      uri: namespaceUri ?? namespace,
-      isAttribute: true,
-    );
-    final attributeNode = XmlAttribute(
-      attributeName,
-      value.toString(),
-      attributeType ?? XmlAttributeType.DOUBLE_QUOTE,
-    );
+    final effectiveNamespaceUri = namespaceUri ?? namespace;
     final attributes = _nodes.last.attributes;
     if (value != null) {
-      attributes[attributeName.qualified] = attributeNode;
+      final attributeName = _buildName(
+        name,
+        prefix: namespacePrefix,
+        uri: effectiveNamespaceUri,
+        isAttribute: true,
+      );
+      attributes[attributeName.qualified] = XmlAttribute(
+        attributeName,
+        value.toString(),
+        attributeType ?? XmlAttributeType.DOUBLE_QUOTE,
+      );
     } else {
-      attributes.remove(attributeName.qualified);
+      final qualifiedName = _lookupQualifiedName(
+        name,
+        prefix: namespacePrefix,
+        uri: effectiveNamespaceUri,
+      );
+      if (qualifiedName != null) {
+        attributes.remove(qualifiedName);
+      }
     }
   }
 
@@ -483,12 +490,18 @@ class XmlBuilder {
           throw ArgumentError('Undefined namespace URI: $uri');
         }
         String? autoPrefix;
-        if (namePrefix != null) {
+        if (namePrefix != null &&
+            namePrefix != ns.xml &&
+            namePrefix != ns.xmlns &&
+            !_nodes.last.attributes.containsKey('${ns.xmlns}:$namePrefix')) {
           autoPrefix = namePrefix;
-        } else if (isAttribute ||
-            _namespacePrefixes[null]?.lastOrNull != null) {
+        } else if (namePrefix != null ||
+            isAttribute ||
+            _namespacePrefixes[null]?.lastOrNull != null ||
+            _nodes.last.attributes.containsKey(ns.xmlns)) {
           var counter = 0;
-          while (_namespacePrefixes['ns$counter']?.isNotEmpty ?? false) {
+          while ((_namespacePrefixes['ns$counter']?.isNotEmpty ?? false) ||
+              _nodes.last.attributes.containsKey('${ns.xmlns}:ns$counter')) {
             counter++;
           }
           autoPrefix = 'ns$counter';
@@ -510,6 +523,28 @@ class XmlBuilder {
       );
     }
     return XmlName(name);
+  }
+
+  // Internal method to resolve an existing qualified name without
+  // auto-declaring or marking namespace definitions as used.
+  String? _lookupQualifiedName(String name, {String? prefix, String? uri}) {
+    if (prefix != null && uri != null) {
+      throw ArgumentError(
+        'Both prefix and uri were specified: $prefix and $uri',
+      );
+    }
+    final (prefix: _, local: localName) = splitQualifiedName(name);
+    NamespaceDefinition? definition;
+    if (prefix != null) {
+      definition = _namespacePrefixes[prefix]?.lastOrNull;
+      if (definition == null) return null;
+    } else if (uri != null) {
+      definition = _lookupNamespaceUri(uri);
+      if (definition == null) return null;
+    } else {
+      return name;
+    }
+    return XmlName.parts(localName, prefix: definition.prefix).qualified;
   }
 
   // Internal method to look up an unshadowed namespace binding by URI.
