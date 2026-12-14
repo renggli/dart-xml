@@ -156,7 +156,9 @@ class XmlDocument extends XmlNode with XmlHasChildren<XmlNode> {
         ? _parseDtdIdAttributes(subset)
         : const <String, Set<String>>{};
     for (final element in descendantElements) {
-      final elementIdAttrs = dtdIds[element.name.qualified];
+      final elementIdAttrs = dtdIds.isEmpty
+          ? null
+          : dtdIds[element.name.qualified];
       for (final attribute in element.attributes) {
         final qName = attribute.name.qualified;
         if (qName == 'id' ||
@@ -186,6 +188,7 @@ class XmlDocument extends XmlNode with XmlHasChildren<XmlNode> {
 /// names.
 Map<String, Set<String>> _parseDtdIdAttributes(String subset) {
   final result = <String, Set<String>>{};
+  final seen = <String, Set<String>>{};
   final length = subset.length;
   var index = 0;
 
@@ -238,73 +241,78 @@ Map<String, Set<String>> _parseDtdIdAttributes(String subset) {
     final char = subset.codeUnitAt(index);
     if (char == 0x22 /* " */ || char == 0x27 /* ' */ ) {
       skipQuotedString();
-    } else if (subset.startsWith(XmlToken.openComment, index)) {
-      final end = subset.indexOf(
-        XmlToken.closeComment,
-        index + XmlToken.openComment.length,
-      );
-      index = end == -1 ? length : end + XmlToken.closeComment.length;
-    } else if (subset.startsWith(XmlToken.openProcessing, index)) {
-      final end = subset.indexOf(
-        XmlToken.closeProcessing,
-        index + XmlToken.openProcessing.length,
-      );
-      index = end == -1 ? length : end + XmlToken.closeProcessing.length;
-    } else if (subset.startsWith(XmlToken.doctypeAttlistDecl, index) &&
-        index + XmlToken.doctypeAttlistDecl.length < length &&
-        isSpace(
-          subset.codeUnitAt(index + XmlToken.doctypeAttlistDecl.length),
-        )) {
-      index += XmlToken.doctypeAttlistDecl.length;
-      skipSpaces();
-      final elementName = readToken();
-      if (elementName.isEmpty) continue;
-      while (index < length) {
+    } else if (char == 0x3C /* < */ ) {
+      if (subset.startsWith(XmlToken.openComment, index)) {
+        final end = subset.indexOf(
+          XmlToken.closeComment,
+          index + XmlToken.openComment.length,
+        );
+        index = end == -1 ? length : end + XmlToken.closeComment.length;
+      } else if (subset.startsWith(XmlToken.openProcessing, index)) {
+        final end = subset.indexOf(
+          XmlToken.closeProcessing,
+          index + XmlToken.openProcessing.length,
+        );
+        index = end == -1 ? length : end + XmlToken.closeProcessing.length;
+      } else if (subset.startsWith(XmlToken.doctypeAttlistDecl, index) &&
+          index + XmlToken.doctypeAttlistDecl.length < length &&
+          isSpace(
+            subset.codeUnitAt(index + XmlToken.doctypeAttlistDecl.length),
+          )) {
+        index += XmlToken.doctypeAttlistDecl.length;
         skipSpaces();
-        if (index >= length) break;
-        if (subset.codeUnitAt(index) == 0x3E /* > */ ) {
-          index++;
-          break;
-        }
-        final attrName = readToken();
-        if (attrName.isEmpty) {
-          index++;
-          continue;
-        }
-        skipSpaces();
-        if (index >= length) break;
-        String? attrType;
-        if (subset.codeUnitAt(index) == 0x28 /* ( */ ) {
-          skipParenthesized();
-        } else {
-          attrType = readToken();
-          if (attrType == 'NOTATION') {
-            skipSpaces();
-            if (index < length && subset.codeUnitAt(index) == 0x28 /* ( */ ) {
-              skipParenthesized();
-            }
+        final elementName = readToken();
+        if (elementName.isEmpty) continue;
+        final seenAttrs = seen.putIfAbsent(elementName, () => {});
+        while (index < length) {
+          skipSpaces();
+          if (index >= length) break;
+          if (subset.codeUnitAt(index) == 0x3E /* > */ ) {
+            index++;
+            break;
           }
-        }
-        skipSpaces();
-        if (index < length) {
-          final next = subset.codeUnitAt(index);
-          if (next == 0x23 /* # */ ) {
-            final keyword = readToken();
-            if (keyword == '#FIXED') {
+          final attrName = readToken();
+          if (attrName.isEmpty) {
+            index++;
+            continue;
+          }
+          skipSpaces();
+          if (index >= length) break;
+          String? attrType;
+          if (subset.codeUnitAt(index) == 0x28 /* ( */ ) {
+            skipParenthesized();
+          } else {
+            attrType = readToken();
+            if (attrType == 'NOTATION') {
               skipSpaces();
-              if (index < length &&
-                  (subset.codeUnitAt(index) == 0x22 ||
-                      subset.codeUnitAt(index) == 0x27)) {
-                skipQuotedString();
+              if (index < length && subset.codeUnitAt(index) == 0x28 /* ( */ ) {
+                skipParenthesized();
               }
             }
-          } else if (next == 0x22 /* " */ || next == 0x27 /* ' */ ) {
-            skipQuotedString();
+          }
+          skipSpaces();
+          if (index < length) {
+            final next = subset.codeUnitAt(index);
+            if (next == 0x23 /* # */ ) {
+              final keyword = readToken();
+              if (keyword == '#FIXED') {
+                skipSpaces();
+                if (index < length &&
+                    (subset.codeUnitAt(index) == 0x22 ||
+                        subset.codeUnitAt(index) == 0x27)) {
+                  skipQuotedString();
+                }
+              }
+            } else if (next == 0x22 /* " */ || next == 0x27 /* ' */ ) {
+              skipQuotedString();
+            }
+          }
+          if (seenAttrs.add(attrName) && attrType == 'ID') {
+            result.putIfAbsent(elementName, () => {}).add(attrName);
           }
         }
-        if (attrType == 'ID') {
-          result.putIfAbsent(elementName, () => {}).add(attrName);
-        }
+      } else {
+        index++;
       }
     } else {
       index++;

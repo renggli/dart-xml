@@ -138,6 +138,97 @@ void main() {
       check(document.getElementById('e1')).isNull;
       check(document.getElementById('l1')).isNull;
     });
+    test('enforces DTD first-declaration-wins for attribute types', () {
+      final cdataFirst = XmlDocument.parse('''
+<!DOCTYPE root [
+  <!ATTLIST item code CDATA #IMPLIED>
+  <!ATTLIST item code ID #IMPLIED>
+]>
+<root>
+  <item code="x1"/>
+</root>
+''');
+      check(cdataFirst.getElementById('x1')).isNull;
+
+      final idFirst = XmlDocument.parse('''
+<!DOCTYPE root [
+  <!ATTLIST item code ID #IMPLIED>
+  <!ATTLIST item code CDATA #IMPLIED>
+]>
+<root>
+  <item code="x1" name="winner"/>
+</root>
+''');
+      check(idFirst.getElementById('x1')?.getAttribute('name'))
+          .equals('winner');
+
+      final sameAttlist = XmlDocument.parse('''
+<!DOCTYPE root [
+  <!ATTLIST item
+    code CDATA #IMPLIED
+    code ID #IMPLIED
+    other ID #IMPLIED
+    other CDATA #IMPLIED>
+]>
+<root>
+  <item code="x1" other="x2" name="same"/>
+</root>
+''');
+      check(sameAttlist.getElementById('x1')).isNull;
+      check(sameAttlist.getElementById('x2')?.getAttribute('name'))
+          .equals('same');
+    });
+    test('handles apostrophes in DTD comments and processing instructions', () {
+      final document = XmlDocument.parse('''
+<!DOCTYPE root [
+  <!-- don't treat <!ATTLIST item bad1 ID #IMPLIED> as real -->
+  <?pi don't <!ATTLIST item bad2 ID #IMPLIED> ?>
+  <!ATTLIST item realId ID #IMPLIED>
+]>
+<root>
+  <item bad1="b1" bad2="b2" realId="r1" label="ok"/>
+</root>
+''');
+      check(document.getElementById('b1')).isNull;
+      check(document.getElementById('b2')).isNull;
+      check(document.getElementById('r1')?.getAttribute('label')).equals('ok');
+    });
+    test('handles tight ATTLIST syntax without optional whitespace', () {
+      final document = XmlDocument.parse('''
+<!DOCTYPE root [
+  <!ATTLIST item a CDATA #FIXED"ID" b(x|y)"x" key ID #IMPLIED>
+]>
+<root>
+  <item a="ID" b="x" key="k1" label="tight"/>
+</root>
+''');
+      check(document.getElementById('ID')).isNull;
+      check(document.getElementById('x')).isNull;
+      check(document.getElementById('k1')?.getAttribute('label'))
+          .equals('tight');
+    });
+    test('handles malformed and unterminated ATTLIST declarations safely', () {
+      for (final subset in [
+        '<!ATTLIST >',
+        '<!ATTLIST item',
+        '<!ATTLIST item attr',
+        '<!ATTLIST item attr (x|y',
+        '<!ATTLIST item attr CDATA "unterminated',
+        '<!ATTLIST item (x|y) attr ID #IMPLIED>',
+        '<!ATTLIST item attr>',
+        '<!-- unterminated comment',
+        '<?pi unterminated pi',
+      ]) {
+        final document = XmlDocument([
+          XmlDoctype('root', null, subset),
+          XmlElement(XmlName('root'), [], [
+            XmlElement(XmlName('item'), [XmlAttribute(XmlName('id'), 'ok')]),
+          ]),
+        ]);
+        check(document.getElementById('ok')?.name.local).equals('item');
+        check(document.getElementById('missing')).isNull;
+      }
+    });
   });
   test('validateNamespace', () {
     check(() => XmlDocument.parse('<a:b/>')).returnsNormally();
