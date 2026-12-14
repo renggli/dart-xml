@@ -641,6 +641,20 @@ void main() {
           check(root.toXmlString(repairNamespaces: true))
               .equals('<root xmlns="http://foo"><child/></root>');
         });
+        test('undeclares default namespace for no-namespace child', () {
+          final root = XmlElement(
+            const XmlName.parts('root', namespaceUri: 'http://foo'),
+            const [],
+            [
+              XmlElement.tag('child', children: [XmlElement.tag('grandchild')]),
+            ],
+          );
+          check(root.toXmlString(repairNamespaces: true)).equals(
+            '<root xmlns="http://foo">'
+            '<child xmlns=""><grandchild/></child>'
+            '</root>',
+          );
+        });
         test('xml prefix does not synthesize declaration', () {
           final element = XmlElement(XmlName('root'), [
             XmlAttribute(

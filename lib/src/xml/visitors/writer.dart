@@ -224,12 +224,18 @@ class XmlWriter with XmlVisitor {
           repairs.add(
             XmlAttribute(
               elementPrefix.isEmpty
-                  ? const XmlName.parts(ns.xmlns)
-                  : XmlName.parts(elementPrefix, prefix: ns.xmlns),
+                  ? const XmlName.namespace()
+                  : XmlName.namespace(name: elementPrefix),
               elementUri,
             ),
           );
         }
+      }
+    } else if (elementPrefix.isEmpty &&
+        (currentScope['']?.isNotEmpty ?? false)) {
+      if (!node.attributes.any((attr) => attr.name.qualified == ns.xmlns)) {
+        currentScope[''] = '';
+        repairs.add(XmlAttribute(const XmlName.namespace(), ''));
       }
     }
 
@@ -247,10 +253,7 @@ class XmlWriter with XmlVisitor {
               !repairs.any((a) => a.name.qualified == targetName)) {
             currentScope[attrPrefix] = attrUri;
             repairs.add(
-              XmlAttribute(
-                XmlName.parts(attrPrefix, prefix: ns.xmlns),
-                attrUri,
-              ),
+              XmlAttribute(XmlName.namespace(name: attrPrefix), attrUri),
             );
           }
         }
