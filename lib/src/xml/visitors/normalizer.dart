@@ -65,7 +65,7 @@ class XmlNormalizer with XmlVisitor {
   @override
   void visitText(XmlText node) {
     if (trimWhitespace(node)) {
-      node.value = node.value.trim();
+      node.value = _trimXmlWhitespace(node.value);
     }
     if (collapseWhitespace(node)) {
       node.value = node.value.replaceAll(_whitespace, ' ');
@@ -112,5 +112,25 @@ class XmlNormalizer with XmlVisitor {
   }
 }
 
-final _whitespace = RegExp(r'\s+');
+final _whitespace = RegExp(r'[ \t\r\n]+');
 final _newline = RegExp(r'\r\n|\r\u0085|\r|\u0085|\u2028');
+
+String _trimXmlWhitespace(String value) {
+  var start = 0;
+  var end = value.length;
+  while (start < end && _isXmlWhitespace(value.codeUnitAt(start))) {
+    start++;
+  }
+  while (end > start && _isXmlWhitespace(value.codeUnitAt(end - 1))) {
+    end--;
+  }
+  return start == 0 && end == value.length
+      ? value
+      : value.substring(start, end);
+}
+
+bool _isXmlWhitespace(int codeUnit) =>
+    codeUnit == 0x20 ||
+    codeUnit == 0x09 ||
+    codeUnit == 0x0D ||
+    codeUnit == 0x0A;
