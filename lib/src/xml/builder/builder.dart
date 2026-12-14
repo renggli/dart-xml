@@ -459,7 +459,7 @@ class XmlBuilder {
         } else if (isAttribute ||
             _namespacePrefixes[null]?.lastOrNull != null) {
           var counter = 0;
-          while (_namespacePrefixes.containsKey('ns$counter')) {
+          while (_namespacePrefixes['ns$counter']?.isNotEmpty ?? false) {
             counter++;
           }
           autoPrefix = 'ns$counter';

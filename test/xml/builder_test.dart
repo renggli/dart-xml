@@ -1251,6 +1251,34 @@ void main() {
         '<root xmlns:ns0="http://first.com/" xmlns:ns1="http://second.com/" ns1:attr="val"/>';
     check(actual).equals(expected);
   });
+  test('auto prefix reuses counter across sibling scopes', () {
+    final builder = XmlBuilder(autoDeclareNamespaces: true);
+    builder.element(
+      'root',
+      nest: () {
+        builder.element(
+          'first',
+          nest: () {
+            builder.attribute('attr', '1', namespaceUri: 'http://first.com/');
+          },
+        );
+        builder.element(
+          'second',
+          nest: () {
+            builder.attribute('attr', '2', namespaceUri: 'http://second.com/');
+          },
+        );
+      },
+    );
+    final xml = builder.buildDocument();
+    check(xml.toXmlString()).equals(
+      '<root>'
+      '<first xmlns:ns0="http://first.com/" ns0:attr="1"/>'
+      '<second xmlns:ns0="http://second.com/" ns0:attr="2"/>'
+      '</root>',
+    );
+    assertDocumentTreeInvariants(xml);
+  });
   test('duplicate namespace on element (optimized, deprecated)', () {
     final builder = XmlBuilder(optimizeNamespaces: true);
     builder.element(
