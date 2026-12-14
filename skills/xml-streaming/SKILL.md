@@ -115,7 +115,7 @@ All validation and annotation flags default to `false` for maximum throughput. E
 
 ## Source Position Tracking
 
-Use `withLocation: true` with `Token.lineAndColumnOf` from `package:petitparser/petitparser.dart` to report exact `line:column` positions:
+Use `withLocation: true` with `locationAt` from `package:petitparser/petitparser.dart` to report exact `line:column` positions:
 
 ```dart
 import 'package:petitparser/petitparser.dart';
@@ -124,7 +124,7 @@ import 'package:xml/xml_events.dart';
 void printPositions(String source) {
   final events = parseEvents(source, withLocation: true);
   for (final event in events) {
-    final [line, column] = Token.lineAndColumnOf(source, event.start!);
+    final (:line, :column) = source.locationAt(event.start!);
     print('$line:$column ${event.nodeType}');
   }
 }
