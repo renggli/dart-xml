@@ -392,7 +392,86 @@ void main() {
           position: 0,
         ),
       );
+      check(
+        () => XmlDocumentFragment.parse(
+          '<a xmlns:p="urn:1" xmlns:q="urn:1" p:x="1" q:x="2"/>',
+          validateAttributes: true,
+        ),
+      ).throws<XmlAttributeException>().which(
+        isXmlAttributeException(
+          message: 'Duplicate attribute "q:x"',
+          attributeName: 'q:x',
+          position: 0,
+        ),
+      );
     });
+    test('duplicate xml:lang and prefix bound to xml namespace URI', () async {
+      const xmlUri = 'http://www.w3.org/XML/1998/namespace';
+      await verifyError(
+        '<a xml:lang="en" p:lang="fr" xmlns:p="$xmlUri"/>',
+        iterable: (input) =>
+            parseEvents(input, validateAttributes: true, withNamespace: true),
+        stream: (input) =>
+            input.toXmlEvents(validateAttributes: true, withNamespace: true),
+        codec: XmlEventCodec(validateAttributes: true, withNamespace: true),
+        matcher: isXmlAttributeException(
+          message: 'Duplicate attribute "p:lang"',
+          attributeName: 'p:lang',
+          position: 0,
+        ),
+      );
+      await verifyError(
+        '<a xmlns:p="$xmlUri" xml:lang="en" p:lang="fr"/>',
+        iterable: (input) => parseEvents(
+          input,
+          validateAttributes: true,
+          validateNamespace: true,
+        ),
+        stream: (input) => input.toXmlEvents(
+          validateAttributes: true,
+          validateNamespace: true,
+        ),
+        codec: XmlEventCodec(validateAttributes: true, validateNamespace: true),
+        matcher: isXmlAttributeException(
+          message: 'Duplicate attribute "p:lang"',
+          attributeName: 'p:lang',
+          position: 0,
+        ),
+      );
+    });
+    test('namespace-equivalent duplicates are not checked without namespace tracking', () {
+      check(
+        () => parseEvents(
+          '<a xmlns:p="urn:1" xmlns:q="urn:1" p:x="1" q:x="2"/>',
+          validateAttributes: true,
+        ).toList(),
+      ).returnsNormally();
+    });
+    test(
+      'validateNamespace error takes precedence over validateAttributes',
+      () async {
+        await verifyError(
+          '<a bad:x="1" bad:x="2"/>',
+          iterable: (input) => parseEvents(
+            input,
+            validateNamespace: true,
+            validateAttributes: true,
+          ),
+          stream: (input) => input.toXmlEvents(
+            validateNamespace: true,
+            validateAttributes: true,
+          ),
+          codec: XmlEventCodec(
+            validateNamespace: true,
+            validateAttributes: true,
+          ),
+          matcher: isXmlNamespaceException(
+            message: 'Unknown namespace prefix: bad',
+            position: 0,
+          ),
+        );
+      },
+    );
   });
   group('withBuffer', () {
     const input = '<a><b c="d"/><e:f>g</e:f></h>';

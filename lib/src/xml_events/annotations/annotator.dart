@@ -78,6 +78,8 @@ class XmlAnnotator {
       if (event.attributes.length < 2) return;
       final names = <String>{};
       final trackNamespaces = withNamespace || validateNamespace;
+      String? firstUri;
+      String? firstLocal;
       Set<(String, String)>? expandedNames;
       for (final attribute in event.attributes) {
         if (!names.add(attribute.name)) {
@@ -88,10 +90,27 @@ class XmlAnnotator {
           );
         }
         if (trackNamespaces && attribute.namespacePrefix != null) {
-          final namespaceUri = _resolveNamespaceUri(attribute);
+          final namespaceUri = withNamespace
+              ? attribute.namespaceUri
+              : _resolveNamespaceUri(attribute);
           if (namespaceUri != null) {
-            expandedNames ??= <(String, String)>{};
-            if (!expandedNames.add((namespaceUri, attribute.localName))) {
+            final localName = attribute.localName;
+            if (firstUri == null || firstLocal == null) {
+              firstUri = namespaceUri;
+              firstLocal = localName;
+            } else if (expandedNames == null) {
+              if (firstUri == namespaceUri && firstLocal == localName) {
+                throw XmlAttributeException.duplicateAttribute(
+                  attribute.name,
+                  buffer: buffer,
+                  position: start,
+                );
+              }
+              expandedNames = {
+                (firstUri, firstLocal),
+                (namespaceUri, localName),
+              };
+            } else if (!expandedNames.add((namespaceUri, localName))) {
               throw XmlAttributeException.duplicateAttribute(
                 attribute.name,
                 buffer: buffer,

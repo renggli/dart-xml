@@ -68,7 +68,9 @@ class XmlEventDecoder extends Converter<String, List<XmlEvent>> {
   ///
   /// If [validateAttributes] is `true`, the parser validates that attributes on
   /// elements and declarations are unique and throws an [XmlAttributeException]
-  /// if a duplicate attribute is encountered.
+  /// if a duplicate attribute is encountered. Detecting namespace-equivalent
+  /// duplicates (different prefixes bound to the same namespace URI) requires
+  /// [withNamespace] or [validateNamespace] to also be `true`.
   ///
   /// Furthermore, the following annotations can be enabled if needed:
   ///
