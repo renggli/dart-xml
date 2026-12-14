@@ -92,9 +92,12 @@ sealed class XmlName with XmlHasVisitor, XmlHasWriter {
 
   /// The Extended QName (EQName) in the form `Q{uri}local`, or the [qualified]
   /// name if the namespace URI is not defined or empty.
-  String get extendedQualified => namespaceUri != null
-      ? '${XmlToken.openQualifiedUrl}$namespaceUri${XmlToken.closeQualifiedUrl}$local'
-      : qualified;
+  String get extendedQualified {
+    final uri = namespaceUri;
+    return uri != null && uri.isNotEmpty
+        ? '${XmlToken.openQualifiedUrl}$uri${XmlToken.closeQualifiedUrl}$local'
+        : qualified;
+  }
 
   /// Returns a new [XmlName] with the given [namespaceUri].
   XmlName withNamespaceUri(String? namespaceUri) => _XmlName._(
@@ -137,21 +140,21 @@ class _XmlName extends XmlName {
 
   const new parts(String local, {String? prefix, String? namespaceUri})
     : this._(
-        qualified: prefix == null
+        qualified: prefix == null || prefix == ''
             ? local
             : '$prefix${XmlToken.namespace}$local',
         local: local,
-        prefix: prefix,
+        prefix: prefix == null || prefix == '' ? null : prefix,
         namespaceUri: namespaceUri,
       );
 
   const new namespace({String? name})
     : this._(
-        qualified: name == null
+        qualified: name == null || name == ''
             ? ns.xmlns
             : '${ns.xmlns}${XmlToken.namespace}$name',
-        prefix: name == null ? null : ns.xmlns,
-        local: name ?? ns.xmlns,
+        prefix: name == null || name == '' ? null : ns.xmlns,
+        local: name == null || name == '' ? ns.xmlns : name,
         namespaceUri: ns.xmlnsUri,
       );
 

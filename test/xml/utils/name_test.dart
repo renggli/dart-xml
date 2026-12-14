@@ -26,6 +26,15 @@ void main() {
         ..extendedQualified.equals('Q{$namespaceUri}bar')
         ..asString.equals('foo:bar');
     });
+    test('with empty namespaceUri', () {
+      check(XmlName('foo:bar', namespaceUri: ''))
+        ..qualified.equals('foo:bar')
+        ..prefix.equals('foo')
+        ..local.equals('bar')
+        ..namespaceUri.equals('')
+        ..extendedQualified.equals('foo:bar')
+        ..asString.equals('foo:bar');
+    });
   });
   group('XmlName.parse', () {
     test('in extended form with prefix', () {
@@ -125,6 +134,26 @@ void main() {
         ..extendedQualified.equals('Q{$namespaceUri}bar')
         ..asString.equals('foo:bar');
     });
+    test('with empty prefix', () {
+      const name = XmlName.parts('bar', prefix: '', namespaceUri: namespaceUri);
+      check(name)
+        ..qualified.equals('bar')
+        ..prefix.isNull
+        ..local.equals('bar')
+        ..namespaceUri.equals(namespaceUri)
+        ..extendedQualified.equals('Q{$namespaceUri}bar')
+        ..asString.equals('bar');
+      check(name).equals(XmlName('bar', namespaceUri: namespaceUri));
+    });
+    test('with empty namespaceUri', () {
+      check(const XmlName.parts('bar', prefix: 'foo', namespaceUri: ''))
+        ..qualified.equals('foo:bar')
+        ..prefix.equals('foo')
+        ..local.equals('bar')
+        ..namespaceUri.equals('')
+        ..extendedQualified.equals('foo:bar')
+        ..asString.equals('foo:bar');
+    });
   });
   group('XmlName.namespace', () {
     test('XmlName.namespace with name', () {
@@ -138,6 +167,15 @@ void main() {
     });
     test('XmlName.namespace without name', () {
       check(const XmlName.namespace())
+        ..qualified.equals('xmlns')
+        ..prefix.isNull
+        ..local.equals('xmlns')
+        ..namespaceUri.equals('http://www.w3.org/2000/xmlns/')
+        ..extendedQualified.equals('Q{http://www.w3.org/2000/xmlns/}xmlns')
+        ..asString.equals('xmlns');
+    });
+    test('XmlName.namespace with empty name', () {
+      check(const XmlName.namespace(name: ''))
         ..qualified.equals('xmlns')
         ..prefix.isNull
         ..local.equals('xmlns')
