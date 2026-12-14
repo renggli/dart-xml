@@ -137,15 +137,27 @@ void main() {
         );
   });
   test('getFunctionByString', () {
+    final noNsName = XmlName('myfn');
     final staticContext = XPathConfiguration(
-      functions: {name1: fun1, name2: fun2},
+      functions: {name1: fun1, name2: fun2, noNsName: fun1},
     );
     check(staticContext.getFunctionByString('fun1')).equals(fun1);
     check(staticContext.getFunctionByString('fn:fun1')).equals(fun1);
+    check(staticContext.getFunctionByString('Q{$xpathFnNamespace}fun1'))
+        .equals(fun1);
     check(staticContext.getFunctionByString('array:fun2')).equals(fun2);
+    check(staticContext.getFunctionByString('Q{}myfn')).equals(fun1);
+    check(() => staticContext.getFunctionByString('Q{}fun1'))
+        .throws<XPathEvaluationException>()
+        .which(isXPathEvaluationException(errorCode: XPathErrorCode.XPST0017));
     check(() => staticContext.getFunctionByString('fun2'))
         .throws<XPathEvaluationException>()
         .which(isXPathEvaluationException(message: 'Unknown function: fun2'));
+    check(() => document.xpathEvaluate('Q{}string("abc")'))
+        .throws<XPathEvaluationException>()
+        .which(isXPathEvaluationException(errorCode: XPathErrorCode.XPST0017));
+    check(document.xpathEvaluate('Q{}myfn()', configuration: staticContext))
+        .isXPathSequence(isEmpty);
   });
   group('context', () {
     test('default', () {

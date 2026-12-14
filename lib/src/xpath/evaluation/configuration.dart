@@ -71,7 +71,7 @@ final class XPathConfiguration {
   /// Default namespace URI for function lookups.
   final String? namespaceUri;
 
-  /// Namespace mapping from prefix to URIs.
+  /// Namespace mapping from prefix to URI for function and QName lookups.
   final Map<String, String> namespaceUris;
 
   /// Document definitions.
@@ -132,11 +132,12 @@ final class XPathConfiguration {
 
   /// Looks up an XPath function by [name] (string) and optional [arity].
   XPathFunctionItem getFunctionByString(String name, [int? arity]) {
-    final isPrefixed = !name.startsWith('Q{') && name.contains(':');
+    final isBraced = name.startsWith('Q{');
+    final isPrefixed = !isBraced && name.contains(':');
     return getFunction(
       XmlName.parse(
         name,
-        namespaceUri: isPrefixed ? null : namespaceUri,
+        namespaceUri: isBraced || isPrefixed ? null : namespaceUri,
         namespaceUris: namespaceUris,
       ),
       arity,
