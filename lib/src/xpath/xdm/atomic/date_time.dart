@@ -255,9 +255,6 @@ final class XPathDateTime extends XPathAtomic {
 
   /// The UTC instant for comparison.
   DateTime get utcInstant {
-    final offset = timezoneOffsetMinutes != null
-        ? Duration(minutes: timezoneOffsetMinutes!)
-        : DateTime.now().timeZoneOffset;
     final dt = DateTime.utc(
       year ?? 1970,
       month ?? 1,
@@ -268,7 +265,12 @@ final class XPathDateTime extends XPathAtomic {
       millisecond,
       microsecond,
     );
-    return dt.subtract(offset);
+    final tz = timezoneOffsetMinutes;
+    if (tz != null) {
+      return tz == 0 ? dt : dt.subtract(Duration(minutes: tz));
+    }
+    final offset = DateTime.now().timeZoneOffset;
+    return offset == Duration.zero ? dt : dt.subtract(offset);
   }
 
   /// Converts this date-time representation to UTC.
@@ -361,20 +363,11 @@ final class XPathDateTime extends XPathAtomic {
 
   @override
   int get hashCode {
-    final canonicalType = type.isSubtypeOf(xsDateTime) ? xsDateTime : type;
+    final canonicalType = type == xsDateTime
+        ? xsDateTime
+        : (type.isSubtypeOf(xsDateTime) ? xsDateTime : type);
     try {
-      final dt = utcInstant;
-      return Object.hash(
-        canonicalType,
-        dt.year,
-        dt.month,
-        dt.day,
-        dt.hour,
-        dt.minute,
-        dt.second,
-        dt.millisecond,
-        dt.microsecond,
-      );
+      return Object.hash(canonicalType, utcInstant.microsecondsSinceEpoch);
     } on ArgumentError {
       return Object.hash(
         canonicalType,

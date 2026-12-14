@@ -187,11 +187,18 @@ void main() {
       final dt1Clone = XPathDateTime.tryParse('2021-01-01T12:00:00Z')!;
       final dt2 = XPathDateTime.tryParse('2021-01-01T14:00:00+02:00')!;
       final dt3 = XPathDateTime.tryParse('2021-01-01T07:00:00-05:00')!;
+      final dtFrac1 = XPathDateTime.tryParse('2021-01-01T12:00:00.123456Z')!;
+      final dtFrac2 = XPathDateTime.tryParse(
+        '2021-01-01T14:00:00.123456+02:00',
+      )!;
       check(dt1.hashCode).equals(dt1Clone.hashCode);
       check(dt1 == dt2).isTrue;
       check(dt1.hashCode).equals(dt2.hashCode);
       check(dt1 == dt3).isTrue;
       check(dt1.hashCode).equals(dt3.hashCode);
+      check(dtFrac1 == dtFrac2).isTrue;
+      check(dtFrac1.hashCode).equals(dtFrac2.hashCode);
+      check(dt1 == dtFrac1).isFalse;
 
       final doc = XmlDocument.parse('<root/>');
       check(
