@@ -8,5 +8,6 @@
 .pub/
 .qt3tests/
 *.iml
+AGENTS.md
 coverage/
 doc/
