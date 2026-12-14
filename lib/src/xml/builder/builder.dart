@@ -448,7 +448,7 @@ class XmlBuilder {
         throw ArgumentError('Undefined namespace prefix: $prefix');
       }
     } else if (uri != null) {
-      definition = _namespaceUris[uri]?.lastOrNull;
+      definition = _lookupNamespaceUri(uri);
       if (definition == null) {
         if (!autoDeclareNamespaces) {
           throw ArgumentError('Undefined namespace URI: $uri');
@@ -481,6 +481,22 @@ class XmlBuilder {
       );
     }
     return XmlName(name);
+  }
+
+  // Internal method to look up an unshadowed namespace binding by URI.
+  NamespaceDefinition? _lookupNamespaceUri(String uri) {
+    final definitions = _namespaceUris[uri];
+    if (definitions == null) return null;
+    for (var i = definitions.length - 1; i >= 0; i--) {
+      final definition = definitions[i];
+      if (identical(
+        _namespacePrefixes[definition.prefix]?.lastOrNull,
+        definition,
+      )) {
+        return definition;
+      }
+    }
+    return null;
   }
 
   // Internal method to add children to the current element.

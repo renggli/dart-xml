@@ -776,6 +776,93 @@ void main() {
       assertDocumentTreeInvariants(xml);
     }
   });
+  test('shadowed default namespace by uri', () {
+    const uriA = 'http://a.example.com/';
+    const uriB = 'http://b.example.com/';
+    final builder = XmlBuilder();
+    builder.element(
+      'outer',
+      namespaceUris: {null: uriA},
+      nest: () {
+        builder.element(
+          'inner',
+          namespaceUris: {null: uriB},
+          nest: () {
+            check(() => builder.element('child', namespaceUri: uriA))
+                .throws<ArgumentError>();
+          },
+        );
+      },
+    );
+    final xml = builder.buildDocument();
+    check(xml.toXmlString())
+        .equals('<outer xmlns="$uriA"><inner xmlns="$uriB"/></outer>');
+    assertDocumentTreeInvariants(xml);
+  });
+  test('shadowed default namespace by uri with autoDeclareNamespaces', () {
+    const uriA = 'http://a.example.com/';
+    const uriB = 'http://b.example.com/';
+    final builder = XmlBuilder(autoDeclareNamespaces: true);
+    builder.element(
+      'outer',
+      namespaceUris: {null: uriA},
+      nest: () {
+        builder.element(
+          'inner',
+          namespaceUris: {null: uriB},
+          nest: () {
+            builder.element('child', namespaceUri: uriA);
+          },
+        );
+      },
+    );
+    final xml = builder.buildDocument();
+    check(xml.toXmlString()).equals(
+      '<outer xmlns="$uriA">'
+      '<inner xmlns="$uriB">'
+      '<ns0:child xmlns:ns0="$uriA"/>'
+      '</inner>'
+      '</outer>',
+    );
+    final child = xml.rootElement.firstElementChild!.firstElementChild!;
+    check(child.name)
+      ..prefix.equals('ns0')
+      ..local.equals('child')
+      ..namespaceUri.equals(uriA);
+    assertDocumentTreeInvariants(xml);
+  });
+  test('shadowed prefix falls back to active alias by uri', () {
+    const uriA = 'http://a.example.com/';
+    const uriB = 'http://b.example.com/';
+    final builder = XmlBuilder();
+    builder.element(
+      'outer',
+      namespaceUris: {'p1': uriA, 'p2': uriA},
+      nest: () {
+        builder.element(
+          'inner',
+          namespaceUris: {'p2': uriB},
+          nest: () {
+            builder.element('child', namespaceUri: uriA);
+          },
+        );
+      },
+    );
+    final xml = builder.buildDocument();
+    check(xml.toXmlString()).equals(
+      '<outer xmlns:p1="$uriA" xmlns:p2="$uriA">'
+      '<inner xmlns:p2="$uriB">'
+      '<p1:child/>'
+      '</inner>'
+      '</outer>',
+    );
+    final child = xml.rootElement.firstElementChild!.firstElementChild!;
+    check(child.name)
+      ..prefix.equals('p1')
+      ..local.equals('child')
+      ..namespaceUri.equals(uriA);
+    assertDocumentTreeInvariants(xml);
+  });
   test('default namespace binding (deprecated)', () {
     const uri = 'http://www.w3.org/2001/XMLSchema';
     final builder = XmlBuilder();
