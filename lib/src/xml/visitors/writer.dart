@@ -25,8 +25,11 @@ import 'visitor.dart';
 class XmlWriter with XmlVisitor {
   /// Creates an [XmlWriter] writing to [buffer].
   ///
-  /// If [repairNamespaces] is `true`, in-scope namespaces are tracked and
-  /// missing `xmlns` declarations are automatically synthesized on elements.
+  /// If [repairNamespaces] is `true`, in-scope namespaces are tracked, missing
+  /// `xmlns` declarations (including `xmlns=""` undeclarations for no-namespace
+  /// elements inside a default namespace) are synthesized on elements, and
+  /// conflicting or unprefixed namespaced names receive non-conflicting
+  /// prefixes during serialization.
   new(
     this.buffer, {
     XmlEntityMapping? entityMapping,
@@ -39,11 +42,14 @@ class XmlWriter with XmlVisitor {
   /// The entity mapping used to encode text and attribute values.
   final XmlEntityMapping entityMapping;
 
-  /// Whether missing `xmlns` declarations are synthesized during serialization.
+  /// Whether missing `xmlns` declarations, `xmlns=""` undeclarations, and
+  /// non-conflicting prefixes are synthesized during serialization.
   final bool repairNamespaces;
 
   Map<String, String>? _namespaceScope;
-  List<XmlAttribute> _currentRepairs = const [];
+  XmlElement? _currentElement;
+  XmlName? _currentElementName;
+  List<XmlAttribute>? _currentAttributes;
   static const _initialScope = {ns.xml: ns.xmlUri};
 
   @override
@@ -110,8 +116,9 @@ class XmlWriter with XmlVisitor {
   @override
   void visitElement(XmlElement node) {
     withNamespaceScope(node, () {
+      final elementName = elementNameFor(node);
       buffer.write(XmlToken.openElement);
-      visit(node.name);
+      visit(elementName);
       writeAttributes(node);
       if (node.children.isEmpty && node.isSelfClosing) {
         buffer.write(XmlToken.closeEndElement);
@@ -119,7 +126,7 @@ class XmlWriter with XmlVisitor {
         buffer.write(XmlToken.closeElement);
         writeIterable(node.children);
         buffer.write(XmlToken.openEndElement);
-        visit(node.name);
+        visit(elementName);
         buffer.write(XmlToken.closeElement);
       }
     });
@@ -179,48 +186,69 @@ class XmlWriter with XmlVisitor {
       return;
     }
     final previousScope = _namespaceScope;
-    final previousRepairs = _currentRepairs;
+    final previousElement = _currentElement;
+    final previousElementName = _currentElementName;
+    final previousAttributes = _currentAttributes;
     _pushNamespaceScope(node);
     try {
       callback();
     } finally {
       _namespaceScope = previousScope;
-      _currentRepairs = previousRepairs;
+      _currentElement = previousElement;
+      _currentElementName = previousElementName;
+      _currentAttributes = previousAttributes;
     }
+  }
+
+  /// Returns the effective name of [node], reflecting any repaired prefix.
+  @protected
+  XmlName elementNameFor(XmlElement node) {
+    if (repairNamespaces &&
+        identical(node, _currentElement) &&
+        _currentElementName != null) {
+      return _currentElementName!;
+    }
+    return node.name;
   }
 
   /// Returns the attributes of [node], including any repaired `xmlns` declarations.
   List<XmlAttribute> attributesFor(XmlHasAttributes node) {
-    if (!repairNamespaces || _currentRepairs.isEmpty) {
-      return node.attributes;
+    if (repairNamespaces &&
+        identical(node, _currentElement) &&
+        _currentAttributes != null) {
+      return _currentAttributes!;
     }
-    return [...node.attributes, ..._currentRepairs];
+    return node.attributes;
   }
 
   void _pushNamespaceScope(XmlElement node) {
     final currentScope = Map<String, String>.of(
       _namespaceScope ?? _initialScope,
     );
+    final declaredOnNode = <String>{};
     for (final attribute in node.attributes) {
       if (attribute.name.prefix == ns.xmlns) {
         currentScope[attribute.name.local] = attribute.value;
+        declaredOnNode.add(attribute.name.local);
       } else if (attribute.name.local == ns.xmlns &&
           attribute.name.prefix == null) {
         currentScope[''] = attribute.value;
+        declaredOnNode.add('');
       }
     }
 
     final repairs = <XmlAttribute>[];
+    XmlName? rewrittenElementName;
 
     final elementUri = node.name.namespaceUri;
     final elementPrefix = node.name.prefix ?? '';
-    if (elementUri != null && elementUri.isNotEmpty) {
+    if (elementPrefix == ns.xml || elementPrefix == ns.xmlns) {
+      // Never synthesize xmlns:xml or xmlns:xmlns.
+    } else if (elementUri != null && elementUri.isNotEmpty) {
       if (currentScope[elementPrefix] != elementUri) {
-        final targetName = elementPrefix.isEmpty
-            ? ns.xmlns
-            : '${ns.xmlns}:$elementPrefix';
-        if (!node.attributes.any((attr) => attr.name.qualified == targetName)) {
+        if (!declaredOnNode.contains(elementPrefix)) {
           currentScope[elementPrefix] = elementUri;
+          declaredOnNode.add(elementPrefix);
           repairs.add(
             XmlAttribute(
               elementPrefix.isEmpty
@@ -229,39 +257,118 @@ class XmlWriter with XmlVisitor {
               elementUri,
             ),
           );
+        } else {
+          final resolvedPrefix = _resolvePrefixForUri(
+            currentScope,
+            declaredOnNode,
+            repairs,
+            elementUri,
+          );
+          rewrittenElementName = XmlName.parts(
+            node.name.local,
+            prefix: resolvedPrefix,
+            namespaceUri: elementUri,
+          );
         }
       }
     } else if (elementPrefix.isEmpty &&
         (currentScope['']?.isNotEmpty ?? false)) {
-      if (!node.attributes.any((attr) => attr.name.qualified == ns.xmlns)) {
+      if (!declaredOnNode.contains('')) {
         currentScope[''] = '';
+        declaredOnNode.add('');
         repairs.add(XmlAttribute(const XmlName.namespace(), ''));
       }
     }
 
-    for (final attribute in node.attributes) {
+    List<XmlAttribute>? rewrittenAttributes;
+    for (var i = 0; i < node.attributes.length; i++) {
+      final attribute = node.attributes[i];
+      if (attribute.isNamespaceDeclaration) continue;
       final attrUri = attribute.name.namespaceUri;
+      if (attrUri == null || attrUri.isEmpty || attrUri == ns.xmlnsUri) {
+        continue;
+      }
       final attrPrefix = attribute.name.prefix;
-      if (attrUri != null &&
-          attrUri.isNotEmpty &&
-          attrPrefix != null &&
-          attrPrefix.isNotEmpty) {
-        if (attrPrefix == ns.xml || attrPrefix == ns.xmlns) continue;
-        if (currentScope[attrPrefix] != attrUri) {
-          final targetName = '${ns.xmlns}:$attrPrefix';
-          if (!node.attributes.any((a) => a.name.qualified == targetName) &&
-              !repairs.any((a) => a.name.qualified == targetName)) {
-            currentScope[attrPrefix] = attrUri;
-            repairs.add(
-              XmlAttribute(XmlName.namespace(name: attrPrefix), attrUri),
-            );
-          }
+      if (attrPrefix == ns.xml || attrPrefix == ns.xmlns) continue;
+      if (attrPrefix == null || attrPrefix.isEmpty) {
+        if (currentScope[''] == attrUri) continue;
+        final resolvedPrefix = _resolvePrefixForUri(
+          currentScope,
+          declaredOnNode,
+          repairs,
+          attrUri,
+        );
+        rewrittenAttributes ??= List<XmlAttribute>.of(node.attributes);
+        rewrittenAttributes[i] = XmlAttribute(
+          XmlName.parts(
+            attribute.name.local,
+            prefix: resolvedPrefix,
+            namespaceUri: attrUri,
+          ),
+          attribute.value,
+          attribute.attributeType,
+        );
+      } else if (currentScope[attrPrefix] != attrUri) {
+        if (!declaredOnNode.contains(attrPrefix)) {
+          currentScope[attrPrefix] = attrUri;
+          declaredOnNode.add(attrPrefix);
+          repairs.add(
+            XmlAttribute(XmlName.namespace(name: attrPrefix), attrUri),
+          );
+        } else {
+          final resolvedPrefix = _resolvePrefixForUri(
+            currentScope,
+            declaredOnNode,
+            repairs,
+            attrUri,
+          );
+          rewrittenAttributes ??= List<XmlAttribute>.of(node.attributes);
+          rewrittenAttributes[i] = XmlAttribute(
+            XmlName.parts(
+              attribute.name.local,
+              prefix: resolvedPrefix,
+              namespaceUri: attrUri,
+            ),
+            attribute.value,
+            attribute.attributeType,
+          );
         }
       }
     }
 
     _namespaceScope = currentScope;
-    _currentRepairs = repairs;
+    _currentElement = node;
+    _currentElementName = rewrittenElementName;
+    if (rewrittenAttributes != null || repairs.isNotEmpty) {
+      _currentAttributes = [
+        ...(rewrittenAttributes ?? node.attributes),
+        ...repairs,
+      ];
+    } else {
+      _currentAttributes = null;
+    }
+  }
+
+  String _resolvePrefixForUri(
+    Map<String, String> scope,
+    Set<String> declaredOnNode,
+    List<XmlAttribute> repairs,
+    String uri,
+  ) {
+    for (final MapEntry(:key, :value) in scope.entries) {
+      if (key.isNotEmpty && value == uri) {
+        return key;
+      }
+    }
+    var counter = 0;
+    while (scope.containsKey('ns$counter')) {
+      counter++;
+    }
+    final prefix = 'ns$counter';
+    scope[prefix] = uri;
+    declaredOnNode.add(prefix);
+    repairs.add(XmlAttribute(XmlName.namespace(name: prefix), uri));
+    return prefix;
   }
 
   /// Visits each item in [nodes], inserting [separator] between consecutive items.

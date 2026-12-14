@@ -15,8 +15,11 @@ mixin XmlHasWriter implements XmlHasVisitor {
   /// The [entityMapping] defines how character entities are encoded into the
   /// resulting output.
   ///
-  /// If [repairNamespaces] is `true`, in-scope namespaces are tracked and
-  /// missing `xmlns` declarations are automatically synthesized on elements.
+  /// If [repairNamespaces] is `true`, in-scope namespaces are tracked, missing
+  /// `xmlns` declarations (including `xmlns=""` undeclarations for no-namespace
+  /// elements inside a default namespace) are synthesized on elements, and
+  /// conflicting or unprefixed namespaced names receive non-conflicting
+  /// prefixes during serialization.
   ///
   /// When [pretty] is `true`, elements with `xml:space="preserve"` automatically
   /// preserve whitespace (and `xml:space="default"` restores pretty formatting).
@@ -34,8 +37,8 @@ mixin XmlHasWriter implements XmlHasVisitor {
   ///   to non-pretty mode. By default all non-`xml:space="preserve"` whitespace
   ///   is normalized.
   /// - If the predicate [indentAttribute] returns `true`, the attribute
-  ///   will be begin on a new line. Has no effect within elements where
-  ///   whitespace are preserved.
+  ///   will begin on a new line. Has no effect within elements where
+  ///   whitespace is preserved.
   /// - If the [sortAttributes] is provided, attributes are on-the-fly sorted
   ///   using the provided [Comparator].
   /// - If the predicate [spaceBeforeSelfClose] returns `true`, self-closing

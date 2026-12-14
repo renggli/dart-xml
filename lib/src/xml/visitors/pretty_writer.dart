@@ -71,8 +71,9 @@ class XmlPrettyWriter extends XmlWriter {
   @override
   void visitElement(XmlElement node) {
     withNamespaceScope(node, () {
+      final elementName = elementNameFor(node);
       buffer.write(XmlToken.openElement);
-      visit(node.name);
+      visit(elementName);
       writeAttributes(node);
       if (node.children.isEmpty && node.isSelfClosing) {
         if (spaceBeforeSelfClose != null && spaceBeforeSelfClose!(node)) {
@@ -115,7 +116,7 @@ class XmlPrettyWriter extends XmlWriter {
           }
         }
         buffer.write(XmlToken.openEndElement);
-        visit(node.name);
+        visit(elementName);
         buffer.write(XmlToken.closeElement);
       }
     });
