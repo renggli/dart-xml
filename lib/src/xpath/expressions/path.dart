@@ -70,6 +70,12 @@ class PathExpression implements XPathExpression {
 
   @override
   XPathSequence call(XPathContext context) {
+    if (steps.length == 1) {
+      final result = steps.first.call(context);
+      return isOrderPreserved
+          ? result
+          : XPathSequence(_sortAndDeduplicate(result));
+    }
     final inner = context.copy();
     if (isOrderPreserved) {
       var nodes = <XPathItem>[...steps.first.call(context)];
@@ -106,9 +112,6 @@ class PathExpression implements XPathExpression {
       return XPathSequence(nodes);
     } else {
       var items = <XPathItem>[...steps.first.call(context)];
-      if (steps.length == 1) {
-        return XPathSequence(_sortAndDeduplicate(items));
-      }
       for (var s = 1; s < steps.length; s++) {
         if (items.isEmpty) return XPathSequence.empty;
         final step = steps[s];

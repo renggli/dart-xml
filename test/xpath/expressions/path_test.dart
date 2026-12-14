@@ -308,6 +308,103 @@ void main() {
       // Expected to find 55 elements from xml1 + 2 elements from xml2 = 57
       check(result).length.equals(57);
     });
+    test('multi-item order-preserved path with non-node throws XPTY0019', () {
+      final xml = XmlDocument.parse('<root><a/></root>');
+      final path = PathExpression([
+        LiteralExpression(
+          XPathSequence([
+            XPathNode(xml.rootElement),
+            const XPathString('text'),
+          ]),
+        ),
+        const StepExpression(ChildAxis()),
+      ], isOrderPreserved: true);
+      check(() => path(context)).throws<XPathEvaluationException>().which(
+        isXPathEvaluationException(errorCode: XPathErrorCode.XPTY0019),
+      );
+    });
+    test('non-StepExpression path step with non-node throws XPTY0019', () {
+      final path = PathExpression([
+        const LiteralExpression(XPathSequence.single(XPathString('text'))),
+        const ContextItemExpression(),
+      ]);
+      check(path.isOrderPreserved).isFalse;
+      check(() => path(context)).throws<XPathEvaluationException>().which(
+        isXPathEvaluationException(errorCode: XPathErrorCode.XPTY0019),
+      );
+    });
+    test(
+      'single-step path with isOrderPreserved false sorts and keeps non-nodes',
+      () {
+        final xml = XmlDocument.parse('<root><a/><b/></root>');
+        final a = xml.rootElement.children[0];
+        final b = xml.rootElement.children[1];
+        final path = PathExpression([
+          LiteralExpression(
+            XPathSequence([
+              XPathNode(b),
+              XPathNode(a),
+              XPathNode(b),
+              const XPathString('x'),
+              const XPathString('x'),
+            ]),
+          ),
+        ], isOrderPreserved: false);
+        check(path(context)).isXPathSequence([a, b, 'x', 'x']);
+      },
+    );
+    test(
+      'multi-element namespace axis followed by step deduplicates namespaces',
+      () {
+        final xml = XmlDocument.parse(
+          '<root xmlns:a="urn:a"><child xmlns:b="urn:b"/></root>',
+        );
+        check(
+          xml.xpathEvaluate('//* /namespace::*/..'),
+        ).isXPathSequence([xml.rootElement, xml.rootElement.firstElementChild]);
+      },
+    );
+    test(
+      'non-StepExpression middle step deduplicates elements and namespaces',
+      () {
+        final xml = XmlDocument.parse('<root xmlns:a="urn:a"><x/><y/></root>');
+        final root = xml.rootElement;
+        final x = root.children[0];
+        final y = root.children[1];
+        final path = PathExpression([
+          LiteralExpression(XPathSequence([XPathNode(x), XPathNode(y)])),
+          const SequenceExpression([
+            StepExpression(ParentAxis()),
+            StepExpression(NamespaceAxis()),
+          ]),
+          const StepExpression(SelfAxis()),
+        ]);
+        check(path.isOrderPreserved).isFalse;
+        final result = path(context).toList();
+        check(
+          result
+              .map((item) => (item as XPathNode).node)
+              .whereType<XmlElement>(),
+        ).deepEquals([root]);
+        check(
+          result
+              .map((item) => (item as XPathNode).node)
+              .whereType<XmlNamespace>()
+              .length,
+        ).isGreaterOrEqual(1);
+      },
+    );
+    test('Tier 1 attribute sorting preserves document attribute order', () {
+      final xml = XmlDocument.parse('<root a="1" b="2" c="3"/>');
+      final attrs = xml.rootElement.attributes;
+      final path = PathExpression([
+        LiteralExpression(
+          XPathSequence([XPathNode(attrs[2]), XPathNode(attrs[0])]),
+        ),
+        const StepExpression(SelfAxis()),
+      ], isOrderPreserved: false);
+      check(path(context)).isXPathSequence([attrs[0], attrs[2]]);
+    });
   });
 
   group('order preservation with RootNodeExpression', () {
