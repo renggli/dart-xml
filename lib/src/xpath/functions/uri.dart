@@ -165,19 +165,31 @@ XPathSequence _fnCollection0(XPathContext context) {
   );
 }
 
+String _resolveCollectionUri(XPathContext context, String uriStr) {
+  final parsedUri = Uri.tryParse(uriStr);
+  if (parsedUri == null) {
+    throw XPathEvaluationException(
+      XPathErrorCode.FODC0004,
+      'Invalid collection URI: $uriStr',
+    );
+  }
+  final base = context.configuration.baseUri;
+  if (base != null) {
+    final parsedBase = Uri.tryParse(base);
+    if (parsedBase != null) {
+      return parsedBase.resolveUri(parsedUri).toString();
+    }
+  }
+  return uriStr;
+}
+
 XPathSequence _fnCollection1(XPathContext context, XPathSequence uriSeq) {
   final uriItem = uriSeq.firstOrNull;
   if (uriItem == null) return _fnCollection0(context);
   final uriStr = uriItem is XPathString ? uriItem.value : uriItem.stringValue;
   if (uriStr.isEmpty) return _fnCollection0(context);
 
-  final base = context.configuration.baseUri;
-  var resolved = uriStr;
-  if (base != null) {
-    try {
-      resolved = Uri.parse(base).resolve(uriStr).toString();
-    } catch (_) {}
-  }
+  final resolved = _resolveCollectionUri(context, uriStr);
   final nodes =
       context.configuration.collections[resolved] ??
       context.configuration.collections[uriStr];
@@ -232,14 +244,7 @@ XPathSequence _fnUriCollection1(XPathContext context, XPathSequence uriSeq) {
   final uriStr = uriItem is XPathString ? uriItem.value : uriItem.stringValue;
   if (uriStr.isEmpty) return _fnUriCollection0(context);
 
-  final base = context.configuration.baseUri;
-  var resolved = uriStr;
-  if (base != null) {
-    final parsedBase = Uri.tryParse(base);
-    if (parsedBase != null) {
-      resolved = parsedBase.resolve(uriStr).toString();
-    }
-  }
+  final resolved = _resolveCollectionUri(context, uriStr);
   final nodes =
       context.configuration.collections[resolved] ??
       context.configuration.collections[uriStr];

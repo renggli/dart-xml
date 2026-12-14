@@ -440,6 +440,16 @@ void main() {
           .which(
             isXPathEvaluationException(errorCode: XPathErrorCode.FODC0002),
           );
+      check(() => fnUriCollection(colContext, [seq('http://[invalid')]))
+          .throws<XPathEvaluationException>()
+          .which(
+            isXPathEvaluationException(errorCode: XPathErrorCode.FODC0004),
+          );
+      check(() => fnCollection(colContext, [seq('http://[invalid')]))
+          .throws<XPathEvaluationException>()
+          .which(
+            isXPathEvaluationException(errorCode: XPathErrorCode.FODC0004),
+          );
     });
 
     test('fn:doc invalid URI syntax and percent encoding errors FODC0005', () {
