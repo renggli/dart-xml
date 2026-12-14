@@ -180,7 +180,11 @@ class XmlBuilder {
   /// Adds an [XmlElement] node with the provided tag [name].
   ///
   /// For the namespace either a [namespacePrefix] or a [namespaceUri] can be
-  /// provided, but not both.
+  /// provided, but not both. If neither is provided and [name] contains an
+  /// inline prefix (`prefix:local`), that prefix is resolved against in-scope
+  /// bindings (including the built-in `xml` namespace). When
+  /// [autoDeclareNamespaces] is `true`, an undeclared [namespaceUri] is
+  /// automatically declared on the element.
   ///
   /// If a map of [namespaceUris] is provided the prefix-uri pairs are added to
   /// the element declaration, see [XmlBuilder.namespaceUri] for details.
@@ -269,8 +273,15 @@ class XmlBuilder {
 
   /// Adds an [XmlAttribute] node with the provided [name] and [value].
   ///
-  /// For the namespace either a previously defined [namespacePrefix] or
-  /// [namespaceUri] can be provided, but not both.
+  /// If [value] is `null`, any existing attribute with the resolved name is
+  /// removed without declaring or marking namespaces as used.
+  ///
+  /// For the namespace either a [namespacePrefix] or a [namespaceUri] can be
+  /// provided, but not both. If neither is provided and [name] contains an
+  /// inline prefix (`prefix:local`), that prefix is resolved against in-scope
+  /// bindings (including the built-in `xml` namespace). When
+  /// [autoDeclareNamespaces] is `true`, an undeclared [namespaceUri] is
+  /// automatically declared on the enclosing element.
   ///
   /// To generate an element with the tag _message_ and the
   /// attribute _lang="en"_ one would write:
@@ -339,9 +350,10 @@ class XmlBuilder {
 
   /// Binds a namespace [prefix] to the provided [uri].
   ///
-  /// The [prefix] can be `null` to declare a default namespace. The [uri]
-  /// can be `null` to undeclare a namespace. Throws an [ArgumentError] if
-  /// the [prefix] is invalid or conflicts with an existing declaration.
+  /// The [prefix] can be `null` or empty to declare a default namespace. The
+  /// [uri] can be `null` or empty to undeclare a namespace. Throws an
+  /// [ArgumentError] if the [prefix] is invalid or conflicts with an existing
+  /// declaration.
   ///
   /// For example, to bind the `xsd` prefix:
   ///
@@ -358,42 +370,50 @@ class XmlBuilder {
     String? uri, {
     required bool isAutoDeclared,
   }) {
+    final normalizedPrefix = prefix == null || prefix.isEmpty ? null : prefix;
+    final normalizedUri = uri == null || uri.isEmpty ? null : uri;
     assert(
-      prefix == null || !prefix.contains('://'),
-      '$prefix contains a URL, which is most likely a bug',
+      normalizedPrefix == null || !normalizedPrefix.contains('://'),
+      '$normalizedPrefix contains a URL, which is most likely a bug',
     );
-    if (prefix == ns.xmlns || prefix == ns.xml) {
-      throw ArgumentError('The "$prefix" prefix cannot be bound.');
+    if (normalizedPrefix == ns.xmlns || normalizedPrefix == ns.xml) {
+      throw ArgumentError('The "$normalizedPrefix" prefix cannot be bound.');
     }
     if (optimizeNamespaces &&
-        _namespacePrefixes[prefix]?.lastOrNull?.uri == uri) {
+        _namespacePrefixes[normalizedPrefix]?.lastOrNull?.uri ==
+            normalizedUri) {
       return;
     }
-    final attribute = XmlAttribute(XmlName.namespace(name: prefix), uri ?? '');
+    final attribute = XmlAttribute(
+      XmlName.namespace(name: normalizedPrefix),
+      normalizedUri ?? '',
+    );
     final nodeDefinition = _nodes.last;
     if (nodeDefinition.attributes.containsKey(attribute.qualifiedName)) {
       if (!isAutoDeclared) {
         for (final existing in nodeDefinition.namespaceDefinitions) {
           if (existing.isAutoDeclared &&
-              existing.prefix == prefix &&
-              existing.uri == uri) {
+              existing.prefix == normalizedPrefix &&
+              existing.uri == normalizedUri) {
             existing.isAutoDeclared = false;
             return;
           }
         }
       }
-      throw ArgumentError('The namespace "${prefix ?? uri}" is already bound.');
+      throw ArgumentError(
+        'The namespace "${normalizedPrefix ?? normalizedUri}" is already bound.',
+      );
     }
     nodeDefinition.attributes[attribute.qualifiedName] = attribute;
     final definition = NamespaceDefinition(
       attribute: attribute,
-      prefix: prefix,
-      uri: uri,
+      prefix: normalizedPrefix,
+      uri: normalizedUri,
       isAutoDeclared: isAutoDeclared,
     );
     nodeDefinition.namespaceDefinitions.add(definition);
-    _namespacePrefixes.putIfAbsent(prefix, () => []).add(definition);
-    _namespaceUris.putIfAbsent(uri, () => []).add(definition);
+    _namespacePrefixes.putIfAbsent(normalizedPrefix, () => []).add(definition);
+    _namespaceUris.putIfAbsent(normalizedUri, () => []).add(definition);
   }
 
   /// Binds a namespace [prefix] to the provided [uri].
@@ -480,10 +500,13 @@ class XmlBuilder {
     final (prefix: namePrefix, local: localName) = splitQualifiedName(name);
     if (prefix != null) {
       definition = _namespacePrefixes[prefix]?.lastOrNull;
-      if (definition == null) {
+      if (definition == null || definition.uri == null) {
         throw ArgumentError('Undefined namespace prefix: $prefix');
       }
     } else if (uri != null) {
+      if (uri.isEmpty) {
+        throw ArgumentError('Undefined namespace URI: $uri');
+      }
       definition = _lookupNamespaceUri(uri);
       if (definition == null) {
         if (!autoDeclareNamespaces) {
@@ -497,7 +520,7 @@ class XmlBuilder {
           autoPrefix = namePrefix;
         } else if (namePrefix != null ||
             isAttribute ||
-            _namespacePrefixes[null]?.lastOrNull != null ||
+            _namespacePrefixes[null]?.lastOrNull?.uri != null ||
             _nodes.last.attributes.containsKey(ns.xmlns)) {
           var counter = 0;
           while ((_namespacePrefixes['ns$counter']?.isNotEmpty ?? false) ||
@@ -537,7 +560,7 @@ class XmlBuilder {
     NamespaceDefinition? definition;
     if (prefix != null) {
       definition = _namespacePrefixes[prefix]?.lastOrNull;
-      if (definition == null) return null;
+      if (definition == null || definition.uri == null) return null;
     } else if (uri != null) {
       definition = _lookupNamespaceUri(uri);
       if (definition == null) return null;

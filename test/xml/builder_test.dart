@@ -888,6 +888,87 @@ void main() {
     check(actual).equals(expected);
     assertDocumentTreeInvariants(xml);
   });
+  test('empty prefix normalizes to default namespace', () {
+    const uri = 'http://example.com/';
+    final builder = XmlBuilder();
+    builder.element(
+      'root',
+      namespaceUris: {'': uri},
+      nest: () {
+        builder.element('child');
+      },
+    );
+    final doc = builder.buildDocument();
+    check(doc.toXmlString()).equals('<root xmlns="$uri"><child/></root>');
+    check(doc.rootElement.name)
+      ..prefix.isNull
+      ..local.equals('root')
+      ..namespaceUri.equals(uri);
+    check(doc.rootElement.firstElementChild!.name.namespaceUri).equals(uri);
+    assertDocumentTreeInvariants(doc);
+  });
+  test('empty uri undeclares default namespace to null', () {
+    const uri = 'http://example.com/';
+    final builder = XmlBuilder();
+    builder.element(
+      'outer',
+      namespaceUris: {null: uri},
+      nest: () {
+        builder.element(
+          'inner',
+          namespaceUris: {null: ''},
+          nest: () {
+            builder.element('child');
+          },
+        );
+      },
+    );
+    final doc = builder.buildDocument();
+    check(doc.toXmlString())
+        .equals('<outer xmlns="$uri"><inner xmlns=""><child/></inner></outer>');
+    final inner = doc.rootElement.firstElementChild!;
+    check(inner.name.namespaceUri).isNull;
+    check(inner.firstElementChild!.name.namespaceUri).isNull;
+    assertDocumentTreeInvariants(doc);
+  });
+  test('undeclared prefix is treated as unbound on lookup', () {
+    const uri = 'http://example.com/';
+    final builder = XmlBuilder();
+    builder.element(
+      'outer',
+      namespaceUris: {'p': uri},
+      nest: () {
+        builder.element(
+          'inner',
+          namespaceUris: {'p': null},
+          nest: () {
+            check(() => builder.element('child', namespacePrefix: 'p'))
+                .throws<ArgumentError>();
+            check(() => builder.element('child', namespaceUri: uri))
+                .throws<ArgumentError>();
+            builder.element('p:inline');
+          },
+        );
+      },
+    );
+    final doc = builder.buildDocument();
+    check(doc.toXmlString()).equals(
+      '<outer xmlns:p="$uri"><inner xmlns:p=""><p:inline/></inner></outer>',
+    );
+    final inline = doc.rootElement.firstElementChild!.firstElementChild!;
+    check(inline.name)
+      ..prefix.equals('p')
+      ..local.equals('inline')
+      ..namespaceUri.isNull;
+    assertDocumentTreeInvariants(doc);
+  });
+  test('empty namespaceUri on element throws ArgumentError', () {
+    for (final autoDeclare in [false, true]) {
+      final builder = XmlBuilder(autoDeclareNamespaces: autoDeclare);
+      check(() => builder.element('root', namespaceUri: ''))
+          .throws<ArgumentError>();
+    }
+  });
   test('undefined namespace', () {
     final builder = XmlBuilder();
     check(() => builder.element('element', namespaceUri: 'http://foo.com/'))
