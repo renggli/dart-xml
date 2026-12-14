@@ -239,18 +239,22 @@ class XmlBuilder {
         uri: namespaceUri ?? namespace,
       );
       nodeDefinition.isSelfClosing = isSelfClosing;
-      for (final namespaceDefinition in nodeDefinition.namespaceDefinitions) {
-        // Remove unused namespace definitions.
-        if (optimizeNamespaces && !namespaceDefinition.isUsed) {
-          nodeDefinition.attributes.remove(
-            namespaceDefinition.attribute.name.qualified,
-          );
+      if (optimizeNamespaces) {
+        for (final namespaceDefinition in nodeDefinition.namespaceDefinitions) {
+          // Remove unused namespace definitions.
+          if (!namespaceDefinition.isUsed) {
+            nodeDefinition.attributes.remove(
+              namespaceDefinition.attribute.name.qualified,
+            );
+          }
         }
-        // Cleanup the namespace lookup caches.
+      }
+    } finally {
+      // Cleanup the namespace lookup caches.
+      for (final namespaceDefinition in nodeDefinition.namespaceDefinitions) {
         _namespacePrefixes[namespaceDefinition.prefix]?.removeLast();
         _namespaceUris[namespaceDefinition.uri]?.removeLast();
       }
-    } finally {
       _nodes.removeLast();
     }
     _nodes.last.children.add(nodeDefinition.buildElement());

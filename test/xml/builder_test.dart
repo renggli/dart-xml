@@ -1386,6 +1386,66 @@ void main() {
     const expected = '<outer/>';
     check(actual).equals(expected);
   });
+  test('exception during nesting cleans up namespace bindings', () {
+    final builder = XmlBuilder();
+    builder.element(
+      'outer',
+      nest: () {
+        check(
+          () => builder.element(
+            'inner',
+            namespaceUris: {'p': 'http://leaked.example/'},
+            nest: () => throw StateError('boom'),
+          ),
+        ).throws<StateError>();
+        check(() => builder.element('sibling', namespacePrefix: 'p'))
+            .throws<ArgumentError>();
+        check(
+          () => builder.element(
+            'sibling',
+            namespaceUri: 'http://leaked.example/',
+          ),
+        ).throws<ArgumentError>();
+      },
+    );
+    final document = builder.buildDocument();
+    check(document.toXmlString()).equals('<outer/>');
+    assertDocumentTreeInvariants(document);
+  });
+  test('exception during nesting restores shadowed outer namespace', () {
+    final builder = XmlBuilder();
+    builder.element(
+      'root',
+      nest: () {
+        builder.element(
+          'outer',
+          namespaceUris: {'p': 'http://outer.example/'},
+          nest: () {
+            check(
+              () => builder.element(
+                'inner',
+                namespaceUris: {'p': 'http://inner.example/'},
+                nest: () => throw StateError('boom'),
+              ),
+            ).throws<StateError>();
+            builder.element('sibling', namespacePrefix: 'p');
+          },
+        );
+        check(() => builder.element('after', namespacePrefix: 'p'))
+            .throws<ArgumentError>();
+      },
+    );
+    final document = builder.buildDocument();
+    check(document.toXmlString()).equals(
+      '<root><outer xmlns:p="http://outer.example/"><p:sibling/></outer></root>',
+    );
+    final sibling = document.rootElement.firstElementChild!.firstElementChild!;
+    check(sibling.name)
+      ..prefix.equals('p')
+      ..local.equals('sibling')
+      ..namespaceUri.equals('http://outer.example/');
+    assertDocumentTreeInvariants(document);
+  });
   test('incomplete builder', () {
     final builder = XmlBuilder();
     builder.element(
