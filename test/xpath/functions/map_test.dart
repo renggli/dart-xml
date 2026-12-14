@@ -260,4 +260,27 @@ void main() {
           .unorderedEquals(['a1', 'b2']);
     });
   });
+
+  group('map argument validation', () {
+    final doc = XmlDocument.parse('<r/>');
+    test('throws XPTY0004 on empty or wrong-type arguments', () {
+      for (final expr in [
+        'map:size(())',
+        'map:size(1)',
+        "map:get(map{'a': 1}, ())",
+        "map:put(map{'a': 1}, (), 2)",
+        "map:contains(map{'a': 1}, ())",
+        'map:keys(())',
+        'map:entry((), 1)',
+        "map:for-each(map{'a': 1}, 1)",
+        "map:find(map{'a': 1}, ())",
+      ]) {
+        check(() => doc.xpathEvaluate(expr))
+            .throws<XPathEvaluationException>()
+            .which(
+              isXPathEvaluationException(errorCode: XPathErrorCode.XPTY0004),
+            );
+      }
+    });
+  });
 }

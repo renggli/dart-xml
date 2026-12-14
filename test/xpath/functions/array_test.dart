@@ -372,4 +372,45 @@ void main() {
       ]);
     });
   });
+
+  group('array argument validation', () {
+    final doc = XmlDocument.parse('<r p="2"/>');
+    test('throws XPTY0004 on empty or wrong-type arguments', () {
+      for (final expr in [
+        'array:size(())',
+        'array:size(1)',
+        'array:get([1, 2], ())',
+        'array:get([1, 2], 1.5)',
+        'array:put([1, 2], (), 3)',
+        'array:subarray([1, 2], ())',
+        'array:subarray([1, 2], 1, ())',
+        'array:join((1))',
+        'array:for-each([1], 1)',
+        'array:filter([1], 1)',
+        'array:fold-left([1], 0, 1)',
+        'array:fold-right([1], 0, 1)',
+        'array:for-each-pair([1], [2], 1)',
+        'array:sort([1], (), 1)',
+      ]) {
+        check(() => doc.xpathEvaluate(expr))
+            .throws<XPathEvaluationException>()
+            .which(
+              isXPathEvaluationException(errorCode: XPathErrorCode.XPTY0004),
+            );
+      }
+    });
+
+    test(
+      'coerces untypedAtomic positions and throws FOAY0002 on negative length',
+      () {
+        check(doc.rootElement.xpathEvaluate('array:get([10, 20], @p)'))
+            .isXPathSequence([20]);
+        check(() => doc.xpathEvaluate('array:subarray([1, 2], 1, -1)'))
+            .throws<XPathEvaluationException>()
+            .which(
+              isXPathEvaluationException(errorCode: XPathErrorCode.FOAY0002),
+            );
+      },
+    );
+  });
 }

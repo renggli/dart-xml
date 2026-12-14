@@ -3,16 +3,69 @@ import '../evaluation/context.dart';
 import '../exceptions/error_code.dart';
 import '../exceptions/evaluation_exception.dart';
 import '../xdm/atomic/numeric.dart';
+import '../xdm/atomic/string.dart';
 import '../xdm/function_item.dart';
 import '../xdm/functions/array.dart';
 import '../xdm/item.dart';
 import '../xdm/sequence.dart';
 
+XPathArray _requireArray(XPathSequence seq, String fnName) {
+  if (seq.length != 1 || seq.first is! XPathArray) {
+    throw XPathEvaluationException(
+      XPathErrorCode.XPTY0004,
+      'Expected a single array(*) for $fnName',
+    );
+  }
+  return seq.first as XPathArray;
+}
+
+XPathInteger _coerceIntegerItem(XPathItem item, String fnName) {
+  if (item is XPathInteger) return item;
+  if (item is XPathUntypedAtomic) {
+    final parsed = BigInt.tryParse(item.value.trim());
+    if (parsed != null) return XPathInteger(parsed);
+    throw XPathEvaluationException(
+      XPathErrorCode.FORG0001,
+      'Cannot cast untypedAtomic "${item.value}" to xs:integer',
+    );
+  }
+  throw XPathEvaluationException(
+    XPathErrorCode.XPTY0004,
+    'Expected xs:integer for $fnName, got ${item.type}',
+  );
+}
+
+XPathInteger _requireInteger(XPathSequence seq, String fnName) {
+  final atoms = seq.atomize();
+  if (atoms.length != 1) {
+    throw XPathEvaluationException(
+      XPathErrorCode.XPTY0004,
+      'Expected a single xs:integer for $fnName, got ${atoms.length}',
+    );
+  }
+  return _coerceIntegerItem(atoms.first, fnName);
+}
+
+XPathFunctionItem _requireFunction(XPathSequence seq, String fnName) {
+  if (seq.length != 1 || seq.first is! XPathFunctionItem) {
+    throw XPathEvaluationException(
+      XPathErrorCode.XPTY0004,
+      'Expected a single function item for $fnName',
+    );
+  }
+  return seq.first as XPathFunctionItem;
+}
+
+XPathFunctionItem? _optionalFunction(XPathSequence seq, String fnName) {
+  if (seq.isEmpty) return null;
+  return _requireFunction(seq, fnName);
+}
+
 /// https://www.w3.org/TR/xpath-functions-31/#func-array-size
 final fnArraySize = XPathFunctionItem.fn1(XmlName('array:size'), _fnArraySize);
 
 XPathSequence _fnArraySize(XPathContext context, XPathSequence arraySeq) {
-  final array = arraySeq.first as XPathArray;
+  final array = _requireArray(arraySeq, 'array:size');
   return XPathSequence.single(XPathInteger.fromInt(array.length));
 }
 
@@ -24,16 +77,16 @@ XPathSequence _fnArrayGet(
   XPathSequence arraySeq,
   XPathSequence positionSeq,
 ) {
-  final array = arraySeq.first as XPathArray;
-  final position = positionSeq.first as XPathInteger;
-  final index = position.asInt - 1;
-  if (index < 0 || index >= array.length) {
+  final array = _requireArray(arraySeq, 'array:get');
+  final position = _requireInteger(positionSeq, 'array:get');
+  final posInt = position.intValue;
+  if (posInt == null || posInt < 1 || posInt > array.length) {
     throw XPathEvaluationException(
       XPathErrorCode.FOAY0001,
-      'Array index out of bounds: ${position.asInt}',
+      'Array index out of bounds: ${position.value}',
     );
   }
-  return array[index];
+  return array[posInt - 1];
 }
 
 /// https://www.w3.org/TR/xpath-functions-31/#func-array-put
@@ -45,17 +98,17 @@ XPathSequence _fnArrayPut(
   XPathSequence positionSeq,
   XPathSequence member,
 ) {
-  final array = arraySeq.first as XPathArray;
-  final position = positionSeq.first as XPathInteger;
-  final index = position.asInt - 1;
-  if (index < 0 || index >= array.length) {
+  final array = _requireArray(arraySeq, 'array:put');
+  final position = _requireInteger(positionSeq, 'array:put');
+  final posInt = position.intValue;
+  if (posInt == null || posInt < 1 || posInt > array.length) {
     throw XPathEvaluationException(
       XPathErrorCode.FOAY0001,
-      'Array index out of bounds: ${position.asInt}',
+      'Array index out of bounds: ${position.value}',
     );
   }
   final members = List<XPathSequence>.from(array.members);
-  members[index] = member;
+  members[posInt - 1] = member;
   return XPathSequence.single(XPathArray(members));
 }
 
@@ -70,7 +123,7 @@ XPathSequence _fnArrayAppend(
   XPathSequence arraySeq,
   XPathSequence member,
 ) {
-  final array = arraySeq.first as XPathArray;
+  final array = _requireArray(arraySeq, 'array:append');
   return XPathSequence.single(XPathArray([...array.members, member]));
 }
 
@@ -88,8 +141,8 @@ XPathSequence _fnArraySubarray2(
   XPathSequence arraySeq,
   XPathSequence startSeq,
 ) => _evalSubarray(
-  arraySeq.first as XPathArray,
-  startSeq.first as XPathInteger,
+  _requireArray(arraySeq, 'array:subarray'),
+  _requireInteger(startSeq, 'array:subarray'),
   null,
 );
 
@@ -99,9 +152,9 @@ XPathSequence _fnArraySubarray3(
   XPathSequence startSeq,
   XPathSequence lengthSeq,
 ) => _evalSubarray(
-  arraySeq.first as XPathArray,
-  startSeq.first as XPathInteger,
-  lengthSeq.firstOrNull as XPathInteger?,
+  _requireArray(arraySeq, 'array:subarray'),
+  _requireInteger(startSeq, 'array:subarray'),
+  _requireInteger(lengthSeq, 'array:subarray'),
 );
 
 XPathSequence _evalSubarray(
@@ -109,12 +162,26 @@ XPathSequence _evalSubarray(
   XPathInteger start,
   XPathInteger? length,
 ) {
-  final s = start.asInt - 1;
-  final l = length?.asInt ?? (array.length - s);
+  if (length != null && length.value < BigInt.zero) {
+    throw XPathEvaluationException(
+      XPathErrorCode.FOAY0002,
+      'Negative subarray length: ${length.value}',
+    );
+  }
+  final startInt = start.intValue;
+  final lengthInt = length?.intValue;
+  if (startInt == null || (length != null && lengthInt == null)) {
+    throw XPathEvaluationException(
+      XPathErrorCode.FOAY0001,
+      'Invalid subarray range: ${start.value}, ${length?.value}',
+    );
+  }
+  final s = startInt - 1;
+  final l = lengthInt ?? (array.length - s);
   if (s < 0 || s > array.length || l < 0 || s + l > array.length) {
     throw XPathEvaluationException(
       XPathErrorCode.FOAY0001,
-      'Invalid subarray range: ${start.asInt}, ${length?.asInt}',
+      'Invalid subarray range: $startInt, $lengthInt',
     );
   }
   return XPathSequence.single(XPathArray(array.members.sublist(s, s + l)));
@@ -131,18 +198,18 @@ XPathSequence _fnArrayRemove(
   XPathSequence arraySeq,
   XPathSequence positions,
 ) {
-  final array = arraySeq.first as XPathArray;
-  final indices = positions
-      .atomize()
-      .map((p) => (p as XPathInteger).asInt - 1)
-      .toSet();
-  for (final index in indices) {
-    if (index < 0 || index >= array.length) {
+  final array = _requireArray(arraySeq, 'array:remove');
+  final indices = <int>{};
+  for (final p in positions.atomize()) {
+    final pos = _coerceIntegerItem(p, 'array:remove');
+    final posInt = pos.intValue;
+    if (posInt == null || posInt < 1 || posInt > array.length) {
       throw XPathEvaluationException(
         XPathErrorCode.FOAY0001,
-        'Array index out of bounds: ${index + 1}',
+        'Array index out of bounds: ${pos.value}',
       );
     }
+    indices.add(posInt - 1);
   }
   final result = <XPathSequence>[];
   for (var i = 0; i < array.length; i++) {
@@ -165,17 +232,17 @@ XPathSequence _fnArrayInsertBefore(
   XPathSequence positionSeq,
   XPathSequence member,
 ) {
-  final array = arraySeq.first as XPathArray;
-  final position = positionSeq.first as XPathInteger;
-  final index = position.asInt - 1;
-  if (index < 0 || index > array.length) {
+  final array = _requireArray(arraySeq, 'array:insert-before');
+  final position = _requireInteger(positionSeq, 'array:insert-before');
+  final posInt = position.intValue;
+  if (posInt == null || posInt < 1 || posInt > array.length + 1) {
     throw XPathEvaluationException(
       XPathErrorCode.FOAY0001,
-      'Array index out of bounds: ${position.asInt}',
+      'Array index out of bounds: ${position.value}',
     );
   }
   final result = List<XPathSequence>.from(array.members);
-  result.insert(index, member);
+  result.insert(posInt - 1, member);
   return XPathSequence.single(XPathArray(result));
 }
 
@@ -183,7 +250,7 @@ XPathSequence _fnArrayInsertBefore(
 final fnArrayHead = XPathFunctionItem.fn1(XmlName('array:head'), _fnArrayHead);
 
 XPathSequence _fnArrayHead(XPathContext context, XPathSequence arraySeq) {
-  final array = arraySeq.first as XPathArray;
+  final array = _requireArray(arraySeq, 'array:head');
   if (array.isEmpty) {
     throw XPathEvaluationException(XPathErrorCode.FOAY0001, 'Empty array');
   }
@@ -194,7 +261,7 @@ XPathSequence _fnArrayHead(XPathContext context, XPathSequence arraySeq) {
 final fnArrayTail = XPathFunctionItem.fn1(XmlName('array:tail'), _fnArrayTail);
 
 XPathSequence _fnArrayTail(XPathContext context, XPathSequence arraySeq) {
-  final array = arraySeq.first as XPathArray;
+  final array = _requireArray(arraySeq, 'array:tail');
   if (array.isEmpty) {
     throw XPathEvaluationException(XPathErrorCode.FOAY0001, 'Empty array');
   }
@@ -208,7 +275,7 @@ final fnArrayReverse = XPathFunctionItem.fn1(
 );
 
 XPathSequence _fnArrayReverse(XPathContext context, XPathSequence arraySeq) {
-  final array = arraySeq.first as XPathArray;
+  final array = _requireArray(arraySeq, 'array:reverse');
   return XPathSequence.single(XPathArray(array.members.reversed.toList()));
 }
 
@@ -218,7 +285,13 @@ final fnArrayJoin = XPathFunctionItem.fn1(XmlName('array:join'), _fnArrayJoin);
 XPathSequence _fnArrayJoin(XPathContext context, XPathSequence arrays) {
   final result = <XPathSequence>[];
   for (final item in arrays) {
-    result.addAll((item as XPathArray).members);
+    if (item is! XPathArray) {
+      throw XPathEvaluationException(
+        XPathErrorCode.XPTY0004,
+        'Expected array(*) in array:join, got ${item.type}',
+      );
+    }
+    result.addAll(item.members);
   }
   return XPathSequence.single(XPathArray(result));
 }
@@ -258,8 +331,8 @@ XPathSequence _fnArrayForEach(
   XPathSequence arraySeq,
   XPathSequence actionSeq,
 ) {
-  final array = arraySeq.first as XPathArray;
-  final action = actionSeq.first as XPathFunctionItem;
+  final array = _requireArray(arraySeq, 'array:for-each');
+  final action = _requireFunction(actionSeq, 'array:for-each');
   final result = <XPathSequence>[];
   for (final item in array.members) {
     final value = action.call(context, [item]);
@@ -279,8 +352,8 @@ XPathSequence _fnArrayFilter(
   XPathSequence arraySeq,
   XPathSequence predicateSeq,
 ) {
-  final array = arraySeq.first as XPathArray;
-  final predicate = predicateSeq.first as XPathFunctionItem;
+  final array = _requireArray(arraySeq, 'array:filter');
+  final predicate = _requireFunction(predicateSeq, 'array:filter');
   final result = <XPathSequence>[];
   for (final item in array.members) {
     final value = predicate.call(context, [item]);
@@ -301,8 +374,8 @@ XPathSequence _fnArrayFoldLeft(
   XPathSequence zero,
   XPathSequence actionSeq,
 ) {
-  final array = arraySeq.first as XPathArray;
-  final action = actionSeq.first as XPathFunctionItem;
+  final array = _requireArray(arraySeq, 'array:fold-left');
+  final action = _requireFunction(actionSeq, 'array:fold-left');
   var result = zero;
   for (final item in array.members) {
     result = action.call(context, [result, item]);
@@ -322,8 +395,8 @@ XPathSequence _fnArrayFoldRight(
   XPathSequence zero,
   XPathSequence actionSeq,
 ) {
-  final array = arraySeq.first as XPathArray;
-  final action = actionSeq.first as XPathFunctionItem;
+  final array = _requireArray(arraySeq, 'array:fold-right');
+  final action = _requireFunction(actionSeq, 'array:fold-right');
   var result = zero;
   for (var i = array.members.length - 1; i >= 0; i--) {
     result = action.call(context, [array.members[i], result]);
@@ -343,9 +416,9 @@ XPathSequence _fnArrayForEachPair(
   XPathSequence array2Seq,
   XPathSequence actionSeq,
 ) {
-  final array1 = array1Seq.first as XPathArray;
-  final array2 = array2Seq.first as XPathArray;
-  final action = actionSeq.first as XPathFunctionItem;
+  final array1 = _requireArray(array1Seq, 'array:for-each-pair');
+  final array2 = _requireArray(array2Seq, 'array:for-each-pair');
+  final action = _requireFunction(actionSeq, 'array:for-each-pair');
   final result = <XPathSequence>[];
   final len = array1.length < array2.length ? array1.length : array2.length;
   for (var i = 0; i < len; i++) {
@@ -363,7 +436,7 @@ final fnArraySort = XPathFunctionItem.overloaded(XmlName('array:sort'), {
 });
 
 XPathSequence _fnArraySort1(XPathContext context, XPathSequence arraySeq) =>
-    _evalArraySort(context, arraySeq.first as XPathArray, null, null);
+    _evalArraySort(context, _requireArray(arraySeq, 'array:sort'), null, null);
 
 XPathSequence _fnArraySort2(
   XPathContext context,
@@ -371,7 +444,7 @@ XPathSequence _fnArraySort2(
   XPathSequence collationSeq,
 ) => _evalArraySort(
   context,
-  arraySeq.first as XPathArray,
+  _requireArray(arraySeq, 'array:sort'),
   collationSeq.firstOrNull,
   null,
 );
@@ -383,9 +456,9 @@ XPathSequence _fnArraySort3(
   XPathSequence keySeq,
 ) => _evalArraySort(
   context,
-  arraySeq.first as XPathArray,
+  _requireArray(arraySeq, 'array:sort'),
   collationSeq.firstOrNull,
-  keySeq.firstOrNull as XPathFunctionItem?,
+  _optionalFunction(keySeq, 'array:sort'),
 );
 
 XPathSequence _evalArraySort(

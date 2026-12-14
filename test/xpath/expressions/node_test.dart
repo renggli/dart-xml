@@ -96,6 +96,11 @@ void main() {
   test('document-node()', () {
     expectXPath(current, 'document-node()', []);
     expectXPath(current, 'ancestor-or-self::document-node()', [document]);
+    check(
+      XmlDocument().xpathEvaluate('. instance of document-node(element(foo))'),
+    ).isXPathSequence([false]);
+    check(XmlDocument().xpathEvaluate('. instance of document-node()'))
+        .isXPathSequence([true]);
   });
   test('namespace-node()', () {
     expectXPath(current, 'namespace::namespace-node()', [

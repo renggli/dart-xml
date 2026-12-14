@@ -115,13 +115,37 @@ final fnStringJoin = XPathFunctionItem.overloaded(XmlName('fn:string-join'), {
   }),
 });
 
+XPathNumeric _coerceDoubleArg(XPathSequence seq, String fnName) {
+  final items = seq.atomize();
+  if (items.length != 1) {
+    throw XPathEvaluationException(
+      XPathErrorCode.XPTY0004,
+      'Expected a single numeric argument for $fnName, got ${items.length}',
+    );
+  }
+  final item = items.first;
+  if (item is XPathNumeric) return item;
+  if (item is XPathUntypedAtomic) {
+    final parsed = XPathDouble.tryParse(item.value);
+    if (parsed != null) return parsed;
+    throw XPathEvaluationException(
+      XPathErrorCode.FORG0001,
+      'Cannot cast untypedAtomic "${item.value}" to xs:double',
+    );
+  }
+  throw XPathEvaluationException(
+    XPathErrorCode.XPTY0004,
+    'Expected numeric argument for $fnName, got ${item.type}',
+  );
+}
+
 /// https://www.w3.org/TR/xpath-functions-31/#func-substring
 final fnSubstring = XPathFunctionItem.overloaded(XmlName('fn:substring'), {
   2: XPathFunctionItem.fn2(
     XmlName('fn:substring'),
     (context, str, start) => _evalSubstring(
       _asString(str.atomize().firstOrNull),
-      start.atomize().firstOrNull as XPathNumeric?,
+      _coerceDoubleArg(start, 'fn:substring'),
       null,
     ),
   ),
@@ -129,18 +153,18 @@ final fnSubstring = XPathFunctionItem.overloaded(XmlName('fn:substring'), {
     XmlName('fn:substring'),
     (context, str, start, len) => _evalSubstring(
       _asString(str.atomize().firstOrNull),
-      start.atomize().firstOrNull as XPathNumeric?,
-      len.atomize().firstOrNull as XPathNumeric?,
+      _coerceDoubleArg(start, 'fn:substring'),
+      _coerceDoubleArg(len, 'fn:substring'),
     ),
   ),
 });
 
 XPathSequence _evalSubstring(
   String? sourceString,
-  XPathNumeric? startingLoc,
+  XPathNumeric startingLoc,
   XPathNumeric? length,
 ) {
-  if (sourceString == null || startingLoc == null) {
+  if (sourceString == null) {
     return const XPathSequence.single(XPathString.empty);
   }
   final startVal = startingLoc.toDouble();

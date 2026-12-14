@@ -108,6 +108,31 @@ void main() {
           .isXPathSequence(['12']);
     });
 
+    test(
+      'coerces untypedAtomic start and length and throws on invalid types',
+      () {
+        final doc = XmlDocument.parse('<item start="2" len="3">hello</item>');
+        check(doc.rootElement.xpathEvaluate('substring(., @start, @len)'))
+            .isXPathSequence(['ell']);
+        check(() => doc.rootElement.xpathEvaluate('substring(., "not-a-num")'))
+            .throws<XPathEvaluationException>()
+            .which(
+              isXPathEvaluationException(errorCode: XPathErrorCode.XPTY0004),
+            );
+        check(() => doc.rootElement.xpathEvaluate('substring(., ())'))
+            .throws<XPathEvaluationException>()
+            .which(
+              isXPathEvaluationException(errorCode: XPathErrorCode.XPTY0004),
+            );
+        final badAttr = XmlDocument.parse('<item start="abc">hello</item>');
+        check(() => badAttr.rootElement.xpathEvaluate('substring(., @start)'))
+            .throws<XPathEvaluationException>()
+            .which(
+              isXPathEvaluationException(errorCode: XPathErrorCode.FORG0001),
+            );
+      },
+    );
+
     test('integration via xpathEvaluate', () {
       final xml = XmlDocument.parse('<r/>');
       expectEvaluate(xml, 'substring("12345", 3)', isXPathSequence(['345']));

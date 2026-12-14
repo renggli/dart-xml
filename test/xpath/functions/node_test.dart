@@ -49,6 +49,19 @@ void main() {
           );
     });
 
+    test('throws XPTY0004 on multi-node sequence argument', () {
+      check(() => document.xpathEvaluate('name(/r/*)'))
+          .throws<XPathEvaluationException>()
+          .which(
+            isXPathEvaluationException(errorCode: XPathErrorCode.XPTY0004),
+          );
+      check(() => document.xpathEvaluate('id("x", /r/*)'))
+          .throws<XPathEvaluationException>()
+          .which(
+            isXPathEvaluationException(errorCode: XPathErrorCode.XPTY0004),
+          );
+    });
+
     test('returns empty string for document', () {
       check(fnName(context, [seq(document)])).isXPathSequence(['']);
     });

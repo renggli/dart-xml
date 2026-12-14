@@ -30,6 +30,37 @@ void main() {
       check(fnNodeName(context, [XPathSequence.empty]))
           .isXPathSequence(isEmpty);
     });
+
+    test('throws XPTY0004 on non-node or multi-node argument', () {
+      check(() => document.xpathEvaluate('node-name(1)'))
+          .throws<XPathEvaluationException>()
+          .which(
+            isXPathEvaluationException(errorCode: XPathErrorCode.XPTY0004),
+          );
+      check(() => document.xpathEvaluate('node-name(/r/*)'))
+          .throws<XPathEvaluationException>()
+          .which(
+            isXPathEvaluationException(errorCode: XPathErrorCode.XPTY0004),
+          );
+    });
+
+    test('throws XPDY0002 on absent context item', () {
+      final absent = XPathConfiguration.standard().context();
+      for (final expr in [
+        'node-name()',
+        'nilled()',
+        'string()',
+        'data()',
+        'base-uri()',
+        'document-uri()',
+      ]) {
+        check(() => absent.evaluate(expr))
+            .throws<XPathEvaluationException>()
+            .which(
+              isXPathEvaluationException(errorCode: XPathErrorCode.XPDY0002),
+            );
+      }
+    });
   });
 
   group('fn:nilled', () {
@@ -91,6 +122,14 @@ void main() {
           [],
         ),
       ).isXPathSequence(['1']);
+    });
+
+    test('throws XPTY0004 on multi-item sequence', () {
+      check(() => document.xpathEvaluate('string((1, 2))'))
+          .throws<XPathEvaluationException>()
+          .which(
+            isXPathEvaluationException(errorCode: XPathErrorCode.XPTY0004),
+          );
     });
   });
 

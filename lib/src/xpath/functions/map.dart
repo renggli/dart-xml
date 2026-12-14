@@ -12,11 +12,42 @@ import '../xdm/functions/map.dart';
 import '../xdm/item.dart';
 import '../xdm/sequence.dart';
 
+XPathMap _requireMap(XPathSequence seq, String fnName) {
+  if (seq.length != 1 || seq.first is! XPathMap) {
+    throw XPathEvaluationException(
+      XPathErrorCode.XPTY0004,
+      'Expected a single map(*) for $fnName',
+    );
+  }
+  return seq.first as XPathMap;
+}
+
+XPathAtomic _requireKey(XPathSequence seq, String fnName) {
+  final atoms = seq.atomize();
+  if (atoms.length != 1) {
+    throw XPathEvaluationException(
+      XPathErrorCode.XPTY0004,
+      'Expected a single atomic key for $fnName, got ${atoms.length}',
+    );
+  }
+  return _normalizeKey(atoms.first);
+}
+
+XPathFunctionItem _requireFunction(XPathSequence seq, String fnName) {
+  if (seq.length != 1 || seq.first is! XPathFunctionItem) {
+    throw XPathEvaluationException(
+      XPathErrorCode.XPTY0004,
+      'Expected a single function item for $fnName',
+    );
+  }
+  return seq.first as XPathFunctionItem;
+}
+
 /// https://www.w3.org/TR/xpath-functions-31/#func-map-size
 final fnMapSize = XPathFunctionItem.fn1(XmlName('map:size'), _fnMapSize);
 
 XPathSequence _fnMapSize(XPathContext context, XPathSequence mapSeq) {
-  final map = mapSeq.first as XPathMap;
+  final map = _requireMap(mapSeq, 'map:size');
   return XPathSequence.single(XPathInteger.fromInt(map.length));
 }
 
@@ -28,9 +59,9 @@ XPathSequence _fnMapGet(
   XPathSequence mapSeq,
   XPathSequence keySeq,
 ) {
-  final map = mapSeq.first as XPathMap;
-  final key = keySeq.atomize().first;
-  return map.get(_normalizeKey(key)) ?? XPathSequence.empty;
+  final map = _requireMap(mapSeq, 'map:get');
+  final key = _requireKey(keySeq, 'map:get');
+  return map.get(key) ?? XPathSequence.empty;
 }
 
 /// https://www.w3.org/TR/xpath-functions-31/#func-map-put
@@ -42,10 +73,10 @@ XPathSequence _fnMapPut(
   XPathSequence keySeq,
   XPathSequence value,
 ) {
-  final map = mapSeq.first as XPathMap;
-  final key = keySeq.atomize().first;
+  final map = _requireMap(mapSeq, 'map:put');
+  final key = _requireKey(keySeq, 'map:put');
   final entries = XPathMap.createEntries(map.entries);
-  entries[_normalizeKey(key)] = value;
+  entries[key] = value;
   return XPathSequence.single(XPathMap(entries));
 }
 
@@ -60,9 +91,9 @@ XPathSequence _fnMapContains(
   XPathSequence mapSeq,
   XPathSequence keySeq,
 ) {
-  final map = mapSeq.first as XPathMap;
-  final key = keySeq.atomize().first;
-  final found = map.get(_normalizeKey(key)) != null;
+  final map = _requireMap(mapSeq, 'map:contains');
+  final key = _requireKey(keySeq, 'map:contains');
+  final found = map.get(key) != null;
   return XPathSequence.single(XPathBoolean.fromBool(found));
 }
 
@@ -74,7 +105,7 @@ XPathSequence _fnMapRemove(
   XPathSequence mapSeq,
   XPathSequence keys,
 ) {
-  final map = mapSeq.first as XPathMap;
+  final map = _requireMap(mapSeq, 'map:remove');
   final entries = XPathMap.createEntries(map.entries);
   for (final key in keys.atomize()) {
     entries.remove(_normalizeKey(key));
@@ -86,7 +117,7 @@ XPathSequence _fnMapRemove(
 final fnMapKeys = XPathFunctionItem.fn1(XmlName('map:keys'), _fnMapKeys);
 
 XPathSequence _fnMapKeys(XPathContext context, XPathSequence mapSeq) {
-  final map = mapSeq.first as XPathMap;
+  final map = _requireMap(mapSeq, 'map:keys');
   return XPathSequence(map.keys);
 }
 
@@ -191,8 +222,8 @@ XPathSequence _fnMapForEach(
   XPathSequence mapSeq,
   XPathSequence actionSeq,
 ) {
-  final map = mapSeq.first as XPathMap;
-  final action = actionSeq.first as XPathFunctionItem;
+  final map = _requireMap(mapSeq, 'map:for-each');
+  final action = _requireFunction(actionSeq, 'map:for-each');
   return XPathSequence(_fnMapForEachSync(context, map, action));
 }
 
@@ -218,9 +249,9 @@ XPathSequence _fnMapFind(
   XPathSequence input,
   XPathSequence keySeq,
 ) {
-  final key = keySeq.atomize().first;
+  final key = _requireKey(keySeq, 'map:find');
   final result = <XPathSequence>[];
-  _fnMapFindRecurse(input, _normalizeKey(key), result);
+  _fnMapFindRecurse(input, key, result);
   return XPathSequence.single(XPathArray(result));
 }
 
@@ -254,8 +285,8 @@ XPathSequence _fnMapEntry(
   XPathSequence keySeq,
   XPathSequence value,
 ) {
-  final key = keySeq.atomize().first;
-  return XPathSequence.single(XPathMap({_normalizeKey(key): value}));
+  final key = _requireKey(keySeq, 'map:entry');
+  return XPathSequence.single(XPathMap(XPathMap.createEntries({key: value})));
 }
 
 XPathAtomic _normalizeKey(XPathAtomic key) =>

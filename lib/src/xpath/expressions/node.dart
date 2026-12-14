@@ -80,9 +80,12 @@ class DocumentTypeTest extends NodeTest {
   final ElementTypeTest? rootElementTest;
 
   @override
-  bool matches(XmlNode node) =>
-      node is XmlDocument &&
-      (rootElementTest == null || rootElementTest!.matches(node.rootElement));
+  bool matches(XmlNode node) {
+    if (node is! XmlDocument) return false;
+    if (rootElementTest == null) return true;
+    final elements = node.children.whereType<XmlElement>();
+    return elements.length == 1 && rootElementTest!.matches(elements.first);
+  }
 }
 
 /// `processing-instruction()` matches any processing-instruction node.

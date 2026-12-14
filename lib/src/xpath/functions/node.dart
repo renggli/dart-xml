@@ -42,7 +42,13 @@ XPathNode? _optionalNodeArg(
     return item;
   }
   if (arg.isEmpty) return null;
-  final item = arg.single;
+  if (arg.length > 1) {
+    throw XPathEvaluationException(
+      XPathErrorCode.XPTY0004,
+      'Argument to $fnName must contain at most one node, got ${arg.length}',
+    );
+  }
+  final item = arg.first;
   if (item is! XPathNode) {
     throw XPathEvaluationException(
       XPathErrorCode.XPTY0004,
@@ -53,13 +59,13 @@ XPathNode? _optionalNodeArg(
 }
 
 XPathNode _requiredNodeArg(XPathSequence arg, String fnName) {
-  if (arg.isEmpty) {
+  if (arg.length != 1) {
     throw XPathEvaluationException(
       XPathErrorCode.XPTY0004,
-      'Expected a node for the argument of $fnName',
+      'Expected a single node for the argument of $fnName, got ${arg.length}',
     );
   }
-  final item = arg.single;
+  final item = arg.first;
   if (item is! XPathNode) {
     throw XPathEvaluationException(
       XPathErrorCode.XPTY0004,
