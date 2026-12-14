@@ -808,6 +808,43 @@ void main() {
       ]),
       throwsRangeError,
     );
+    mutatingTest<XmlElement>(
+      'element (children takes only end - start elements)',
+      '<element1><a/><b/><c/></element1>',
+      (node) => node.children.setRange(0, 1, [
+        XmlElement.tag('x'),
+        XmlElement.tag('y'),
+      ]),
+      '<element1><x/><b/><c/></element1>',
+    );
+    mutatingTest<XmlElement>(
+      'element (children with skipCount)',
+      '<element1><a/><b/><c/></element1>',
+      (node) => node.children.setRange(0, 1, [
+        XmlElement.tag('x'),
+        XmlElement.tag('y'),
+        XmlElement.tag('z'),
+      ], 1),
+      '<element1><y/><b/><c/></element1>',
+    );
+    mutatingTest<XmlElement>(
+      'element (empty range is a no-op)',
+      '<element1><a/><b/></element1>',
+      (node) => node.children.setRange(1, 1, []),
+      '<element1><a/><b/></element1>',
+    );
+    throwingTest<XmlElement>(
+      'element (too few elements throws StateError)',
+      '<element1><a/><b/><c/></element1>',
+      (node) => node.children.setRange(0, 2, [XmlElement.tag('x')]),
+      Condition.it()..throws<StateError>(),
+    );
+    throwingTest<XmlElement>(
+      'element (negative skipCount throws RangeError)',
+      '<element1><a/><b/></element1>',
+      (node) => node.children.setRange(0, 1, [XmlElement.tag('x')], -1),
+      throwsRangeError,
+    );
   });
   group('replace', () {
     mutatingTest<XmlElement>(

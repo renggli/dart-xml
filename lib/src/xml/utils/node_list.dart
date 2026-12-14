@@ -114,8 +114,15 @@ class XmlNodeList<E extends XmlNode> extends DelegatingList<E> {
   @override
   void setRange(int start, int end, Iterable<E> iterable, [int skipCount = 0]) {
     RangeError.checkValidRange(start, end, length);
+    RangeError.checkNotNegative(skipCount, 'skipCount');
+    final count = end - start;
+    if (count == 0) return;
+    final elements = iterable.skip(skipCount).take(count).toList();
+    if (elements.length < count) {
+      throw StateError('Too few elements');
+    }
     final operation = _XmlNodeListOperation<E>(this);
-    operation.expandAll(iterable.skip(skipCount));
+    operation.expandAll(elements);
     operation.commitReplaceRange(start, end);
   }
 
