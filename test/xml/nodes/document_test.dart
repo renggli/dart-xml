@@ -229,6 +229,16 @@ void main() {
         check(document.getElementById('missing')).isNull;
       }
     });
+    test('handles single-quoted #FIXED attribute defaults in ATTLIST', () {
+      final document = XmlDocument.parse('''
+<!DOCTYPE root [
+  <!ATTLIST item fixed CDATA #FIXED 'fixed-val' uid ID #IMPLIED>
+]>
+<root><item uid="id1"/></root>
+''');
+      check(document.getElementById('id1')?.getAttribute('uid')).equals('id1');
+      check(document.getElementById('fixed-val')).isNull;
+    });
   });
   test('validateNamespace', () {
     check(() => XmlDocument.parse('<a:b/>')).returnsNormally();

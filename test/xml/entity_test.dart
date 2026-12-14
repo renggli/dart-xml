@@ -10,6 +10,7 @@ void testDefaultMapping(XmlEntityMapping entityMapping) {
     test('&#xHHHH;', () {
       check(entityMapping.decode('&#X41;')).equals('A');
       check(entityMapping.decode('&#x61;')).equals('a');
+      check(entityMapping.decode('&#x6a;')).equals('j');
       check(entityMapping.decode('&#x7A;')).equals('z');
     });
     test('&#dddd;', () {

@@ -1919,4 +1919,20 @@ void main() {
     final xml = builder.buildFragment();
     assertFragmentInvariants(xml);
   });
+  test('remove attribute rejects both prefix and uri', () {
+    final builder = XmlBuilder();
+    builder.element(
+      'root',
+      nest: () {
+        check(
+          () => builder.attribute(
+            'a',
+            null,
+            namespacePrefix: 'p',
+            namespaceUri: 'http://example.com/',
+          ),
+        ).throws<ArgumentError>();
+      },
+    );
+  });
 }

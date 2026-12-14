@@ -1079,6 +1079,25 @@ void main() {
           // Original DOM is untouched.
           check(element.attributes.length).equals(1);
         });
+        test('increments generated prefix when ns0 is already in scope', () {
+          final element = XmlElement(
+            const XmlName.parts(
+              'root',
+              prefix: 'ns0',
+              namespaceUri: 'http://a',
+            ),
+            [
+              XmlAttribute(
+                const XmlName.parts('attr', namespaceUri: 'http://b'),
+                '1',
+              ),
+            ],
+          );
+          final xml = element.toXmlString(repairNamespaces: true);
+          check(xml).equals(
+            '<ns0:root ns1:attr="1" xmlns:ns0="http://a" xmlns:ns1="http://b"/>',
+          );
+        });
       });
     });
     group('document fragment', () {

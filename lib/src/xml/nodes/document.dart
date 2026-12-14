@@ -188,7 +188,7 @@ class XmlDocument extends XmlNode with XmlHasChildren<XmlNode> {
 /// names.
 Map<String, Set<String>> _parseDtdIdAttributes(String subset) {
   final result = <String, Set<String>>{};
-  final seen = <String, Set<String>>{};
+  Map<String, Set<String>>? seen;
   final length = subset.length;
   var index = 0;
 
@@ -263,7 +263,7 @@ Map<String, Set<String>> _parseDtdIdAttributes(String subset) {
         skipSpaces();
         final elementName = readToken();
         if (elementName.isEmpty) continue;
-        final seenAttrs = seen.putIfAbsent(elementName, () => {});
+        final seenAttrs = (seen ??= {}).putIfAbsent(elementName, () => {});
         while (index < length) {
           skipSpaces();
           if (index >= length) break;

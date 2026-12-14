@@ -2,6 +2,7 @@ import 'package:checks/checks.dart';
 import 'package:petitparser/petitparser.dart';
 import 'package:test/scaffolding.dart';
 import 'package:xml/src/xml/utils/name_parser.dart';
+import 'package:xml/xml.dart';
 
 void main() {
   group('nonColonizedStartChar', () {
@@ -95,7 +96,7 @@ void main() {
           .equals((prefix: 'p', local: 'foo', uri: 'http://example.com'));
       check(parseEQNameParts('Q{}foo'))
           .equals((prefix: null, local: 'foo', uri: ''));
-      check(() => parseEQNameParts('Q{unclosed')).throws<Exception>();
+      check(() => parseEQNameParts('Q{unclosed')).throws<XmlParserException>();
     });
   });
 }
