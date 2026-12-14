@@ -58,16 +58,19 @@ class XmlAnnotator {
     if (withParent && _parents.isNotEmpty) {
       event.attachParent(_parents.last);
     }
-    if (withNamespace || validateNamespace) {
-      _handleNamespace(event, buffer, start);
+    switch (event) {
+      case XmlStartElementEvent():
+        _handleStartElement(event, buffer, start);
+      case XmlEndElementEvent():
+        _handleEndElement(event, buffer, start);
+      default:
+        if (validateDocument) {
+          _handleDocument(event, buffer, start);
+        }
+        if (validateAttributes) {
+          _handleAttributes(event, buffer, start);
+        }
     }
-    if (validateDocument) {
-      _handleDocument(event, buffer, start);
-    }
-    if (validateAttributes) {
-      _handleAttributes(event, buffer, start);
-    }
-    _handleParent(event, buffer, start);
   }
 
   void _handleAttributes(XmlEvent event, String? buffer, int? start) {
@@ -115,29 +118,76 @@ class XmlAnnotator {
     }
   }
 
-  // Keep track and attach namespace declarations.
-  void _handleNamespace(XmlEvent event, String? buffer, int? start) {
-    switch (event) {
-      case XmlStartElementEvent():
-        for (final attribute in event.attributes) {
-          _addNamespace(attribute);
-        }
+  void _handleStartElement(
+    XmlStartElementEvent event,
+    String? buffer,
+    int? start,
+  ) {
+    final trackNamespaces = withNamespace || validateNamespace;
+    if (trackNamespaces) {
+      for (final attribute in event.attributes) {
+        _addNamespace(attribute);
+      }
+    }
+    var keepNamespaces = false;
+    try {
+      if (trackNamespaces) {
         _annotateNamespaceUri(event, buffer, start);
         for (final attribute in event.attributes) {
           _annotateNamespaceUri(attribute, buffer, start);
         }
-        if (event.isSelfClosing) {
-          for (final attribute in event.attributes) {
-            _removeNamespace(attribute);
-          }
+      }
+      if (validateDocument) {
+        _handleDocument(event, buffer, start);
+      }
+      if (validateAttributes) {
+        _handleAttributes(event, buffer, start);
+      }
+      if (withParent) {
+        for (final attribute in event.attributes) {
+          attribute.attachParent(event);
         }
-      case XmlEndElementEvent():
-        _annotateNamespaceUri(event, buffer, start);
-        if (_parents.isNotEmpty) {
-          for (final attribute in _parents.last.attributes) {
-            _removeNamespace(attribute);
-          }
+      }
+      if (!event.isSelfClosing) {
+        _parents.add(event);
+        keepNamespaces = true;
+      }
+    } finally {
+      if (trackNamespaces && !keepNamespaces) {
+        for (final attribute in event.attributes) {
+          _removeNamespace(attribute);
         }
+      }
+    }
+  }
+
+  void _handleEndElement(XmlEndElementEvent event, String? buffer, int? start) {
+    if (validateNesting) {
+      if (_parents.isEmpty) {
+        throw XmlTagException.unexpectedClosingTag(
+          event.name,
+          buffer: buffer,
+          position: start,
+        );
+      } else if (_parents.last.name != event.name) {
+        throw XmlTagException.mismatchClosingTag(
+          _parents.last.name,
+          event.name,
+          buffer: buffer,
+          position: start,
+        );
+      }
+    }
+    if (withNamespace || validateNamespace) {
+      _annotateNamespaceUri(event, buffer, start);
+    }
+    if (_parents.isNotEmpty) {
+      final parent = _parents.removeLast();
+      if (withNamespace || validateNamespace) {
+        for (final attribute in parent.attributes) {
+          _removeNamespace(attribute);
+        }
+      }
     }
   }
 
@@ -230,41 +280,6 @@ class XmlAnnotator {
           );
         }
         _hasElement = true;
-    }
-  }
-
-  // Handle the parent relationship.
-  void _handleParent(XmlEvent event, String? buffer, int? start) {
-    switch (event) {
-      case XmlStartElementEvent():
-        if (withParent) {
-          for (final attribute in event.attributes) {
-            attribute.attachParent(event);
-          }
-        }
-        if (!event.isSelfClosing) {
-          _parents.add(event);
-        }
-      case XmlEndElementEvent():
-        if (validateNesting) {
-          if (_parents.isEmpty) {
-            throw XmlTagException.unexpectedClosingTag(
-              event.name,
-              buffer: buffer,
-              position: start,
-            );
-          } else if (_parents.last.name != event.name) {
-            throw XmlTagException.mismatchClosingTag(
-              _parents.last.name,
-              event.name,
-              buffer: buffer,
-              position: start,
-            );
-          }
-        }
-        if (_parents.isNotEmpty) {
-          _parents.removeLast();
-        }
     }
   }
 }

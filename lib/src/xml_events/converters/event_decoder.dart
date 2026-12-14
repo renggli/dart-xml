@@ -60,7 +60,7 @@ class XmlEventDecoder extends Converter<String, List<XmlEvent>> {
   ///
   /// If [validateNamespace] is `true`, the parser validates the declaration and
   /// use of namespaces and throws an [XmlNamespaceException] if an undeclared
-  /// namespace prefix is used or a duplicate namespace declaration occurs.
+  /// namespace prefix is used.
   ///
   /// If [validateNesting] is `true`, the parser validates the nesting of tags and
   /// throws an [XmlTagException] if there is a mismatch or tags are not closed.

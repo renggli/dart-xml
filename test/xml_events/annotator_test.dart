@@ -508,4 +508,93 @@ void main() {
       );
     });
   });
+  group('error recovery', () {
+    test('mismatched closing tag preserves namespace stack on resume', () {
+      final iterator = parseEvents(
+        '<a xmlns="urn:a"></b></a><c/>',
+        validateNesting: true,
+        withNamespace: true,
+      ).iterator;
+      check(iterator.moveNext()).isTrue;
+      check((iterator.current as XmlStartElementEvent).namespaceUri)
+          .equals('urn:a');
+      check(iterator.moveNext).throws<XmlTagException>().which(
+        isXmlTagException(expectedName: 'a', actualName: 'b', position: 17),
+      );
+      check(iterator.moveNext()).isTrue;
+      final endEvent = iterator.current as XmlEndElementEvent;
+      check(endEvent.name).equals('a');
+      check(endEvent.namespaceUri).equals('urn:a');
+      check(iterator.moveNext()).isTrue;
+      final afterEvent = iterator.current as XmlStartElementEvent;
+      check(afterEvent.name).equals('c');
+      check(afterEvent.namespaceUri).isNull;
+      check(iterator.moveNext()).isFalse;
+    });
+    test('self-closing namespace error does not leak declared namespaces', () {
+      final iterator = parseEvents(
+        '<bad:a xmlns:p="urn:p"/><p:b/>',
+        validateNamespace: true,
+        withNamespace: true,
+      ).iterator;
+      check(iterator.moveNext).throws<XmlNamespaceException>().which(
+        isXmlNamespaceException(
+          message: 'Unknown namespace prefix: bad',
+          position: 0,
+        ),
+      );
+      check(iterator.moveNext).throws<XmlNamespaceException>().which(
+        isXmlNamespaceException(
+          message: 'Unknown namespace prefix: p',
+          position: 24,
+        ),
+      );
+      check(iterator.moveNext()).isFalse;
+    });
+    test('duplicate attribute error does not leak declared namespaces', () {
+      final iterator = parseEvents(
+        '<a xmlns:p="urn:p" x="1" x="2"></a><p:b/>',
+        validateAttributes: true,
+        validateNamespace: true,
+        withNamespace: true,
+      ).iterator;
+      check(iterator.moveNext).throws<XmlAttributeException>().which(
+        isXmlAttributeException(
+          message: 'Duplicate attribute "x"',
+          attributeName: 'x',
+          position: 0,
+        ),
+      );
+      check(iterator.moveNext()).isTrue;
+      check((iterator.current as XmlEndElementEvent).name).equals('a');
+      check(iterator.moveNext).throws<XmlNamespaceException>().which(
+        isXmlNamespaceException(
+          message: 'Unknown namespace prefix: p',
+          position: 35,
+        ),
+      );
+      check(iterator.moveNext()).isFalse;
+    });
+    test('document root error does not leak declared namespaces', () {
+      final iterator = parseEvents(
+        '<a/><b xmlns:p="urn:p"></b><p:c/>',
+        validateDocument: true,
+        validateNamespace: true,
+        withNamespace: true,
+      ).iterator;
+      check(iterator.moveNext()).isTrue;
+      check(iterator.moveNext).throws<XmlParserException>().which(
+        isXmlParserException(message: 'Unexpected root element', position: 4),
+      );
+      check(iterator.moveNext()).isTrue;
+      check((iterator.current as XmlEndElementEvent).name).equals('b');
+      check(iterator.moveNext).throws<XmlNamespaceException>().which(
+        isXmlNamespaceException(
+          message: 'Unknown namespace prefix: p',
+          position: 27,
+        ),
+      );
+      check(iterator.moveNext()).isFalse;
+    });
+  });
 }
