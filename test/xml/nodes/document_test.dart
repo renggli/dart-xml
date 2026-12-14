@@ -65,8 +65,9 @@ void main() {
     check(() => document.attributes.add(XmlAttribute(XmlName('attr'), 'value')))
         .throws<UnsupportedError>();
   });
-  test('getElementById', () {
-    final document = XmlDocument.parse('''
+  group('getElementById', () {
+    test('id, xml:id, and simple DTD ID', () {
+      final document = XmlDocument.parse('''
 <!DOCTYPE root [
   <!ATTLIST item customId ID #REQUIRED>
 ]>
@@ -76,11 +77,67 @@ void main() {
   <item customId="i1" value="Widget"/>
 </root>
 ''');
-    check(document.getElementById('u1')?.getAttribute('name')).equals('Alice');
-    check(document.getElementById('u2')?.getAttribute('name')).equals('Bob');
-    check(document.getElementById('i1')?.getAttribute('value'))
-        .equals('Widget');
-    check(document.getElementById('u3')).isNull;
+      check(document.getElementById('u1')?.getAttribute('name'))
+          .equals('Alice');
+      check(document.getElementById('u2')?.getAttribute('name')).equals('Bob');
+      check(document.getElementById('i1')?.getAttribute('value'))
+          .equals('Widget');
+      check(document.getElementById('u3')).isNull;
+    });
+    test('multi-attribute ATTLIST declarations', () {
+      final document = XmlDocument.parse('''
+<!DOCTYPE root [
+  <!ATTLIST item
+    name CDATA "a > b"
+    size (small | large) "small"
+    fmt NOTATION (png | svg) #IMPLIED
+    fixed CDATA #FIXED "ID"
+    key ID #IMPLIED
+    altKey ID #IMPLIED>
+]>
+<root>
+  <item name="foo" fixed="ID" key="k1" altKey="k2"/>
+</root>
+''');
+      check(document.getElementById('k1')?.getAttribute('name')).equals('foo');
+      check(document.getElementById('k2')?.getAttribute('name')).equals('foo');
+      check(document.getElementById('ID')).isNull;
+    });
+    test('prefixed element and attribute names in ATTLIST', () {
+      final document = XmlDocument.parse('''
+<!DOCTYPE root [
+  <!ATTLIST ns:item ns:key ID #IMPLIED>
+  <!ATTLIST item plainKey ID #IMPLIED>
+]>
+<root xmlns:ns="urn:ns" xmlns:other="urn:other">
+  <ns:item ns:key="k1" label="prefixed"/>
+  <other:item other:plainKey="k2" label="wrong-prefix"/>
+  <item plainKey="k3" label="plain"/>
+</root>
+''');
+      check(document.getElementById('k1')?.getAttribute('label'))
+          .equals('prefixed');
+      check(document.getElementById('k2')).isNull;
+      check(document.getElementById('k3')?.getAttribute('label'))
+          .equals('plain');
+    });
+    test('ignores commented, PI, entity-literal, and wrong-case ATTLIST', () {
+      final document = XmlDocument.parse('''
+<!DOCTYPE root [
+  <!-- <!ATTLIST item commentedId ID #IMPLIED> -->
+  <?pi <!ATTLIST item piId ID #IMPLIED> ?>
+  <!ENTITY fake "<!ATTLIST item entityId ID #IMPLIED>">
+  <!ATTLIST item lowerType id #IMPLIED>
+]>
+<root>
+  <item commentedId="c1" piId="p1" entityId="e1" lowerType="l1"/>
+</root>
+''');
+      check(document.getElementById('c1')).isNull;
+      check(document.getElementById('p1')).isNull;
+      check(document.getElementById('e1')).isNull;
+      check(document.getElementById('l1')).isNull;
+    });
   });
   test('validateNamespace', () {
     check(() => XmlDocument.parse('<a:b/>')).returnsNormally();
