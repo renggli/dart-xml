@@ -80,28 +80,34 @@ class PathExpression implements XPathExpression {
       }
       return XPathSequence(nodes);
     } else {
-      var nodes = <XPathItem>{...steps.first.call(context)};
+      var items = <XPathItem>[...steps.first.call(context)];
       for (final step in steps.skip(1)) {
-        final innerNodes = <XPathItem>{};
-        _evaluatePathStep(nodes, step, inner, innerNodes.add);
-        nodes = innerNodes;
+        final nextItems = <XPathItem>[];
+        final hasNodes = _evaluatePathStep(items, step, inner, nextItems.add);
+        items = hasNodes ? _sortAndDeduplicate(nextItems) : nextItems;
       }
-      return XPathSequence(_sortAndDeduplicate(nodes));
+      if (steps.length == 1) {
+        return XPathSequence(_sortAndDeduplicate(items));
+      }
+      return XPathSequence(items);
     }
   }
 }
 
-void _evaluatePathStep(
-  Iterable<XPathItem> nodes,
+bool _evaluatePathStep(
+  List<XPathItem> nodes,
   XPathExpression step,
   XPathContext inner,
   void Function(XPathItem) add,
 ) {
   var hasNodes = false;
   var hasNonNodes = false;
-  for (final node in nodes) {
+  inner.last = nodes.length;
+  for (var i = 0; i < nodes.length; i++) {
+    final node = nodes[i];
     if (node is XPathNode) {
       inner.item = node;
+      inner.position = i + 1;
       for (final item in step(inner)) {
         if (item is XPathNode) {
           hasNodes = true;
@@ -117,6 +123,7 @@ void _evaluatePathStep(
       _throwPathOperatorRequiresNodes(node);
     }
   }
+  return hasNodes;
 }
 
 bool _isOrderPreserved(List<XPathExpression> expressions) {
@@ -171,7 +178,7 @@ bool _isOrderPreserved(List<XPathExpression> expressions) {
 
 List<XPathItem> _sortAndDeduplicate(Iterable<XPathItem> iter) {
   final nodes = <XmlNode>{};
-  final others = <XPathItem>{};
+  final others = <XPathItem>[];
   final seenNamespaces = <(XmlNode?, String, String)>{};
   for (final item in iter) {
     if (item is XPathNode) {

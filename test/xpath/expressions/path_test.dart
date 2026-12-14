@@ -226,7 +226,7 @@ void main() {
             );
       },
     );
-    test('sort and deduplicate with non-nodes', () {
+    test('preserves duplicates and order for non-node results', () {
       final xml = XmlDocument.parse('<root><a><b/></a></root>');
       final path = PathExpression([
         const StepExpression(AncestorAxis()),
@@ -236,7 +236,18 @@ void main() {
       final evalContext = XPathConfiguration().context(
         xml.rootElement.children.first,
       );
-      check(path(evalContext)).isXPathSequence([1]);
+      check(path(evalContext)).isXPathSequence([1, 1]);
+
+      final doc = XmlDocument.parse(
+        '<root><a x="1"/><a x="1"/><a x="1"/></root>',
+      );
+      check(doc.xpathEvaluate('//a/string(@x)'))
+          .isXPathSequence(['1', '1', '1']);
+      check(doc.xpathEvaluate('//a/name()')).isXPathSequence(['a', 'a', 'a']);
+      check(doc.xpathEvaluate('//a/position()')).isXPathSequence([1, 2, 3]);
+      check(doc.xpathEvaluate('(//a, //a)/name()'))
+          .isXPathSequence(['a', 'a', 'a', 'a', 'a', 'a']);
+      check(doc.xpathEvaluate('//a/../name()')).isXPathSequence(['root']);
     });
     test('sort and deduplicate with large node sets', () {
       final xml = XmlDocument.parse(
