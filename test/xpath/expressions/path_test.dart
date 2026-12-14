@@ -248,6 +248,30 @@ void main() {
       check(doc.xpathEvaluate('(//a, //a)/name()'))
           .isXPathSequence(['a', 'a', 'a', 'a', 'a', 'a']);
       check(doc.xpathEvaluate('//a/../name()')).isXPathSequence(['root']);
+
+      final nested = XmlDocument.parse(
+        '<root><a id="1"><b id="1a">x</b></a><a id="2"><b id="2a">y</b><b id="2b">x</b></a></root>',
+      );
+      check(nested.xpathEvaluate('//a/b/string(.)'))
+          .isXPathSequence(['x', 'y', 'x']);
+      check(nested.xpathEvaluate('(//b, //a)/self::*/name()'))
+          .isXPathSequence(['a', 'b', 'a', 'b', 'b']);
+      check(nested.xpathEvaluate('//a/b/../@id')).isXPathSequence([
+        nested.findAllElements('a').first.getAttributeNode('id'),
+        nested.findAllElements('a').last.getAttributeNode('id'),
+      ]);
+      check(nested.xpathEvaluate('//a/b/..'))
+          .isXPathSequence(nested.findAllElements('a').toList());
+      check(() => nested.xpathEvaluate('//a/(if (@id="1") then b else "str")'))
+          .throws<XPathEvaluationException>()
+          .which(
+            isXPathEvaluationException(errorCode: XPathErrorCode.XPTY0018),
+          );
+      check(() => nested.xpathEvaluate('//a/string(@id)/b'))
+          .throws<XPathEvaluationException>()
+          .which(
+            isXPathEvaluationException(errorCode: XPathErrorCode.XPTY0019),
+          );
     });
     test('sort and deduplicate with large node sets', () {
       final xml = XmlDocument.parse(
