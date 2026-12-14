@@ -412,5 +412,30 @@ void main() {
             );
       },
     );
+
+    test('handles 64-bit integer overflow bounds in array:subarray', () {
+      check(
+        () =>
+            doc.xpathEvaluate('array:subarray([1, 2], 2, 9223372036854775807)'),
+      ).throws<XPathEvaluationException>().which(
+        isXPathEvaluationException(errorCode: XPathErrorCode.FOAY0001),
+      );
+      check(
+        () => doc.xpathEvaluate('array:subarray([1, 2], -9223372036854775808)'),
+      ).throws<XPathEvaluationException>().which(
+        isXPathEvaluationException(errorCode: XPathErrorCode.FOAY0001),
+      );
+    });
+
+    test('rejects non-decimal integer syntax in untypedAtomic positions', () {
+      final hexDoc = XmlDocument.parse('<r hex="0x2" plus="+2"/>');
+      check(hexDoc.rootElement.xpathEvaluate('array:get([10, 20], @plus)'))
+          .isXPathSequence([20]);
+      check(() => hexDoc.rootElement.xpathEvaluate('array:get([10, 20], @hex)'))
+          .throws<XPathEvaluationException>()
+          .which(
+            isXPathEvaluationException(errorCode: XPathErrorCode.FORG0001),
+          );
+    });
   });
 }

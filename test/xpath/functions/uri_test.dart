@@ -440,16 +440,23 @@ void main() {
           .which(
             isXPathEvaluationException(errorCode: XPathErrorCode.FODC0002),
           );
-      check(() => fnUriCollection(colContext, [seq('http://[invalid')]))
-          .throws<XPathEvaluationException>()
-          .which(
-            isXPathEvaluationException(errorCode: XPathErrorCode.FODC0004),
-          );
-      check(() => fnCollection(colContext, [seq('http://[invalid')]))
-          .throws<XPathEvaluationException>()
-          .which(
-            isXPathEvaluationException(errorCode: XPathErrorCode.FODC0004),
-          );
+      for (final invalidUri in [
+        'http://[invalid',
+        'http://example.com/a b',
+        'http://example.com/%ZZ',
+        'http://example.com/<tag>',
+      ]) {
+        check(() => fnUriCollection(colContext, [seq(invalidUri)]))
+            .throws<XPathEvaluationException>()
+            .which(
+              isXPathEvaluationException(errorCode: XPathErrorCode.FODC0004),
+            );
+        check(() => fnCollection(colContext, [seq(invalidUri)]))
+            .throws<XPathEvaluationException>()
+            .which(
+              isXPathEvaluationException(errorCode: XPathErrorCode.FODC0004),
+            );
+      }
     });
 
     test('fn:doc invalid URI syntax and percent encoding errors FODC0005', () {

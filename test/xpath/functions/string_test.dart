@@ -186,6 +186,15 @@ void main() {
       check(fnStringLength(contextWithNode, [])).isXPathSequence([5]);
     });
 
+    test('throws XPDY0002 on absent context item', () {
+      final absent = XPathConfiguration.standard().context();
+      check(() => absent.evaluate('string-length()'))
+          .throws<XPathEvaluationException>()
+          .which(
+            isXPathEvaluationException(errorCode: XPathErrorCode.XPDY0002),
+          );
+    });
+
     test('integration via xpathEvaluate', () {
       final xml = XmlDocument.parse('<r/>');
       expectEvaluate(xml, 'string-length("")', isXPathSequence([0]));
@@ -217,6 +226,15 @@ void main() {
       final textNode = XmlText('  hello   ');
       final contextWithNode = const XPathConfiguration.raw().context(textNode);
       check(fnNormalizeSpace(contextWithNode, [])).isXPathSequence(['hello']);
+    });
+
+    test('throws XPDY0002 on absent context item', () {
+      final absent = XPathConfiguration.standard().context();
+      check(() => absent.evaluate('normalize-space()'))
+          .throws<XPathEvaluationException>()
+          .which(
+            isXPathEvaluationException(errorCode: XPathErrorCode.XPDY0002),
+          );
     });
 
     test('integration via xpathEvaluate', () {

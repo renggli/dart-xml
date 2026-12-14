@@ -1,4 +1,5 @@
 import '../../xml/utils/name.dart';
+import '../evaluation/context.dart';
 import '../exceptions/error_code.dart';
 import '../exceptions/evaluation_exception.dart';
 import '../xdm/atomic/boolean.dart';
@@ -198,6 +199,15 @@ XPathSequence _evalSubstring(
   );
 }
 
+XPathItem _requireContextItem(XPathContext context, String fnName) {
+  final item = context.item;
+  if (item is XPathItem) return item;
+  throw XPathEvaluationException(
+    XPathErrorCode.XPDY0002,
+    'The context item is absent for $fnName',
+  );
+}
+
 /// https://www.w3.org/TR/xpath-functions-31/#func-string-length
 final fnStringLength = XPathFunctionItem.overloaded(
   XmlName('fn:string-length'),
@@ -206,7 +216,10 @@ final fnStringLength = XPathFunctionItem.overloaded(
       XmlName('fn:string-length'),
       (context) => XPathSequence.single(
         XPathInteger.fromInt(
-          (context.item as XPathItem).stringValue.runes.length,
+          _requireContextItem(
+            context,
+            'fn:string-length',
+          ).stringValue.runes.length,
         ),
       ),
     ),
@@ -224,7 +237,9 @@ final fnNormalizeSpace = XPathFunctionItem.overloaded(
   {
     0: XPathFunctionItem.fn0(
       XmlName('fn:normalize-space'),
-      (context) => _evalNormalizeSpace((context.item as XPathItem).stringValue),
+      (context) => _evalNormalizeSpace(
+        _requireContextItem(context, 'fn:normalize-space').stringValue,
+      ),
     ),
     1: XPathFunctionItem.fn1(XmlName('fn:normalize-space'), (context, arg) {
       final item = arg.atomize().firstOrNull;

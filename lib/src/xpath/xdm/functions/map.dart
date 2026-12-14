@@ -7,6 +7,7 @@ import '../../exceptions/evaluation_exception.dart';
 import '../atomic.dart';
 import '../atomic/date_time.dart';
 import '../atomic/numeric.dart';
+import '../atomic/string.dart';
 import '../function_item.dart';
 import '../sequence.dart';
 import '../types.dart';
@@ -92,13 +93,17 @@ final class XPathMap extends XPathFunctionItem {
         'Maps expect exactly 1 argument, but got ${arguments.length}',
       );
     }
-    final key = arguments.single.atomize().firstOrNull;
-    if (key == null) {
+    final keys = arguments.single.atomize();
+    if (keys.length != 1) {
       throw XPathEvaluationException(
         XPathErrorCode.XPTY0004,
-        'Map key cannot be empty sequence',
+        'Map key must be a single atomic value, got ${keys.length}',
       );
     }
+    final rawKey = keys.first;
+    final key = rawKey is XPathUntypedAtomic
+        ? XPathString(rawKey.value)
+        : rawKey;
     return get(key) ?? XPathSequence.empty;
   }
 

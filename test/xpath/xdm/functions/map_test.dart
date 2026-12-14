@@ -64,6 +64,20 @@ void main() {
           const XPathSequence.single(XPathString('b')),
         ]),
       ).throws<XPathEvaluationException>().which(isXPathEvaluationException());
+
+      check(
+        map(context, [const XPathSequence.single(XPathUntypedAtomic('name'))]),
+      ).isXPathSequence(['Antigravity']);
+      check(
+        () => map(context, [
+          XPathSequence([
+            const XPathString('name'),
+            const XPathString('other'),
+          ]),
+        ]),
+      ).throws<XPathEvaluationException>().which(
+        isXPathEvaluationException(errorCode: XPathErrorCode.XPTY0004),
+      );
     });
 
     test('sameKey logic for numeric equivalence and NaN', () {

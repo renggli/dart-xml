@@ -286,7 +286,9 @@ XPathSequence _fnMapEntry(
   XPathSequence value,
 ) {
   final key = _requireKey(keySeq, 'map:entry');
-  return XPathSequence.single(XPathMap(XPathMap.createEntries({key: value})));
+  final entries = XPathMap.createEntries();
+  entries[key] = value;
+  return XPathSequence.single(XPathMap(entries));
 }
 
 XPathAtomic _normalizeKey(XPathAtomic key) =>

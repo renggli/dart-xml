@@ -22,7 +22,7 @@ XPathArray _requireArray(XPathSequence seq, String fnName) {
 XPathInteger _coerceIntegerItem(XPathItem item, String fnName) {
   if (item is XPathInteger) return item;
   if (item is XPathUntypedAtomic) {
-    final parsed = BigInt.tryParse(item.value.trim());
+    final parsed = BigInt.tryParse(item.value.trim(), radix: 10);
     if (parsed != null) return XPathInteger(parsed);
     throw XPathEvaluationException(
       XPathErrorCode.FORG0001,
@@ -170,7 +170,10 @@ XPathSequence _evalSubarray(
   }
   final startInt = start.intValue;
   final lengthInt = length?.intValue;
-  if (startInt == null || (length != null && lengthInt == null)) {
+  if (startInt == null ||
+      startInt < 1 ||
+      startInt > array.length + 1 ||
+      (length != null && lengthInt == null)) {
     throw XPathEvaluationException(
       XPathErrorCode.FOAY0001,
       'Invalid subarray range: ${start.value}, ${length?.value}',
@@ -178,7 +181,7 @@ XPathSequence _evalSubarray(
   }
   final s = startInt - 1;
   final l = lengthInt ?? (array.length - s);
-  if (s < 0 || s > array.length || l < 0 || s + l > array.length) {
+  if (l < 0 || l > array.length - s) {
     throw XPathEvaluationException(
       XPathErrorCode.FOAY0001,
       'Invalid subarray range: $startInt, $lengthInt',

@@ -154,6 +154,12 @@ void main() {
       check(fnData(context, []))
           .isXPathSequence([const XPathUntypedAtomic('12')]);
     });
+
+    test('atomizes array context item in zero-argument form', () {
+      check(document.xpathEvaluate('[1, 2] ! data()')).isXPathSequence([1, 2]);
+      check(document.xpathEvaluate('[[1, 2], 3] ! data()'))
+          .isXPathSequence([1, 2, 3]);
+    });
   });
 
   group('fn:base-uri', () {

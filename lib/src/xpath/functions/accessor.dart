@@ -132,8 +132,9 @@ final fnString = XPathFunctionItem.overloaded(XmlName('fn:string'), {
 final fnData = XPathFunctionItem.overloaded(XmlName('fn:data'), {
   0: XPathFunctionItem.fn0(
     XmlName('fn:data'),
-    (context) =>
-        XPathSequence([_requireContextItem(context, 'fn:data').atomize()]),
+    (context) => XPathSequence(
+      XPathSequence.single(_requireContextItem(context, 'fn:data')).atomize(),
+    ),
   ),
   1: XPathFunctionItem.fn1(
     XmlName('fn:data'),

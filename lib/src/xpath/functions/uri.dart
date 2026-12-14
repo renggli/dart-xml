@@ -166,6 +166,12 @@ XPathSequence _fnCollection0(XPathContext context) {
 }
 
 String _resolveCollectionUri(XPathContext context, String uriStr) {
+  if (!_isValidUriReference(uriStr)) {
+    throw XPathEvaluationException(
+      XPathErrorCode.FODC0004,
+      'Invalid collection URI: $uriStr',
+    );
+  }
   final parsedUri = Uri.tryParse(uriStr);
   if (parsedUri == null) {
     throw XPathEvaluationException(
