@@ -5,6 +5,8 @@ import '../../xml/nodes/cdata.dart';
 import '../../xml/nodes/comment.dart';
 import '../../xml/nodes/declaration.dart';
 import '../../xml/nodes/doctype.dart';
+import '../../xml/nodes/document.dart';
+import '../../xml/nodes/document_fragment.dart';
 import '../../xml/nodes/element.dart';
 import '../../xml/nodes/node.dart';
 import '../../xml/nodes/processing.dart';
@@ -26,7 +28,8 @@ import '../utils/list_converter.dart';
 /// Extension to encode a stream of [XmlNode] lists into [XmlEvent] lists.
 extension XmlNodeEncoderExtension on Stream<List<XmlNode>> {
   /// Converts a sequence of [XmlNode] objects to [XmlEvent] objects.
-  Stream<List<XmlEvent>> toXmlEvents() => transform(const XmlNodeEncoder());
+  Stream<List<XmlEvent>> toXmlEvents() =>
+      cast<List<XmlNode>>().transform(const XmlNodeEncoder());
 }
 
 /// A converter that encodes a forest of [XmlNode] objects to a sequence of
@@ -53,6 +56,13 @@ class _XmlNodeEncoderSink
 
   @override
   void close() => sink.close();
+
+  @override
+  void visitDocument(XmlDocument node) => node.children.forEach(visit);
+
+  @override
+  void visitDocumentFragment(XmlDocumentFragment node) =>
+      node.children.forEach(visit);
 
   @override
   void visitElement(XmlElement node) {

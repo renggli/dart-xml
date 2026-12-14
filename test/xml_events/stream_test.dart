@@ -814,4 +814,30 @@ void main() {
       );
     });
   });
+  group('XmlNodeEncoder', () {
+    test('encodes XmlDocument children', () async {
+      final document = XmlDocument.parse(
+        '<?xml version="1.0"?><root><child>text</child></root>',
+      );
+      final expected = parseEvents(
+        '<?xml version="1.0"?><root><child>text</child></root>',
+      ).toList();
+      check(const XmlNodeEncoder().convert([document])).deepEquals(expected);
+      final streamed = await Stream.value([document])
+          .toXmlEvents()
+          .flatten()
+          .toList();
+      check(streamed).deepEquals(expected);
+    });
+    test('encodes XmlDocumentFragment children', () async {
+      final fragment = XmlDocumentFragment.parse('<a/>text<!--c--><b/>');
+      final expected = parseEvents('<a/>text<!--c--><b/>').toList();
+      check(const XmlNodeEncoder().convert([fragment])).deepEquals(expected);
+      final streamed = await Stream.value([fragment])
+          .toXmlEvents()
+          .flatten()
+          .toList();
+      check(streamed).deepEquals(expected);
+    });
+  });
 }
