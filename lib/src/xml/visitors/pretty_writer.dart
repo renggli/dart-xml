@@ -58,66 +58,71 @@ class XmlPrettyWriter extends XmlWriter {
 
   @override
   void visitDocument(XmlDocument node) {
-    buffer.write(indent * level);
-    writeIterable(normalizeText(node.children), newLine + indent * level);
+    final children = normalizeText(node.children);
+    if (children.isNotEmpty) {
+      buffer.write(indent * level);
+      writeIterable(children, newLine + indent * level);
+    }
   }
 
   @override
   void visitDocumentFragment(XmlDocumentFragment node) {
-    buffer.write(indent * level);
-    writeIterable(normalizeText(node.children), newLine + indent * level);
+    final children = normalizeText(node.children);
+    if (children.isNotEmpty) {
+      buffer.write(indent * level);
+      writeIterable(children, newLine + indent * level);
+    }
   }
 
   @override
   void visitElement(XmlElement node) {
     withNamespaceScope(node, () {
       final elementName = elementNameFor(node);
-      buffer.write(XmlToken.openElement);
-      visit(elementName);
-      writeAttributes(node);
-      if (node.children.isEmpty && node.isSelfClosing) {
-        if (spaceBeforeSelfClose != null && spaceBeforeSelfClose!(node)) {
-          buffer.write(' ');
-        }
-        buffer.write(XmlToken.closeEndElement);
-      } else {
-        buffer.write(XmlToken.closeElement);
-        if (node.children.isNotEmpty) {
-          final xmlSpace =
-              node.getAttribute('xml:space') ??
-              node.getAttribute(
-                'space',
-                namespaceUri: 'http://www.w3.org/XML/1998/namespace',
-              );
-          final shouldPreserve =
-              (preserveWhitespace != null && preserveWhitespace!(node)) ||
-              xmlSpace == 'preserve';
-          final shouldDefault = xmlSpace == 'default';
-          if (shouldPreserve) {
-            final wasPretty = pretty;
-            pretty = false;
-            try {
-              writeIterable(node.children);
-            } finally {
-              pretty = wasPretty;
-            }
-          } else if (shouldDefault && !pretty) {
-            final wasPretty = pretty;
-            pretty = true;
-            try {
-              _writePrettyChildren(node);
-            } finally {
-              pretty = wasPretty;
-            }
-          } else if (pretty) {
-            _writePrettyChildren(node);
-          } else {
-            writeIterable(node.children);
-          }
-        }
-        buffer.write(XmlToken.openEndElement);
+      final xmlSpace =
+          node.getAttribute('xml:space') ??
+          node.getAttribute(
+            'space',
+            namespaceUri: 'http://www.w3.org/XML/1998/namespace',
+          );
+      final shouldPreserve =
+          (preserveWhitespace != null && preserveWhitespace!(node)) ||
+          xmlSpace == 'preserve';
+      final shouldDefault = xmlSpace == 'default';
+      final wasPretty = pretty;
+      if (shouldPreserve) {
+        pretty = false;
+      } else if (shouldDefault) {
+        pretty = true;
+      }
+      try {
+        buffer.write(XmlToken.openElement);
         visit(elementName);
-        buffer.write(XmlToken.closeElement);
+        writeAttributes(node);
+        if (node.children.isEmpty && node.isSelfClosing) {
+          if (spaceBeforeSelfClose != null && spaceBeforeSelfClose!(node)) {
+            buffer.write(' ');
+          }
+          buffer.write(XmlToken.closeEndElement);
+        } else {
+          buffer.write(XmlToken.closeElement);
+          if (node.children.isNotEmpty) {
+            if (pretty) {
+              _writePrettyChildren(node);
+            } else {
+              level++;
+              try {
+                writeIterable(node.children);
+              } finally {
+                level--;
+              }
+            }
+          }
+          buffer.write(XmlToken.openEndElement);
+          visit(elementName);
+          buffer.write(XmlToken.closeElement);
+        }
+      } finally {
+        pretty = wasPretty;
       }
     });
   }
@@ -127,10 +132,13 @@ class XmlPrettyWriter extends XmlWriter {
       writeIterable(normalizeText(node.children));
     } else {
       level++;
-      buffer.write(newLine);
-      buffer.write(indent * level);
-      writeIterable(normalizeText(node.children), newLine + indent * level);
-      level--;
+      try {
+        buffer.write(newLine);
+        buffer.write(indent * level);
+        writeIterable(normalizeText(node.children), newLine + indent * level);
+      } finally {
+        level--;
+      }
       buffer.write(newLine);
       buffer.write(indent * level);
     }

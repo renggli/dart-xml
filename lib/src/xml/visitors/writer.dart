@@ -255,10 +255,11 @@ class XmlWriter with XmlVisitor {
                   ? const XmlName.namespace()
                   : XmlName.namespace(name: elementPrefix),
               elementUri,
-            ),
+            )..attachParent(node),
           );
         } else {
           final resolvedPrefix = _resolvePrefixForUri(
+            node,
             currentScope,
             declaredOnNode,
             repairs,
@@ -276,7 +277,9 @@ class XmlWriter with XmlVisitor {
       if (!declaredOnNode.contains('')) {
         currentScope[''] = '';
         declaredOnNode.add('');
-        repairs.add(XmlAttribute(const XmlName.namespace(), ''));
+        repairs.add(
+          XmlAttribute(const XmlName.namespace(), '')..attachParent(node),
+        );
       }
     }
 
@@ -293,6 +296,7 @@ class XmlWriter with XmlVisitor {
       if (attrPrefix == null || attrPrefix.isEmpty) {
         if (currentScope[''] == attrUri) continue;
         final resolvedPrefix = _resolvePrefixForUri(
+          node,
           currentScope,
           declaredOnNode,
           repairs,
@@ -307,16 +311,18 @@ class XmlWriter with XmlVisitor {
           ),
           attribute.value,
           attribute.attributeType,
-        );
+        )..attachParent(node);
       } else if (currentScope[attrPrefix] != attrUri) {
         if (!declaredOnNode.contains(attrPrefix)) {
           currentScope[attrPrefix] = attrUri;
           declaredOnNode.add(attrPrefix);
           repairs.add(
-            XmlAttribute(XmlName.namespace(name: attrPrefix), attrUri),
+            XmlAttribute(XmlName.namespace(name: attrPrefix), attrUri)
+              ..attachParent(node),
           );
         } else {
           final resolvedPrefix = _resolvePrefixForUri(
+            node,
             currentScope,
             declaredOnNode,
             repairs,
@@ -331,7 +337,7 @@ class XmlWriter with XmlVisitor {
             ),
             attribute.value,
             attribute.attributeType,
-          );
+          )..attachParent(node);
         }
       }
     }
@@ -350,6 +356,7 @@ class XmlWriter with XmlVisitor {
   }
 
   String _resolvePrefixForUri(
+    XmlElement node,
     Map<String, String> scope,
     Set<String> declaredOnNode,
     List<XmlAttribute> repairs,
@@ -367,7 +374,9 @@ class XmlWriter with XmlVisitor {
     final prefix = 'ns$counter';
     scope[prefix] = uri;
     declaredOnNode.add(prefix);
-    repairs.add(XmlAttribute(XmlName.namespace(name: prefix), uri));
+    repairs.add(
+      XmlAttribute(XmlName.namespace(name: prefix), uri)..attachParent(node),
+    );
     return prefix;
   }
 

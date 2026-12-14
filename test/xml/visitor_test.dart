@@ -240,12 +240,58 @@ void main() {
           '<root xml:space="preserve">'
           '<raw>  keep  </raw>'
           '<pretty xml:space="default">\n'
-          '  <a>1</a>\n'
-          '  <b>2</b>\n'
-          '</pretty>'
+          '    <a>1</a>\n'
+          '    <b>2</b>\n'
+          '  </pretty>'
           '</root>',
         );
       });
+      test('xml:space="default" deeply nested in preserve tracks level', () {
+        final input = XmlDocument.parse(
+          '<doc><root xml:space="preserve">'
+          '<wrapper><pretty xml:space="default"><a>1</a><b>2</b></pretty></wrapper>'
+          '</root></doc>',
+        );
+        check(input.toXmlString(pretty: true)).equals(
+          '<doc>\n'
+          '  <root xml:space="preserve">'
+          '<wrapper><pretty xml:space="default">\n'
+          '        <a>1</a>\n'
+          '        <b>2</b>\n'
+          '      </pretty></wrapper>'
+          '</root>\n'
+          '</doc>',
+        );
+      });
+      test(
+        'attributes respect preserveWhitespace and xml:space on same element',
+        () {
+          final preserved = XmlDocument.parse('<body a="1" b="2">text</body>');
+          check(
+            preserved.toXmlString(
+              pretty: true,
+              preserveWhitespace: (_) => true,
+              indentAttribute: (_) => true,
+            ),
+          ).equals('<body a="1" b="2">text</body>');
+
+          final restored = XmlDocument.parse(
+            '<root xml:space="preserve">'
+            '<pretty xml:space="default" a="1" b="2"><c/></pretty>'
+            '</root>',
+          );
+          check(
+            restored.toXmlString(pretty: true, indentAttribute: (_) => true),
+          ).equals(
+            '<root xml:space="preserve"><pretty\n'
+            '    xml:space="default"\n'
+            '    a="1"\n'
+            '    b="2">\n'
+            '    <c/>\n'
+            '  </pretty></root>',
+          );
+        },
+      );
       test('preserve non-XML Unicode spaces while pretty printing', () {
         const input = '<root>\u00A0שלום\u00A0עולם\u2003שלום\u00A0</root>';
         final document = XmlDocument.parse(input);
@@ -821,6 +867,24 @@ void main() {
             '</p:root>',
           );
         });
+        test('pretty printing with repairNamespaces and indentAttribute', () {
+          final element = XmlElement(
+            const XmlName.parts(
+              'child',
+              prefix: 'p',
+              namespaceUri: 'http://foo',
+            ),
+            [XmlAttribute(XmlName('a'), '1')],
+          );
+          final xml = element.toXmlString(
+            pretty: true,
+            repairNamespaces: true,
+            indentAttribute: (attr) => attr.parent!.attributes.first != attr,
+          );
+          check(xml).equals('<p:child a="1"\n  xmlns:p="http://foo"/>');
+          // Original DOM is untouched.
+          check(element.attributes.length).equals(1);
+        });
       });
     });
     group('document fragment', () {
@@ -838,6 +902,15 @@ void main() {
           XmlElement.tag('second'),
         ]);
         check(fragment.toXmlString(pretty: true)).equals('<first/>\n<second/>');
+      });
+      test('empty with positive level emits no leading indent', () {
+        check(XmlDocumentFragment([]).toXmlString(pretty: true, level: 2))
+            .equals('');
+        check(
+          XmlDocumentFragment([XmlText('  \n\t ')])
+              .toXmlString(pretty: true, level: 2),
+        ).equals('');
+        check(XmlDocument([]).toXmlString(pretty: true, level: 2)).equals('');
       });
     });
   });
