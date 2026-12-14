@@ -75,7 +75,10 @@ class XmlAnnotator {
 
   void _handleAttributes(XmlEvent event, String? buffer, int? start) {
     if (event is XmlStartElementEvent) {
+      if (event.attributes.length < 2) return;
       final names = <String>{};
+      final trackNamespaces = withNamespace || validateNamespace;
+      Set<(String, String)>? expandedNames;
       for (final attribute in event.attributes) {
         if (!names.add(attribute.name)) {
           throw XmlAttributeException.duplicateAttribute(
@@ -84,8 +87,22 @@ class XmlAnnotator {
             position: start,
           );
         }
+        if (trackNamespaces && attribute.namespacePrefix != null) {
+          final namespaceUri = _resolveNamespaceUri(attribute);
+          if (namespaceUri != null) {
+            expandedNames ??= <(String, String)>{};
+            if (!expandedNames.add((namespaceUri, attribute.localName))) {
+              throw XmlAttributeException.duplicateAttribute(
+                attribute.name,
+                buffer: buffer,
+                position: start,
+              );
+            }
+          }
+        }
       }
     } else if (event is XmlDeclarationEvent) {
+      if (event.attributes.length < 2) return;
       final names = <String>{};
       for (final attribute in event.attributes) {
         if (!names.add(attribute.name)) {
@@ -213,18 +230,24 @@ class XmlAnnotator {
     }
   }
 
-  // Attach and validate the namespace.
-  void _annotateNamespaceUri(XmlHasName name, String? buffer, int? start) {
+  // Resolves the namespace URI of a qualified name in the current scope.
+  String? _resolveNamespaceUri(XmlHasName name) {
     final namespacePrefix = name.namespacePrefix;
-    final namespaceUri =
-        // XML namespace.
-        namespacePrefix == ns.xml
+    return
+    // XML namespace.
+    namespacePrefix == ns.xml
         ? ns.xmlUri
         // XML namespace declaration.
         : namespacePrefix == ns.xmlns || name.qualifiedName == ns.xmlns
         ? ns.xmlnsUri
         // User defined namespace.
         : _namespaces[namespacePrefix]?.lastOrNull;
+  }
+
+  // Attach and validate the namespace.
+  void _annotateNamespaceUri(XmlHasName name, String? buffer, int? start) {
+    final namespacePrefix = name.namespacePrefix;
+    final namespaceUri = _resolveNamespaceUri(name);
     if (withNamespace && namespaceUri != null) {
       name.attachNamespace(namespaceUri);
     }

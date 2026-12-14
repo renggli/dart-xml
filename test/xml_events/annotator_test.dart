@@ -304,6 +304,95 @@ void main() {
         ),
       );
     });
+    test(
+      'duplicate namespace-equivalent attribute with withNamespace',
+      () async {
+        await verifyError(
+          '<a xmlns:p="urn:1" xmlns:q="urn:1" p:x="1" q:x="2"/>',
+          iterable: (input) =>
+              parseEvents(input, validateAttributes: true, withNamespace: true),
+          stream: (input) =>
+              input.toXmlEvents(validateAttributes: true, withNamespace: true),
+          codec: XmlEventCodec(validateAttributes: true, withNamespace: true),
+          matcher: isXmlAttributeException(
+            message: 'Duplicate attribute "q:x"',
+            attributeName: 'q:x',
+            position: 0,
+          ),
+        );
+      },
+    );
+    test(
+      'duplicate namespace-equivalent attribute with validateNamespace only',
+      () async {
+        await verifyError(
+          '<a xmlns:p="urn:1" xmlns:q="urn:1" p:x="1" q:x="2"/>',
+          iterable: (input) => parseEvents(
+            input,
+            validateAttributes: true,
+            validateNamespace: true,
+          ),
+          stream: (input) => input.toXmlEvents(
+            validateAttributes: true,
+            validateNamespace: true,
+          ),
+          codec: XmlEventCodec(
+            validateAttributes: true,
+            validateNamespace: true,
+          ),
+          matcher: isXmlAttributeException(
+            message: 'Duplicate attribute "q:x"',
+            attributeName: 'q:x',
+            position: 0,
+          ),
+        );
+      },
+    );
+    test('duplicate namespace-equivalent attribute from ancestor scope', () async {
+      await verifyError(
+        '<root xmlns:p="urn:1"><child xmlns:q="urn:1" p:x="1" q:x="2"/></root>',
+        iterable: (input) =>
+            parseEvents(input, validateAttributes: true, withNamespace: true),
+        stream: (input) =>
+            input.toXmlEvents(validateAttributes: true, withNamespace: true),
+        codec: XmlEventCodec(validateAttributes: true, withNamespace: true),
+        matcher: isXmlAttributeException(
+          message: 'Duplicate attribute "q:x"',
+          attributeName: 'q:x',
+          position: 22,
+        ),
+      );
+    });
+    test('distinct namespaces or unprefixed attribute are allowed', () {
+      check(
+        () => parseEvents(
+          '<a xmlns:p="urn:1" xmlns:q="urn:2" p:x="1" q:x="2"/>',
+          validateAttributes: true,
+          validateNamespace: true,
+          withNamespace: true,
+        ).toList(),
+      ).returnsNormally();
+      check(
+        () => parseEvents(
+          '<a xmlns="urn:1" xmlns:p="urn:1" x="1" p:x="2"/>',
+          validateAttributes: true,
+          validateNamespace: true,
+          withNamespace: true,
+        ).toList(),
+      ).returnsNormally();
+      check(
+        () => XmlDocument.parse(
+          '<a xmlns:p="urn:1" xmlns:q="urn:1" p:x="1" q:x="2"/>',
+          validateAttributes: true,
+        ),
+      ).throws<XmlAttributeException>().which(
+        isXmlAttributeException(
+          message: 'Duplicate attribute "q:x"',
+          attributeName: 'q:x',
+          position: 0,
+        ),
+      );
+    });
   });
   group('withBuffer', () {
     const input = '<a><b c="d"/><e:f>g</e:f></h>';
