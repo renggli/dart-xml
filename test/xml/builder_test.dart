@@ -1246,6 +1246,59 @@ void main() {
           .throws<ArgumentError>();
     },
   );
+  test('shadowed prefix count stays accurate across eviction and reuse', () {
+    const uriA = 'http://a.example.com/';
+    const uriB = 'http://b.example.com/';
+    const xmlUri = 'http://www.w3.org/XML/1998/namespace';
+    final builder = XmlBuilder(autoDeclareNamespaces: true);
+    builder.element(
+      'outer',
+      namespaceUris: {null: uriA},
+      nest: () {
+        builder.element(
+          'undeclared',
+          namespaceUris: {null: ''},
+          nest: () {
+            // Auto-declares default on top of undeclaration (shadows null),
+            // then evicts it when nest declares an explicit default namespace.
+            builder.element(
+              'inner',
+              namespaceUri: uriA,
+              nest: () {
+                builder.namespaceUri(null, uriB);
+              },
+            );
+            // Outside inner, uriA is still shadowed by undeclared's xmlns="".
+            builder.element('after', namespaceUri: uriA);
+          },
+        );
+      },
+    );
+    final doc1 = builder.buildDocument();
+    check(doc1.toXmlString()).equals(
+      '<outer xmlns="$uriA">'
+      '<undeclared xmlns="">'
+      '<ns0:inner xmlns="$uriB" xmlns:ns0="$uriA"/>'
+      '<after xmlns="$uriA"/>'
+      '</undeclared>'
+      '</outer>',
+    );
+    assertDocumentTreeInvariants(doc1);
+
+    // Reusing the same builder still resolves built-in xml namespace and
+    // removes xml:* attributes cleanly.
+    builder.element(
+      'root',
+      nest: () {
+        builder.attribute('lang', 'en', namespacePrefix: 'xml');
+        builder.attribute('space', 'preserve', namespaceUri: xmlUri);
+        builder.attribute('lang', null, namespacePrefix: 'xml');
+      },
+    );
+    final doc2 = builder.buildDocument();
+    check(doc2.toXmlString()).equals('<root xml:space="preserve"/>');
+    assertDocumentTreeInvariants(doc2);
+  });
   test('autoDeclareNamespaces avoids reserved xml/xmlns inline prefix', () {
     const uri = 'http://example.com/';
     final builder = XmlBuilder(autoDeclareNamespaces: true);

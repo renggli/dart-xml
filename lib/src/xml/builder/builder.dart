@@ -52,8 +52,18 @@ class XmlBuilder {
   // The namespace definitions by prefix.
   final _namespacePrefixes = <String?, List<NamespaceDefinition>>{};
 
-  // The namespece definitions by URI.
+  // The namespace definitions by URI.
   final _namespaceUris = <String?, List<NamespaceDefinition>>{};
+
+  // Number of currently active prefix bindings that shadow an outer binding.
+  var _shadowedPrefixCount = 0;
+
+  // Built-in binding for the reserved `xml` namespace.
+  static final _xmlDefinition = NamespaceDefinition(
+    attribute: XmlAttribute(const XmlName.namespace(name: ns.xml), ns.xmlUri),
+    prefix: ns.xml,
+    uri: ns.xmlUri,
+  );
 
   /// Whether the builder should perform namespace optimization.
   ///
@@ -269,7 +279,13 @@ class XmlBuilder {
     } finally {
       // Cleanup the namespace lookup caches.
       for (final namespaceDefinition in nodeDefinition.namespaceDefinitions) {
-        _namespacePrefixes[namespaceDefinition.prefix]?.removeLast();
+        final prefixList = _namespacePrefixes[namespaceDefinition.prefix];
+        if (prefixList != null) {
+          prefixList.removeLast();
+          if (prefixList.isNotEmpty) {
+            _shadowedPrefixCount--;
+          }
+        }
         _namespaceUris[namespaceDefinition.uri]?.removeLast();
       }
       _nodes.removeLast();
@@ -433,7 +449,14 @@ class XmlBuilder {
       isAutoDeclared: isAutoDeclared,
     );
     nodeDefinition.namespaceDefinitions.add(definition);
-    _namespacePrefixes.putIfAbsent(normalizedPrefix, () => []).add(definition);
+    final prefixList = _namespacePrefixes.putIfAbsent(
+      normalizedPrefix,
+      () => [],
+    );
+    if (prefixList.isNotEmpty) {
+      _shadowedPrefixCount++;
+    }
+    prefixList.add(definition);
     _namespaceUris.putIfAbsent(normalizedUri, () => []).add(definition);
   }
 
@@ -443,7 +466,12 @@ class XmlBuilder {
   ) {
     nodeDefinition.attributes.remove(definition.attribute.name.qualified);
     nodeDefinition.namespaceDefinitions.remove(definition);
-    _namespacePrefixes[definition.prefix]?.remove(definition);
+    final prefixList = _namespacePrefixes[definition.prefix];
+    if (prefixList != null && prefixList.remove(definition)) {
+      if (prefixList.isNotEmpty) {
+        _shadowedPrefixCount--;
+      }
+    }
     _namespaceUris[definition.uri]?.remove(definition);
   }
 
@@ -505,14 +533,8 @@ class XmlBuilder {
     _nodes.clear();
     _namespacePrefixes.clear();
     _namespaceUris.clear();
+    _shadowedPrefixCount = 0;
     _nodes.add(NodeDefinition());
-    final xmlDefinition = NamespaceDefinition(
-      attribute: XmlAttribute(const XmlName.namespace(name: ns.xml), ns.xmlUri),
-      prefix: ns.xml,
-      uri: ns.xmlUri,
-    );
-    _namespacePrefixes[ns.xml] = [xmlDefinition];
-    _namespaceUris[ns.xmlUri] = [xmlDefinition];
   }
 
   // Internal method to build a name.
@@ -531,7 +553,7 @@ class XmlBuilder {
     final (prefix: namePrefix, local: localName) = splitQualifiedName(name);
     if (prefix != null) {
       final normalizedPrefix = prefix.isEmpty ? null : prefix;
-      definition = _namespacePrefixes[normalizedPrefix]?.lastOrNull;
+      definition = _lookupNamespacePrefix(normalizedPrefix);
       if (definition == null || definition.uri == null) {
         throw ArgumentError('Undefined namespace prefix: $prefix');
       }
@@ -551,7 +573,7 @@ class XmlBuilder {
         );
       }
     } else {
-      definition = _namespacePrefixes[namePrefix]?.lastOrNull;
+      definition = _lookupNamespacePrefix(namePrefix);
     }
     if (definition != null) {
       definition.isUsed = true;
@@ -605,7 +627,7 @@ class XmlBuilder {
     NamespaceDefinition? definition;
     if (prefix != null) {
       final normalizedPrefix = prefix.isEmpty ? null : prefix;
-      definition = _namespacePrefixes[normalizedPrefix]?.lastOrNull;
+      definition = _lookupNamespacePrefix(normalizedPrefix);
       if (definition == null || definition.uri == null) return null;
     } else if (uri != null) {
       definition = _lookupNamespaceUri(uri);
@@ -616,20 +638,30 @@ class XmlBuilder {
     return XmlName.parts(localName, prefix: definition.prefix).qualified;
   }
 
+  // Internal method to look up a namespace binding by prefix.
+  NamespaceDefinition? _lookupNamespacePrefix(String? prefix) =>
+      prefix == ns.xml
+      ? _xmlDefinition
+      : _namespacePrefixes[prefix]?.lastOrNull;
+
   // Internal method to look up an unshadowed namespace binding by URI.
   NamespaceDefinition? _lookupNamespaceUri(String uri) {
     final definitions = _namespaceUris[uri];
-    if (definitions == null) return null;
-    for (var i = definitions.length - 1; i >= 0; i--) {
-      final definition = definitions[i];
-      if (identical(
-        _namespacePrefixes[definition.prefix]?.lastOrNull,
-        definition,
-      )) {
-        return definition;
+    if (definitions != null && definitions.isNotEmpty) {
+      if (_shadowedPrefixCount == 0) {
+        return definitions.last;
+      }
+      for (var i = definitions.length - 1; i >= 0; i--) {
+        final definition = definitions[i];
+        if (identical(
+          _namespacePrefixes[definition.prefix]?.lastOrNull,
+          definition,
+        )) {
+          return definition;
+        }
       }
     }
-    return null;
+    return uri == ns.xmlUri ? _xmlDefinition : null;
   }
 
   // Internal method to add children to the current element.
