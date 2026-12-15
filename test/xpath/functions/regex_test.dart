@@ -490,6 +490,14 @@ void main() {
         '</fn:analyze-string-result>',
       );
 
+      final fullMatchFallback = analyzeXPathString('abxx', r'(a)(b)x$|(a)(b)');
+      check(fullMatchFallback.node.toXmlString()).equals(
+        '<fn:analyze-string-result xmlns:fn="http://www.w3.org/2005/xpath-functions">'
+        '<fn:match><fn:group nr="3">a</fn:group><fn:group nr="4">b</fn:group></fn:match>'
+        '<fn:non-match>xx</fn:non-match>'
+        '</fn:analyze-string-result>',
+      );
+
       final anchoredSurrogate = analyzeXPathString('😀ab😀', r'^(x)(y)|(a)(b)');
       check(anchoredSurrogate.node.toXmlString()).equals(
         '<fn:analyze-string-result xmlns:fn="http://www.w3.org/2005/xpath-functions">'

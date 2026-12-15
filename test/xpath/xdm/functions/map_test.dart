@@ -118,6 +118,10 @@ void main() {
           const XPathDouble(double.nan),
         ),
       ).isTrue;
+      final nan1 = XPathDouble(double.parse('NaN'));
+      final nan2 = XPathDouble(double.parse('NaN'));
+      check(XPathMap.sameKey(nan1, nan2)).isTrue;
+      check(XPathMap.sameKey(nan1, const XPathDouble(1.0))).isFalse;
       check(XPathMap.sameKey(const XPathDouble(double.nan), XPathInteger.zero))
           .isFalse;
       check(
