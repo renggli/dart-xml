@@ -735,6 +735,7 @@ void main() {
         XmlTextEvent('second'),
         XmlEndElementEvent('outer'),
       ];
+      // ignore: deprecated_member_use_from_same_package
       final actual = const XmlWithParentEvents().convert(
         const XmlNormalizeEvents().convert(input),
       );
@@ -751,6 +752,7 @@ void main() {
         XmlEndElementEvent('outer'),
       ];
       final actual = const XmlNormalizeEvents().convert(
+        // ignore: deprecated_member_use_from_same_package
         const XmlWithParentEvents().convert(input),
       );
       check(actual).length.equals(3);

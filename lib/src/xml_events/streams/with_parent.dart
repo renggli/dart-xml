@@ -27,10 +27,15 @@ extension XmlWithParentEventsExtension on Stream<List<XmlEvent>> {
     'or `Stream<String>.toXmlEvents(withParent: true)` instead.',
   )
   Stream<List<XmlEvent>> withParentEvents() =>
+      // ignore: deprecated_member_use_from_same_package
       transform(const XmlWithParentEvents());
 }
 
 /// A converter that annotates [XmlEvent] objects with their parent events.
+@Deprecated(
+  'Use `parseEvents(String input, withParent: true)` '
+  'or `Stream<String>.toXmlEvents(withParent: true)` instead.',
+)
 class XmlWithParentEvents extends XmlListConverter<XmlEvent, XmlEvent> {
   /// Creates a converter that annotates XML events with their parent events.
   const new();

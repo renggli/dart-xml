@@ -44,7 +44,10 @@ export 'src/xml_events/streams/normalizer.dart'
 export 'src/xml_events/streams/subtree_selector.dart'
     show XmlSubtreeSelector, XmlSubtreeSelectorExtension;
 export 'src/xml_events/streams/with_parent.dart'
-    show XmlWithParentEvents, XmlWithParentEventsExtension;
+    show
+        // ignore: deprecated_member_use_from_same_package
+        XmlWithParentEvents,
+        XmlWithParentEventsExtension;
 export 'src/xml_events/utils/event_attribute.dart' show XmlEventAttribute;
 export 'src/xml_events/visitor.dart' show XmlEventVisitor;
 
