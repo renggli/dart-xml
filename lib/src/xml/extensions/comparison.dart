@@ -45,7 +45,7 @@ extension XmlComparisonExtension on XmlNode {
   /// allocations (intermediate lists) since this code might be called a lot.
   XmlDocumentPosition compareDocumentPosition(XmlNode other) {
     // Identical nodes have a position difference of 0.
-    if (this == other) return const XmlDocumentPosition(0);
+    if (this == other) return const XmlDocumentPosition._(0);
 
     var thisNode = this;
     var otherNode = other;
@@ -82,7 +82,7 @@ extension XmlComparisonExtension on XmlNode {
               .compareTo(identityHashCode(otherNamespace));
           if (cmp == 0) cmp = 1;
         }
-        return XmlDocumentPosition(
+        return XmlDocumentPosition._(
           XmlDocumentPosition._implementationSpecific |
               (cmp < 0
                   ? XmlDocumentPosition._following
@@ -90,13 +90,13 @@ extension XmlComparisonExtension on XmlNode {
         );
       }
       if (thisNamespace != null && otherAttribute != null) {
-        return const XmlDocumentPosition(
+        return const XmlDocumentPosition._(
           XmlDocumentPosition._implementationSpecific |
               XmlDocumentPosition._following,
         );
       }
       if (thisAttribute != null && otherNamespace != null) {
-        return const XmlDocumentPosition(
+        return const XmlDocumentPosition._(
           XmlDocumentPosition._implementationSpecific |
               XmlDocumentPosition._preceding,
         );
@@ -105,27 +105,27 @@ extension XmlComparisonExtension on XmlNode {
           thisAttribute == null &&
           otherNamespace == null &&
           otherAttribute == null) {
-        return const XmlDocumentPosition(
+        return const XmlDocumentPosition._(
           XmlDocumentPosition._contains | XmlDocumentPosition._preceding,
         );
       }
       if (thisNamespace == null &&
           thisAttribute == null &&
           (otherNamespace != null || otherAttribute != null)) {
-        return const XmlDocumentPosition(
+        return const XmlDocumentPosition._(
           XmlDocumentPosition._containedBy | XmlDocumentPosition._following,
         );
       }
       if (thisAttribute != null && otherAttribute != null) {
         for (final attr in thisNode.attributes) {
           if (attr == thisAttribute) {
-            return const XmlDocumentPosition(
+            return const XmlDocumentPosition._(
               XmlDocumentPosition._implementationSpecific |
                   XmlDocumentPosition._following,
             );
           }
           if (attr == otherAttribute) {
-            return const XmlDocumentPosition(
+            return const XmlDocumentPosition._(
               XmlDocumentPosition._implementationSpecific |
                   XmlDocumentPosition._preceding,
             );
@@ -133,7 +133,7 @@ extension XmlComparisonExtension on XmlNode {
         }
       }
       if (thisAttribute != null && otherAttribute == null) {
-        return const XmlDocumentPosition(
+        return const XmlDocumentPosition._(
           XmlDocumentPosition._contains | XmlDocumentPosition._preceding,
         );
       }
@@ -147,13 +147,13 @@ extension XmlComparisonExtension on XmlNode {
       for (var i = 0; i < children.length; i++) {
         final child = children[i];
         if (identical(child, thisNode)) {
-          return const XmlDocumentPosition(XmlDocumentPosition._following);
+          return const XmlDocumentPosition._(XmlDocumentPosition._following);
         }
         if (identical(child, otherNode)) {
-          return const XmlDocumentPosition(XmlDocumentPosition._preceding);
+          return const XmlDocumentPosition._(XmlDocumentPosition._preceding);
         }
       }
-      return const XmlDocumentPosition(
+      return const XmlDocumentPosition._(
         XmlDocumentPosition._disconnected |
             XmlDocumentPosition._implementationSpecific |
             XmlDocumentPosition._preceding,
@@ -173,9 +173,9 @@ extension XmlComparisonExtension on XmlNode {
       }
       if (ancestorThis == ancestorOther) {
         if (otherAttribute != null || otherNamespace != null) {
-          return const XmlDocumentPosition(XmlDocumentPosition._preceding);
+          return const XmlDocumentPosition._(XmlDocumentPosition._preceding);
         }
-        return const XmlDocumentPosition(
+        return const XmlDocumentPosition._(
           XmlDocumentPosition._contains | XmlDocumentPosition._preceding,
         );
       }
@@ -186,9 +186,9 @@ extension XmlComparisonExtension on XmlNode {
       }
       if (ancestorThis == ancestorOther) {
         if (thisAttribute != null || thisNamespace != null) {
-          return const XmlDocumentPosition(XmlDocumentPosition._following);
+          return const XmlDocumentPosition._(XmlDocumentPosition._following);
         }
-        return const XmlDocumentPosition(
+        return const XmlDocumentPosition._(
           XmlDocumentPosition._containedBy | XmlDocumentPosition._following,
         );
       }
@@ -205,7 +205,7 @@ extension XmlComparisonExtension on XmlNode {
     // If there is no common parent, the nodes belong to disconnected trees.
     final parent = ancestorThis.parent;
     if (parent == null || ancestorThis.parent != ancestorOther.parent) {
-      return XmlDocumentPosition(
+      return XmlDocumentPosition._(
         XmlDocumentPosition._disconnected |
             XmlDocumentPosition._implementationSpecific |
             (identityHashCode(ancestorThis) < identityHashCode(ancestorOther)
@@ -219,15 +219,15 @@ extension XmlComparisonExtension on XmlNode {
     for (var i = 0; i < children.length; i++) {
       final child = children[i];
       if (identical(child, ancestorThis)) {
-        return const XmlDocumentPosition(XmlDocumentPosition._following);
+        return const XmlDocumentPosition._(XmlDocumentPosition._following);
       }
       if (identical(child, ancestorOther)) {
-        return const XmlDocumentPosition(XmlDocumentPosition._preceding);
+        return const XmlDocumentPosition._(XmlDocumentPosition._preceding);
       }
     }
 
     // Default fallback (should not be reached).
-    return const XmlDocumentPosition(
+    return const XmlDocumentPosition._(
       XmlDocumentPosition._disconnected |
           XmlDocumentPosition._implementationSpecific |
           XmlDocumentPosition._preceding,
@@ -263,9 +263,6 @@ extension type const XmlDocumentPosition._(
   /// The underlying bitmask value.
   int value,
 ) {
-  /// Creates a document position from a bitmask [value].
-  const new(int value) : this._(value);
-
   /// The two nodes are in different documents or different trees in the same document.
   static const int _disconnected = 1;
 
