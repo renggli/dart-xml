@@ -57,6 +57,105 @@ abstract base class XPathType {
 
   @override
   String toString() => name;
+
+  /// Returns the standard [XPathType] for [name], or `null` if unknown.
+  static XPathType? tryParse(String name) => standardTypes[name];
+
+  /// The empty sequence type (`empty-sequence()`).
+  static const XPathType emptySequence = xsEmptySequence;
+
+  /// The root item type (`item()`).
+  static const XPathType item = xsItem;
+
+  /// The generic node type (`node()`).
+  static const XPathType node = xsNode;
+
+  /// The document node type (`document-node()`).
+  static const XPathType document = xsDocument;
+
+  /// The element node type (`element()`).
+  static const XPathType element = xsElement;
+
+  /// The attribute node type (`attribute()`).
+  static const XPathType attribute = xsAttribute;
+
+  /// The text node type (`text()`).
+  static const XPathType text = xsText;
+
+  /// The comment node type (`comment()`).
+  static const XPathType comment = xsComment;
+
+  /// The processing instruction node type (`processing-instruction()`).
+  static const XPathType processingInstruction = xsProcessingInstruction;
+
+  /// The namespace node type (`namespace-node()`).
+  static const XPathType namespace = xsNamespace;
+
+  /// The generic function type (`function(*)`).
+  static const XPathType function = xsFunction;
+
+  /// The generic map type (`map(*)`).
+  static const XPathType map = xsMap;
+
+  /// The generic array type (`array(*)`).
+  static const XPathType array = xsArray;
+
+  /// The root atomic type (`xs:anyAtomicType`).
+  static const XPathType anyAtomicType = xsAnyAtomicType;
+
+  /// The untyped atomic type (`xs:untypedAtomic`).
+  static const XPathType untypedAtomic = xsUntypedAtomic;
+
+  /// The string type (`xs:string`).
+  static const XPathType string = xsString;
+
+  /// The boolean type (`xs:boolean`).
+  static const XPathType boolean = xsBoolean;
+
+  /// The base64-encoded binary type (`xs:base64Binary`).
+  static const XPathType base64Binary = xsBase64Binary;
+
+  /// The hex-encoded binary type (`xs:hexBinary`).
+  static const XPathType hexBinary = xsHexBinary;
+
+  /// The URI type (`xs:anyURI`).
+  static const XPathType anyUri = xsAnyURI;
+
+  /// The qualified name type (`xs:QName`).
+  static const XPathType qName = xsQName;
+
+  /// The numeric supertype (`xs:numeric`).
+  static const XPathType numeric = xsNumeric;
+
+  /// The double-precision floating-point type (`xs:double`).
+  static const XPathType double = xsDouble;
+
+  /// The single-precision floating-point type (`xs:float`).
+  static const XPathType float = xsFloat;
+
+  /// The exact decimal type (`xs:decimal`).
+  static const XPathType decimal = xsDecimal;
+
+  /// The arbitrary-precision integer type (`xs:integer`).
+  static const XPathType integer = xsInteger;
+
+  /// The date and time type (`xs:dateTime`).
+  static const XPathType dateTime = xsDateTime;
+
+  /// The calendar date type (`xs:date`).
+  static const XPathType date = xsDate;
+
+  /// The time of day type (`xs:time`).
+  static const XPathType time = xsTime;
+
+  /// The generic duration type (`xs:duration`).
+  static const XPathType duration = xsDuration;
+
+  /// The year-month duration type (`xs:yearMonthDuration`).
+  static const XPathType yearMonthDuration = xsYearMonthDuration;
+
+  /// The day-time duration type (`xs:dayTimeDuration`).
+  static const XPathType dayTimeDuration = xsDayTimeDuration;
 }
 
 /// Sequence type with item type and cardinality constraint.

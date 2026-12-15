@@ -569,5 +569,47 @@ void main() {
       check(fn1 == fn3).isFalse;
       check(fn1.hashCode).equals(fn2.hashCode);
     });
+
+    test('static constants and tryParse lookup', () {
+      check(XPathType.emptySequence).identicalTo(xsEmptySequence);
+      check(XPathType.item).identicalTo(xsItem);
+      check(XPathType.node).identicalTo(xsNode);
+      check(XPathType.document).identicalTo(xsDocument);
+      check(XPathType.element).identicalTo(xsElement);
+      check(XPathType.attribute).identicalTo(xsAttribute);
+      check(XPathType.text).identicalTo(xsText);
+      check(XPathType.comment).identicalTo(xsComment);
+      check(XPathType.processingInstruction)
+          .identicalTo(xsProcessingInstruction);
+      check(XPathType.namespace).identicalTo(xsNamespace);
+      check(XPathType.function).identicalTo(xsFunction);
+      check(XPathType.map).identicalTo(xsMap);
+      check(XPathType.array).identicalTo(xsArray);
+      check(XPathType.anyAtomicType).identicalTo(xsAnyAtomicType);
+      check(XPathType.untypedAtomic).identicalTo(xsUntypedAtomic);
+      check(XPathType.string).identicalTo(xsString);
+      check(XPathType.boolean).identicalTo(xsBoolean);
+      check(XPathType.base64Binary).identicalTo(xsBase64Binary);
+      check(XPathType.hexBinary).identicalTo(xsHexBinary);
+      check(XPathType.anyUri).identicalTo(xsAnyURI);
+      check(XPathType.qName).identicalTo(xsQName);
+      check(XPathType.numeric).identicalTo(xsNumeric);
+      check(XPathType.double).identicalTo(xsDouble);
+      check(XPathType.float).identicalTo(xsFloat);
+      check(XPathType.decimal).identicalTo(xsDecimal);
+      check(XPathType.integer).identicalTo(xsInteger);
+      check(XPathType.dateTime).identicalTo(xsDateTime);
+      check(XPathType.date).identicalTo(xsDate);
+      check(XPathType.time).identicalTo(xsTime);
+      check(XPathType.duration).identicalTo(xsDuration);
+      check(XPathType.yearMonthDuration).identicalTo(xsYearMonthDuration);
+      check(XPathType.dayTimeDuration).identicalTo(xsDayTimeDuration);
+
+      check(XPathType.tryParse('xs:integer')).identicalTo(XPathType.integer);
+      check(XPathType.tryParse('integer')).identicalTo(XPathType.integer);
+      check(XPathType.tryParse('Q{http://www.w3.org/2001/XMLSchema}string'))
+          .identicalTo(XPathType.string);
+      check(XPathType.tryParse('unknown')).isNull;
+    });
   });
 }
