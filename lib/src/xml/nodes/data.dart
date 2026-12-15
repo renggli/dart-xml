@@ -10,10 +10,10 @@ abstract class XmlData extends XmlNode with XmlHasParent<XmlNode> {
   @override
   String value;
 
-  @Deprecated('Use `XmlData.value` getter instead')
+  @Deprecated('Use `value` getter instead')
   @override
   String get text => value;
 
-  @Deprecated('Use `XmlData.value` setter instead')
+  @Deprecated('Use `value` setter instead')
   set text(String text) => value = text;
 }

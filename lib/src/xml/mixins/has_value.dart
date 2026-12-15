@@ -15,8 +15,8 @@ mixin XmlValueBase {
   /// The concatenated text of this node or its descendants.
   /// text, CDATA, and comment nodes return the textual value of the node.
   @Deprecated(
-    'Use [value] to access the textual content of this node, or '
-    '[innerText] to access the textual content of its descendants.',
+    'Use `value` to access the textual content of this node, or '
+    '`innerText` to access the textual content of its descendants.',
   )
   String get text => XmlStringExtension(this as XmlNode).innerText;
 }

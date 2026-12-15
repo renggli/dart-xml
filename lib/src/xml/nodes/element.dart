@@ -38,7 +38,7 @@ class XmlElement extends XmlNode
     this.children.addAll(children);
   }
 
-  /// Creates an element with the qualified [name], and with optional
+  /// Creates an element with the [qualifiedName], and with optional
   /// [attributes] and [children].
   new tag(
     String qualifiedName, {
