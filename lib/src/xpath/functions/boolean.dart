@@ -14,13 +14,13 @@ import '../xdm/sequence.dart';
 final fnBoolean = XPathFunctionItem.fn1(XmlName('fn:boolean'), _fnBoolean);
 
 XPathSequence _fnBoolean(XPathContext context, XPathSequence arg) =>
-    XPathSequence.single(XPathBoolean(arg.ebv));
+    XPathSequence.single(XPathBoolean(arg.effectiveBooleanValue));
 
 /// https://www.w3.org/TR/xpath-functions-31/#func-not
 final fnNot = XPathFunctionItem.fn1(XmlName('fn:not'), _fnNot);
 
 XPathSequence _fnNot(XPathContext context, XPathSequence arg) =>
-    XPathSequence.single(XPathBoolean(!arg.ebv));
+    XPathSequence.single(XPathBoolean(!arg.effectiveBooleanValue));
 
 /// https://www.w3.org/TR/xpath-functions-31/#func-true
 final fnTrue = XPathFunctionItem.fn0(XmlName('fn:true'), _fnTrue);

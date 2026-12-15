@@ -16,7 +16,6 @@ void main() {
       check(empty.isNotEmpty).isFalse;
       check(empty.length).equals(0);
       check(empty.singleOrNull).isNull;
-      check(empty.ebv).isFalse;
       check(empty.effectiveBooleanValue).isFalse;
       check(empty.hasCardinality(XPathCardinality.zeroOrMore)).isTrue;
       check(empty.hasCardinality(XPathCardinality.zeroOrOne)).isTrue;
@@ -34,7 +33,6 @@ void main() {
       check(seq.isNotEmpty).isTrue;
       check(seq.length).equals(1);
       check(seq.singleOrNull).equals(item);
-      check(seq.ebv).isTrue;
       check(seq.effectiveBooleanValue).isTrue;
       check(seq.hasCardinality(XPathCardinality.zeroOrMore)).isTrue;
       check(seq.hasCardinality(XPathCardinality.zeroOrOne)).isTrue;
@@ -45,8 +43,8 @@ void main() {
     });
 
     test('singletons', () {
-      check(XPathSequence.trueSequence.ebv).isTrue;
-      check(XPathSequence.falseSequence.ebv).isFalse;
+      check(XPathSequence.trueSequence.effectiveBooleanValue).isTrue;
+      check(XPathSequence.falseSequence.effectiveBooleanValue).isFalse;
       check(XPathSequence.emptyMap.singleOrNull).equals(XPathMap.empty);
       check(XPathSequence.emptyArray.singleOrNull).equals(XPathArray.empty);
     });
@@ -162,16 +160,16 @@ void main() {
           .deepEquals(['a', 'b', 'c']);
     });
 
-    test('ebv with node sequence and multi-item error', () {
+    test('effectiveBooleanValue with node sequence and multi-item error', () {
       final node = XPathNode(XmlElement(XmlName('a')));
       final nodeSeq = XPathSequence([node, node]);
-      check(nodeSeq.ebv).isTrue;
+      check(nodeSeq.effectiveBooleanValue).isTrue;
 
       final strSeq = XPathSequence([
         const XPathString('a'),
         const XPathString('b'),
       ]);
-      check(() => strSeq.ebv)
+      check(() => strSeq.effectiveBooleanValue)
           .throws<XPathEvaluationException>()
           .which(isXPathEvaluationException());
     });
@@ -251,17 +249,17 @@ void main() {
       ).isA<Iterable<dynamic>>().deepEquals(['a', 1]);
     });
 
-    test('ebv on single-element range sequence', () {
+    test('effectiveBooleanValue on single-element range sequence', () {
       final range = XPathSequence.range(
         XPathInteger.fromInt(1),
         XPathInteger.fromInt(1),
       );
-      check(range.ebv).isTrue;
+      check(range.effectiveBooleanValue).isTrue;
       final rangeZero = XPathSequence.range(
         XPathInteger.fromInt(0),
         XPathInteger.fromInt(0),
       );
-      check(rangeZero.ebv).isFalse;
+      check(rangeZero.effectiveBooleanValue).isFalse;
     });
   });
 }

@@ -125,7 +125,7 @@ sealed class XPathSequence extends Iterable<XPathItem> {
   XPathItem? get singleOrNull;
 
   /// The effective boolean value (EBV) per W3C XPath 3.1 §2.4.3.
-  bool get ebv {
+  bool get effectiveBooleanValue {
     final it = iterator;
     if (!it.moveNext()) return false;
     final first = it.current;
@@ -138,9 +138,6 @@ sealed class XPathSequence extends Iterable<XPathItem> {
       'Invalid EBV for sequence of length > 1',
     );
   }
-
-  /// The effective boolean value (EBV) of this sequence.
-  bool get effectiveBooleanValue => ebv;
 
   /// The XML nodes contained in this sequence.
   Iterable<XmlNode> get nodes => whereType<XPathNode>().map((n) => n.node);
@@ -256,7 +253,7 @@ class _XPathEmptySequence extends XPathSequence {
   Iterable<XPathAtomic> atomize() => const <XPathAtomic>[];
 
   @override
-  bool get ebv => false;
+  bool get effectiveBooleanValue => false;
 
   @override
   bool hasCardinality(XPathCardinality cardinality) =>
@@ -315,7 +312,8 @@ class _XPathSingleSequence extends XPathSequence {
   Object? toValue() => _item.toValue();
 
   @override
-  bool get ebv => _item is XPathNode || _item.effectiveBooleanValue;
+  bool get effectiveBooleanValue =>
+      _item is XPathNode || _item.effectiveBooleanValue;
 
   @override
   bool hasCardinality(XPathCardinality cardinality) => true;

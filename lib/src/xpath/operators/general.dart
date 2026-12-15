@@ -16,13 +16,13 @@ import 'comparison.dart';
 
 /// https://www.w3.org/TR/xpath-31/#id-logical-expressions
 XPathSequence opAnd(XPathSequence left, XPathSequence right) =>
-    left.ebv && right.ebv
+    left.effectiveBooleanValue && right.effectiveBooleanValue
     ? XPathSequence.trueSequence
     : XPathSequence.falseSequence;
 
 /// https://www.w3.org/TR/xpath-31/#id-logical-expressions
 XPathSequence opOr(XPathSequence left, XPathSequence right) =>
-    left.ebv || right.ebv
+    left.effectiveBooleanValue || right.effectiveBooleanValue
     ? XPathSequence.trueSequence
     : XPathSequence.falseSequence;
 

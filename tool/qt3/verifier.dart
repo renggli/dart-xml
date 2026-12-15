@@ -60,7 +60,7 @@ void verifyResult(XmlElement element, Object result, XPathContext context) {
           .copy(variables: {'result': result})
           .context()
           .evaluate(element.innerText);
-      if (evaluation.ebv != true) {
+      if (!evaluation.effectiveBooleanValue) {
         throw TestFailure(
           'Expected true for ${element.innerText} with result=$result, '
           'but got $evaluation',
@@ -73,7 +73,7 @@ void verifyResult(XmlElement element, Object result, XPathContext context) {
       if (resultString != expectedString) {
         try {
           final eq = opValueEqual(result, expected);
-          if (eq.ebv != true) {
+          if (!eq.effectiveBooleanValue) {
             throw TestFailure(
               'Expected $expectedString, but got $resultString',
             );
@@ -88,7 +88,7 @@ void verifyResult(XmlElement element, Object result, XPathContext context) {
       final comparison = context.configuration
           .getFunctionByString('fn:deep-equal', 2)
           .call(context, [result, expected]);
-      if (comparison.ebv != true) {
+      if (!comparison.effectiveBooleanValue) {
         throw TestFailure(
           'Expected $result to be deep-equal to ${element.innerText} ($expected)',
         );
@@ -98,11 +98,11 @@ void verifyResult(XmlElement element, Object result, XPathContext context) {
         throw TestFailure('Expected empty, but got $result');
       }
     case 'assert-true':
-      if (result.ebv != true) {
+      if (!result.effectiveBooleanValue) {
         throw TestFailure('Expected true, but got $result');
       }
     case 'assert-false':
-      if (result.ebv != false) {
+      if (result.effectiveBooleanValue) {
         throw TestFailure('Expected false, but got $result');
       }
     case 'assert-string-value':
@@ -143,7 +143,7 @@ void verifyResult(XmlElement element, Object result, XPathContext context) {
           .copy(variables: {'result': result})
           .context()
           .evaluate(r'$result instance of ' + element.innerText);
-      if (evaluation.ebv != true) {
+      if (!evaluation.effectiveBooleanValue) {
         throw TestFailure(
           'Expected true for ${element.innerText} with result=$result, '
           'to be of type ${element.innerText}',
