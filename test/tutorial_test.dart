@@ -118,15 +118,28 @@ void main() {
       check(result.toValue() as num).isCloseTo(69.94, 0.01);
     });
     test('evaluate xpath expression with configuration', () {
+      const booksNs = 'https://example.com/books';
+      final withTax = XmlName('bk:with-tax', namespaceUri: booksNs);
       final config = XPathConfiguration(
         variables: {'taxRate': 0.08},
-        namespaceUris: {'bk': 'https://example.com/books'},
+        namespaceUris: {'bk': booksNs},
+        functions: {
+          withTax: XPathFunctionItem.fn2(
+            withTax,
+            (context, amount, rate) => XPathSequence.single(
+              XPathDouble(
+                double.parse(amount.single.stringValue) *
+                    (1 + double.parse(rate.single.stringValue)),
+              ),
+            ),
+          ),
+        },
       );
       final result = document.xpathEvaluate(
-        'sum(//book/price) * (1 + \$taxRate)',
+        'bk:with-tax(sum(//book/price), \$taxRate)',
         configuration: config,
       );
-      check(result.single.toValue() as num).isCloseTo(69.94 * 1.08, 0.01);
+      check(result.single.toValue() as num).isCloseTo(75.5352, 0.0001);
     });
     test('generate xpath expression', () {
       final title = document.findAllElements('title').first;

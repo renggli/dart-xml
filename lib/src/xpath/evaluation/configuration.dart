@@ -71,7 +71,7 @@ final class XPathConfiguration {
   /// Default namespace URI for function lookups.
   final String? namespaceUri;
 
-  /// Namespace mapping from prefix to URI for function and QName lookups.
+  /// Namespace mapping from prefix to URI for function lookups.
   final Map<String, String> namespaceUris;
 
   /// Document definitions.

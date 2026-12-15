@@ -27,7 +27,7 @@ Always import `package:xml/xml_events.dart` (import `package:xml/xml.dart` only 
 
 ## Direct Byte-Stream Decoding (BOM & Encoding Sniffing)
 
-Never hardcode `utf8.decoder` before `toXmlEvents()` on files or HTTP streams that might start with a Byte Order Mark (`UTF-8`, `UTF-16 BE`, `UTF-16 LE`) or declare an encoding such as `ISO-8859-1` / `US-ASCII` / `UTF-16` in the XML prolog.
+Never hardcode `utf8.decoder` before `toXmlEvents()` on files or HTTP streams that might start with a Byte Order Mark (`UTF-8`, `UTF-16 BE`, `UTF-16 LE`), begin with a BOM-less UTF-16 `<` byte signature, or declare an encoding such as `UTF-8` / `ISO-8859-1` / `US-ASCII` in the XML prolog (UTF-32 is rejected with a `FormatException`).
 
 ```dart
 import 'dart:convert';
@@ -105,7 +105,7 @@ All validation and annotation flags default to `false` for maximum throughput. E
 - `validateNesting: true`: Throws `XmlTagException` on mismatched or unclosed tags.
 - `validateDocument: true`: Enforces document structure (optional declaration/doctype, single root element).
 - `validateNamespace: true`: Throws `XmlNamespaceException` on undeclared namespace prefixes.
-- `validateAttributes: true`: Throws `XmlAttributeException` on duplicate attributes within an element or declaration.
+- `validateAttributes: true`: Throws `XmlAttributeException` on duplicate attributes within an element or declaration (detecting namespace-equivalent duplicates also requires `withNamespace: true` or `validateNamespace: true`).
 - `withNamespace: true`: Resolves `namespaceUri` on elements and attributes.
 - `withParent: true`: Attaches `event.parent` (`XmlStartElementEvent?`).
 - `withLocation: true`: Populates `event.start` and `event.stop` offsets.

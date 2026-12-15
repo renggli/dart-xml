@@ -59,7 +59,7 @@ existingDocument.rootElement.children.add(builder.buildFragment());
 - `XmlNode` or `XmlDocumentFragment`: attached directly (or expanded if fragment).
 - `Iterable`: each element is recursively inserted.
 - Any other non-null `Object` (`String`, `num`, `bool`, etc.): converted via `toString()` into an `XmlText` node (consecutive `text()` calls are automatically merged).
-- `attributes:`: map of attribute names to values; `isSelfClosing:` controls `<tag/>` vs `<tag></tag>` when empty.
+- `attributes:`: map of attribute names to values (inline namespace prefixes like `xlink:href` are resolved against in-scope declarations); `isSelfClosing:` controls `<tag/>` vs `<tag></tag>` when empty.
 - `builder.xml(rawFragment)`: parses an XML fragment string and inserts its nodes directly.
 - `builder.attribute(name, value, attributeType: ...)`: passes `null` value to remove a previously added attribute on the current element; customize quoting with `XmlAttributeType.SINGLE_QUOTE` or `DOUBLE_QUOTE`.
 
@@ -102,7 +102,7 @@ autoBuilder.element(
 
 - `builder.declaration(version: '1.0', encoding: 'UTF-8', standalone: true)`: emits `<?xml ...?>`.
 - `builder.doctype(name, publicId:, systemId:, internalSubset:)`: `systemId` is required whenever `publicId` is provided (throws `ArgumentError` otherwise).
-- `builder.processing(target, value)`: emits `<?target value?>`.
+- `builder.processing(target, text)`: emits `<?target text?>`.
 - `builder.comment(text)`: emits `<!--text-->`.
 - `builder.cdata(text)`: emits `<![CDATA[text]]>`.
 

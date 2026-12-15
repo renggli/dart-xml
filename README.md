@@ -12,7 +12,7 @@ Dart XML is a lightweight, full-featured XML and XPath library for Dart and Flut
 
 - **DOM Model**: In-memory document tree with navigation, querying, mutation, standard W3C position comparison, and customizable serialization.
 - **XPath 3.1 & XDM**: W3C-compliant query engine supporting expressions, standard functions and operators, serialization (`fn:serialize`), XML Schema regular expressions, JSON integration, and native maps and arrays.
-- **Event-Driven Streaming (SAX)**: Push- and pull-based event streaming via Dart `Iterable` and `Stream` APIs for memory-efficient processing of arbitrary large documents.
+- **Event-Driven Streaming (SAX)**: Push- and pull-based event streaming via Dart `Iterable` and `Stream` APIs for memory-efficient processing of arbitrarily large documents.
 - **Fluent Builder**: Declarative, type-safe builder API for constructing XML documents and fragments.
 - **Zero Overhead**: Fast and portable across Dart VM, Flutter, and Web (Wasm & JavaScript), built on [PetitParser](https://github.com/petitparser/dart-petitparser).
 
