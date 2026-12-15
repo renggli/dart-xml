@@ -31,15 +31,15 @@ Never _printUsage([int exitCode = 1]) {
 
 void _printSequence(XPathSequence sequence, {required bool pretty}) {
   for (final item in sequence) {
-    if (item is XPathNode) {
-      final node = item.node;
-      if (node is XmlText) {
-        stdout.writeln(node.value);
-      } else {
+    switch (item) {
+      case XPathNode(node: XmlText(:final value)):
+        stdout.writeln(value);
+      case XPathNode(:final node):
         stdout.writeln(node.toXmlString(pretty: pretty));
-      }
-    } else {
-      stdout.writeln(item.stringValue);
+      case XPathFunctionItem():
+        stdout.writeln(item);
+      case _:
+        stdout.writeln(item.stringValue);
     }
   }
 }
@@ -81,14 +81,15 @@ void main(List<String> arguments) {
   final pretty = results['pretty'] as bool;
 
   if (files.isEmpty) {
-    final XPathSequence sequence;
     try {
-      sequence = XPathConfiguration.standard().context().evaluate(expression);
+      final sequence = XPathConfiguration.standard().context().evaluate(
+        expression,
+      );
+      _printSequence(sequence, pretty: pretty);
     } on XmlException catch (exception) {
       stderr.writeln('XPath error: ${exception.message}');
       exit(4);
     }
-    _printSequence(sequence, pretty: pretty);
     return;
   }
 
@@ -101,14 +102,12 @@ void main(List<String> arguments) {
       exit(3);
     }
 
-    final XPathSequence sequence;
     try {
-      sequence = document.xpathEvaluate(expression);
+      final sequence = document.xpathEvaluate(expression);
+      _printSequence(sequence, pretty: pretty);
     } on XmlException catch (exception) {
       stderr.writeln('XPath error: ${exception.message}');
       exit(4);
     }
-
-    _printSequence(sequence, pretty: pretty);
   }
 }
