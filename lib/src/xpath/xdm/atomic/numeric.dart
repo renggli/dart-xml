@@ -60,15 +60,17 @@ sealed class XPathNumeric extends XPathAtomic {
 /// Arbitrary-precision integer (xs:integer and subtypes).
 final class XPathInteger extends XPathNumeric {
   /// Creates an `xs:integer` value from a [BigInt] and optional [type].
-  new(this.value, [this.type = xsInteger, int? intValue])
-    : intValue = intValue ?? (value.isValidInt ? value.toInt() : null);
+  new(this.value, [this.type = xsInteger])
+    : intValue = value.isValidInt ? value.toInt() : null;
+
+  new _raw(this.value, this.type, this.intValue);
 
   /// Creates an `xs:integer` value from a 64-bit Dart [int] and optional [type].
   factory fromInt(int val, [XPathType type = xsInteger]) {
     if (type == xsInteger && val >= 0 && val <= 128) {
       return _smallIntegers[val];
     }
-    return XPathInteger(BigInt.from(val), type, val);
+    return XPathInteger._raw(BigInt.from(val), type, val);
   }
 
   /// Parses [text] into an [XPathInteger] of optional [type].
@@ -88,7 +90,7 @@ final class XPathInteger extends XPathNumeric {
 
   static final _smallIntegers = List<XPathInteger>.generate(
     129,
-    (i) => XPathInteger(BigInt.from(i), xsInteger, i),
+    (i) => XPathInteger._raw(BigInt.from(i), xsInteger, i),
   );
 
   /// The canonical zero integer (`0`).
