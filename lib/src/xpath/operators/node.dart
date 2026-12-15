@@ -44,7 +44,7 @@ XPathSequence _nodeSetOperation(
     arg2.add(item.node);
   }
   final result = operation(arg1, arg2).toList();
-  result.sort(_compareNodePosition);
+  result.sort(compareNodePosition);
   return XPathSequence.from(result.map(XPathNode.new));
 }
 
@@ -69,7 +69,7 @@ XPathSequence opNodePrecedes(XPathSequence left, XPathSequence right) {
   final node1 = _singleNodeOrNull(left);
   final node2 = _singleNodeOrNull(right);
   if (node1 == null || node2 == null) return XPathSequence.empty;
-  return _compareNodePosition(node1, node2) < 0
+  return compareNodePosition(node1, node2) < 0
       ? XPathSequence.trueSequence
       : XPathSequence.falseSequence;
 }
@@ -79,7 +79,7 @@ XPathSequence opNodeFollows(XPathSequence left, XPathSequence right) {
   final node1 = _singleNodeOrNull(left);
   final node2 = _singleNodeOrNull(right);
   if (node1 == null || node2 == null) return XPathSequence.empty;
-  return _compareNodePosition(node1, node2) > 0
+  return compareNodePosition(node1, node2) > 0
       ? XPathSequence.trueSequence
       : XPathSequence.falseSequence;
 }
@@ -96,7 +96,8 @@ XmlNode? _singleNodeOrNull(XPathSequence seq) {
   return item.node;
 }
 
-int _compareNodePosition(XmlNode node1, XmlNode node2) {
+/// Compares two [XmlNode]s in document order.
+int compareNodePosition(XmlNode node1, XmlNode node2) {
   final pos = node1.compareDocumentPosition(node2);
   if (pos.isPreceding) return 1;
   if (pos.isFollowing) return -1;

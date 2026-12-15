@@ -421,6 +421,30 @@ void main() {
           xml.findAllElements('c').single,
         ]),
       );
+      expectEvaluate(
+        xml,
+        'fn:innermost((//c, //b, //a))',
+        isXPathSequence([
+          xml.findAllElements('b').single,
+          xml.findAllElements('c').single,
+        ]),
+      );
+    });
+
+    test('multi-document ordering matches except', () {
+      final doc1 = XmlDocument.parse('<r1><a1><b1/></a1><c1/></r1>');
+      final doc2 = XmlDocument.parse('<r2><a2><b2/></a2><c2/></r2>');
+      final config = XPathConfiguration.standard().copy(
+        variables: {'doc1': doc1, 'doc2': doc2},
+      );
+      check(
+        doc1.xpathEvaluate(
+          r'fn:deep-equal(fn:innermost(($doc1//node(), $doc2//node())), '
+          r'let $n := ($doc1//node(), $doc2//node()) '
+          r'return $n except $n/ancestor::node())',
+          configuration: config,
+        ),
+      ).isXPathSequence([true]);
     });
 
     test('empty sequence returns empty', () {
@@ -453,6 +477,30 @@ void main() {
           xml.findAllElements('c').single,
         ]),
       );
+      expectEvaluate(
+        xml,
+        'fn:outermost((//c, //b, //a))',
+        isXPathSequence([
+          xml.findAllElements('a').single,
+          xml.findAllElements('c').single,
+        ]),
+      );
+    });
+
+    test('multi-document ordering matches except', () {
+      final doc1 = XmlDocument.parse('<r1><a1><b1/></a1><c1/></r1>');
+      final doc2 = XmlDocument.parse('<r2><a2><b2/></a2><c2/></r2>');
+      final config = XPathConfiguration.standard().copy(
+        variables: {'doc1': doc1, 'doc2': doc2},
+      );
+      check(
+        doc1.xpathEvaluate(
+          r'fn:deep-equal(fn:outermost(($doc1//node(), $doc2//node())), '
+          r'let $n := ($doc1//node(), $doc2//node()) '
+          r'return $n except $n/descendant::node())',
+          configuration: config,
+        ),
+      ).isXPathSequence([true]);
     });
 
     test('empty sequence returns empty', () {

@@ -13,6 +13,7 @@ import '../evaluation/cardinality.dart';
 import '../exceptions/error_code.dart';
 import '../exceptions/evaluation_exception.dart';
 import '../generator.dart';
+import '../operators/node.dart';
 import '../xdm/atomic/string.dart';
 import '../xdm/function_item.dart';
 import '../xdm/item.dart';
@@ -330,6 +331,7 @@ final fnInnermost = XPathFunctionItem.fn1(XmlName('fn:innermost'), (
       }
     }
   }
+  result.sort((a, b) => compareNodePosition(a.node, b.node));
   return XPathSequence(result);
 });
 
@@ -359,6 +361,7 @@ final fnOutermost = XPathFunctionItem.fn1(XmlName('fn:outermost'), (
       }
     }
   }
+  result.sort((a, b) => compareNodePosition(a.node, b.node));
   return XPathSequence(result);
 });
 
