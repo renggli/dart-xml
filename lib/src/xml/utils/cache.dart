@@ -1,11 +1,8 @@
-/// Function to populate the cache.
-typedef XmlLoader<K, V> = V Function(K key);
-
 /// Simple FIFO cache.
 class XmlCache<K, V> {
   new(this._loader, this._maxSize);
 
-  final XmlLoader<K, V> _loader;
+  final V Function(K key) _loader;
   final int _maxSize;
   final Map<K, V> _values = {};
 

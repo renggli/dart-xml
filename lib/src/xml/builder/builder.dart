@@ -697,11 +697,3 @@ class XmlBuilder {
     }
   }
 }
-
-/// Callback function without arguments.
-@Deprecated('Use `void Function()` instead')
-typedef Callback = void Function();
-
-/// Callback function with an [XmlBuilder] argument.
-@Deprecated('Use `void Function(XmlBuilder builder)` instead')
-typedef CallbackWithBuilder = void Function(XmlBuilder builder);

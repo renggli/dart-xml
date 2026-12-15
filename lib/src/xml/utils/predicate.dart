@@ -1,9 +1,5 @@
 import 'package:meta/meta.dart';
 
-/// Predicate function of type [T].
-@Deprecated('Use `bool Function(T value)` instead')
-typedef Predicate<T> = bool Function(T value);
-
 @internal
 bool Function(T) toPredicate<T>(
   bool Function(T)? predicate,

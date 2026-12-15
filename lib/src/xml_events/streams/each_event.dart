@@ -11,8 +11,6 @@ import '../events/start_element.dart';
 import '../events/text.dart';
 import '../visitor.dart';
 
-typedef EventHandler<T> = void Function(T event);
-
 /// Extension to run callbacks on a stream of [XmlEvent] objects.
 extension XmlEachEventStreamExtension on Stream<XmlEvent> {
   /// Executes the provided callbacks on each event of this stream as a side
@@ -21,16 +19,16 @@ extension XmlEachEventStreamExtension on Stream<XmlEvent> {
   /// Returns the unmodified stream of events. Note that this does not start
   /// processing the events unless somebody subscribes to the stream.
   Stream<XmlEvent> tapEachEvent({
-    EventHandler<XmlCDATAEvent>? onCDATA,
-    EventHandler<XmlCommentEvent>? onComment,
-    EventHandler<XmlDeclarationEvent>? onDeclaration,
-    EventHandler<XmlDoctypeEvent>? onDoctype,
-    EventHandler<XmlEndElementEvent>? onEndElement,
-    EventHandler<XmlProcessingEvent>? onProcessing,
-    EventHandler<XmlStartElementEvent>? onStartElement,
-    EventHandler<XmlTextEvent>? onText,
+    void Function(XmlCDATAEvent event)? onCDATA,
+    void Function(XmlCommentEvent event)? onComment,
+    void Function(XmlDeclarationEvent event)? onDeclaration,
+    void Function(XmlDoctypeEvent event)? onDoctype,
+    void Function(XmlEndElementEvent event)? onEndElement,
+    void Function(XmlProcessingEvent event)? onProcessing,
+    void Function(XmlStartElementEvent event)? onStartElement,
+    void Function(XmlTextEvent event)? onText,
   }) {
-    final handler = XmlEventHandler(
+    final handler = _XmlEventHandler(
       onCDATA: onCDATA,
       onComment: onComment,
       onDeclaration: onDeclaration,
@@ -51,14 +49,14 @@ extension XmlEachEventStreamExtension on Stream<XmlEvent> {
   /// Completes the returned [Future] when all events of this stream have been
   /// processed.
   Future<void> forEachEvent({
-    EventHandler<XmlCDATAEvent>? onCDATA,
-    EventHandler<XmlCommentEvent>? onComment,
-    EventHandler<XmlDeclarationEvent>? onDeclaration,
-    EventHandler<XmlDoctypeEvent>? onDoctype,
-    EventHandler<XmlEndElementEvent>? onEndElement,
-    EventHandler<XmlProcessingEvent>? onProcessing,
-    EventHandler<XmlStartElementEvent>? onStartElement,
-    EventHandler<XmlTextEvent>? onText,
+    void Function(XmlCDATAEvent event)? onCDATA,
+    void Function(XmlCommentEvent event)? onComment,
+    void Function(XmlDeclarationEvent event)? onDeclaration,
+    void Function(XmlDoctypeEvent event)? onDoctype,
+    void Function(XmlEndElementEvent event)? onEndElement,
+    void Function(XmlProcessingEvent event)? onProcessing,
+    void Function(XmlStartElementEvent event)? onStartElement,
+    void Function(XmlTextEvent event)? onText,
   }) => tapEachEvent(
     onCDATA: onCDATA,
     onComment: onComment,
@@ -79,16 +77,16 @@ extension XmlEachEventStreamListExtension on Stream<List<XmlEvent>> {
   /// Returns the unmodified stream of events. Note that this does not start
   /// processing the events unless somebody subscribes to the stream.
   Stream<List<XmlEvent>> tapEachEvent({
-    EventHandler<XmlCDATAEvent>? onCDATA,
-    EventHandler<XmlCommentEvent>? onComment,
-    EventHandler<XmlDeclarationEvent>? onDeclaration,
-    EventHandler<XmlDoctypeEvent>? onDoctype,
-    EventHandler<XmlEndElementEvent>? onEndElement,
-    EventHandler<XmlProcessingEvent>? onProcessing,
-    EventHandler<XmlStartElementEvent>? onStartElement,
-    EventHandler<XmlTextEvent>? onText,
+    void Function(XmlCDATAEvent event)? onCDATA,
+    void Function(XmlCommentEvent event)? onComment,
+    void Function(XmlDeclarationEvent event)? onDeclaration,
+    void Function(XmlDoctypeEvent event)? onDoctype,
+    void Function(XmlEndElementEvent event)? onEndElement,
+    void Function(XmlProcessingEvent event)? onProcessing,
+    void Function(XmlStartElementEvent event)? onStartElement,
+    void Function(XmlTextEvent event)? onText,
   }) {
-    final handler = XmlEventHandler(
+    final handler = _XmlEventHandler(
       onCDATA: onCDATA,
       onComment: onComment,
       onDeclaration: onDeclaration,
@@ -109,14 +107,14 @@ extension XmlEachEventStreamListExtension on Stream<List<XmlEvent>> {
   /// Completes the returned [Future] when all events of this stream have been
   /// processed.
   Future<void> forEachEvent({
-    EventHandler<XmlCDATAEvent>? onCDATA,
-    EventHandler<XmlCommentEvent>? onComment,
-    EventHandler<XmlDeclarationEvent>? onDeclaration,
-    EventHandler<XmlDoctypeEvent>? onDoctype,
-    EventHandler<XmlEndElementEvent>? onEndElement,
-    EventHandler<XmlProcessingEvent>? onProcessing,
-    EventHandler<XmlStartElementEvent>? onStartElement,
-    EventHandler<XmlTextEvent>? onText,
+    void Function(XmlCDATAEvent event)? onCDATA,
+    void Function(XmlCommentEvent event)? onComment,
+    void Function(XmlDeclarationEvent event)? onDeclaration,
+    void Function(XmlDoctypeEvent event)? onDoctype,
+    void Function(XmlEndElementEvent event)? onEndElement,
+    void Function(XmlProcessingEvent event)? onProcessing,
+    void Function(XmlStartElementEvent event)? onStartElement,
+    void Function(XmlTextEvent event)? onText,
   }) => tapEachEvent(
     onCDATA: onCDATA,
     onComment: onComment,
@@ -129,7 +127,7 @@ extension XmlEachEventStreamListExtension on Stream<List<XmlEvent>> {
   ).drain();
 }
 
-class XmlEventHandler with XmlEventVisitor {
+class _XmlEventHandler with XmlEventVisitor {
   const new({
     this.onCDATA,
     this.onComment,
@@ -141,14 +139,14 @@ class XmlEventHandler with XmlEventVisitor {
     this.onText,
   });
 
-  final EventHandler<XmlCDATAEvent>? onCDATA;
-  final EventHandler<XmlCommentEvent>? onComment;
-  final EventHandler<XmlDeclarationEvent>? onDeclaration;
-  final EventHandler<XmlDoctypeEvent>? onDoctype;
-  final EventHandler<XmlEndElementEvent>? onEndElement;
-  final EventHandler<XmlProcessingEvent>? onProcessing;
-  final EventHandler<XmlStartElementEvent>? onStartElement;
-  final EventHandler<XmlTextEvent>? onText;
+  final void Function(XmlCDATAEvent event)? onCDATA;
+  final void Function(XmlCommentEvent event)? onComment;
+  final void Function(XmlDeclarationEvent event)? onDeclaration;
+  final void Function(XmlDoctypeEvent event)? onDoctype;
+  final void Function(XmlEndElementEvent event)? onEndElement;
+  final void Function(XmlProcessingEvent event)? onProcessing;
+  final void Function(XmlStartElementEvent event)? onStartElement;
+  final void Function(XmlTextEvent event)? onText;
 
   @override
   void visitCDATAEvent(XmlCDATAEvent event) => onCDATA?.call(event);
