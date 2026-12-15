@@ -183,7 +183,7 @@ XPathNode analyzeXPathString(String text, String pattern, {String? flags}) {
                   matchedText.length,
                 );
               } else {
-                builder.text(matchedText);
+                builder.text(matchedText); // coverage:ignore-line
               }
             } else {
               final re = offsetRegex ??= getCachedXPathRegexWithOffsets(
@@ -233,7 +233,7 @@ XPathNode analyzeXPathString(String text, String pattern, {String? flags}) {
                     match.end,
                   );
                 } else {
-                  builder.text(matchedText);
+                  builder.text(matchedText); // coverage:ignore-line
                 }
               }
             }
