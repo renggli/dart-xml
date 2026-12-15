@@ -10,7 +10,9 @@ void main() {
       check(XPathBoolean.falseInstance.value).isFalse;
       check(XPathBoolean(true)).identicalTo(XPathBoolean.trueInstance);
       check(XPathBoolean(false)).identicalTo(XPathBoolean.falseInstance);
+      // ignore: deprecated_member_use_from_same_package
       check(XPathBoolean.from(true)).identicalTo(XPathBoolean.trueInstance);
+      // ignore: deprecated_member_use_from_same_package
       check(XPathBoolean.fromBool(false))
           .identicalTo(XPathBoolean.falseInstance);
     });
@@ -45,7 +47,7 @@ void main() {
 
     test('equality with bool and Object', () {
       const t = XPathBoolean.trueInstance;
-      check(t == (true as Object)).isTrue;
+      check(t == (true as Object)).isFalse;
       check(t == (false as Object)).isFalse;
       check(t == XPathBoolean(true)).isTrue;
       check(t == XPathBoolean(false)).isFalse;

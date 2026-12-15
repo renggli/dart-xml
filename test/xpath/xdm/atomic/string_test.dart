@@ -25,7 +25,7 @@ void main() {
       const u = XPathUntypedAtomic('abc');
       const uri = XPathAnyUri('abc');
 
-      check(s == ('abc' as Object)).isTrue;
+      check(s == ('abc' as Object)).isFalse;
       check(s == const XPathString('abc')).isTrue;
       check(s == u).isTrue;
       check(s == uri).isTrue;
@@ -59,7 +59,7 @@ void main() {
 
     test('equality and comparisons', () {
       const u = XPathUntypedAtomic('xyz');
-      check(u == ('xyz' as Object)).isTrue;
+      check(u == ('xyz' as Object)).isFalse;
       check(u == const XPathString('xyz')).isTrue;
       check(u == const XPathAnyUri('xyz')).isTrue;
       check(u == const XPathUntypedAtomic('xyz')).isTrue;
@@ -86,7 +86,7 @@ void main() {
 
     test('equality and comparisons', () {
       const uri = XPathAnyUri('test');
-      check(uri == ('test' as Object)).isTrue;
+      check(uri == ('test' as Object)).isFalse;
       check(uri == const XPathString('test')).isTrue;
       check(uri == const XPathUntypedAtomic('test')).isTrue;
       check(uri == const XPathAnyUri('test')).isTrue;

@@ -15,9 +15,11 @@ final class XPathBoolean extends XPathAtomic {
   factory(bool val) => val ? trueInstance : falseInstance;
 
   /// Creates a boolean atomic value from [val].
+  @Deprecated('Use `XPathBoolean(value)` instead')
   factory from(bool val) => val ? trueInstance : falseInstance;
 
   /// Creates a boolean atomic value from [val].
+  @Deprecated('Use `XPathBoolean(value)` instead')
   factory fromBool(bool val) => val ? trueInstance : falseInstance;
 
   @override
@@ -45,7 +47,6 @@ final class XPathBoolean extends XPathAtomic {
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
     if (other is XPathBoolean) return value == other.value;
-    if (other is bool) return value == other;
     return false;
   }
 

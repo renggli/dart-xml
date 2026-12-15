@@ -84,7 +84,7 @@ final fnCodepointEqual = XPathFunctionItem.fn2(XmlName('fn:codepoint-equal'), (
   final comparand1 = _asString(c1.atomize().firstOrNull);
   final comparand2 = _asString(c2.atomize().firstOrNull);
   if (comparand1 == null || comparand2 == null) return XPathSequence.empty;
-  return XPathSequence.single(XPathBoolean.fromBool(comparand1 == comparand2));
+  return XPathSequence.single(XPathBoolean(comparand1 == comparand2));
 });
 
 /// https://www.w3.org/TR/xpath-functions-31/#func-concat
@@ -540,7 +540,7 @@ final fnMatches = XPathFunctionItem.overloaded(XmlName('fn:matches'), {
 XPathSequence _evalMatches(String? input, String pattern, String? flags) {
   if (input == null) return XPathSequence.falseSequence;
   final regex = getCachedXPathRegex(pattern, flags);
-  return XPathSequence.single(XPathBoolean.fromBool(regex.hasMatch(input)));
+  return XPathSequence.single(XPathBoolean(regex.hasMatch(input)));
 }
 
 /// https://www.w3.org/TR/xpath-functions-31/#func-replace

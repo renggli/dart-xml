@@ -37,7 +37,6 @@ final class XPathString extends XPathAtomic {
     if (other is XPathString) return value == other.value;
     if (other is XPathUntypedAtomic) return value == other.value;
     if (other is XPathAnyUri) return value == other.value;
-    if (other is String) return value == other;
     return false;
   }
 
@@ -78,7 +77,6 @@ final class XPathUntypedAtomic extends XPathAtomic {
     if (other is XPathUntypedAtomic) return value == other.value;
     if (other is XPathString) return value == other.value;
     if (other is XPathAnyUri) return value == other.value;
-    if (other is String) return value == other;
     return false;
   }
 
@@ -119,7 +117,6 @@ final class XPathAnyUri extends XPathAtomic {
     if (other is XPathAnyUri) return value == other.value;
     if (other is XPathString) return value == other.value;
     if (other is XPathUntypedAtomic) return value == other.value;
-    if (other is String) return value == other;
     return false;
   }
 

@@ -27,13 +27,13 @@ import '../xdm/sequence.dart';
 /// https://www.w3.org/TR/xpath-functions-31/#func-empty
 final fnEmpty = XPathFunctionItem.fn1(
   XmlName('fn:empty'),
-  (context, arg) => XPathSequence.single(XPathBoolean.fromBool(arg.isEmpty)),
+  (context, arg) => XPathSequence.single(XPathBoolean(arg.isEmpty)),
 );
 
 /// https://www.w3.org/TR/xpath-functions-31/#func-exists
 final fnExists = XPathFunctionItem.fn1(
   XmlName('fn:exists'),
-  (context, arg) => XPathSequence.single(XPathBoolean.fromBool(arg.isNotEmpty)),
+  (context, arg) => XPathSequence.single(XPathBoolean(arg.isNotEmpty)),
 );
 
 /// https://www.w3.org/TR/xpath-functions-31/#func-head

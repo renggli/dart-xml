@@ -85,7 +85,7 @@ XPathSequence _fnMapContains(
   final map = _requireMap(mapSeq, 'map:contains');
   final key = _requireKey(keySeq, 'map:contains');
   final found = map.get(key) != null;
-  return XPathSequence.single(XPathBoolean.fromBool(found));
+  return XPathSequence.single(XPathBoolean(found));
 }
 
 /// https://www.w3.org/TR/xpath-functions-31/#func-map-remove
