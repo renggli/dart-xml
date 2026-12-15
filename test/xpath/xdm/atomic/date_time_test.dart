@@ -26,6 +26,12 @@ void main() {
       final d = dt.toDateTime();
       check(d.isUtc).isTrue;
       check(d.year).equals(2021);
+
+      const localDt = XPathDateTime(2021, 1, 2, 3, 4, 5);
+      final localD = localDt.toDateTime();
+      check(localD.isUtc).isFalse;
+      check(localD.year).equals(2021);
+      check(localD.hour).equals(3);
     });
 
     test('effectiveBooleanValue throws', () {
@@ -72,6 +78,26 @@ void main() {
       final subtracted = dt.subtract(const Duration(days: 1));
       check(subtracted.day).equals(31);
       check(added.difference(dt)).equals(const Duration(days: 1));
+
+      final dstDt = XPathDateTime.tryParse('2000-10-30T11:12:00')!;
+      check(
+        dstDt
+            .subtract(const Duration(days: 3, hours: 1, minutes: 15))
+            .toString(),
+      ).equals('2000-10-27T09:57:00');
+      check(dstDt.add(const Duration(days: 1)).toString())
+          .equals('2000-10-31T11:12:00');
+
+      const d1 = XPathDateTime.date(1999, 7, 19);
+      const d2 = XPathDateTime.date(1969, 11, 30);
+      check(d1.difference(d2)).equals(const Duration(days: 10823));
+
+      final zoned = XPathDateTime.tryParse('2000-10-30T11:12:00+02:00')!;
+      check(
+        zoned
+            .subtract(const Duration(days: 3, hours: 1, minutes: 15))
+            .toString(),
+      ).equals('2000-10-27T09:57:00+02:00');
     });
   });
 

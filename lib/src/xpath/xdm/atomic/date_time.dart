@@ -255,16 +255,7 @@ final class XPathDateTime extends XPathAtomic {
 
   /// The UTC instant for comparison.
   DateTime get utcInstant {
-    final dt = DateTime.utc(
-      year ?? 1970,
-      month ?? 1,
-      day ?? 1,
-      hour ?? 0,
-      minute ?? 0,
-      second ?? 0,
-      millisecond,
-      microsecond,
-    );
+    final dt = wallClockDateTime(this);
     final tz = timezoneOffsetMinutes;
     if (tz != null) {
       return tz == 0 ? dt : dt.subtract(Duration(minutes: tz));
@@ -297,16 +288,7 @@ final class XPathDateTime extends XPathAtomic {
   XPathDateTime toLocal() {
     final localOffsetMinutes = DateTime.now().timeZoneOffset.inMinutes;
     if (timezoneOffsetMinutes == localOffsetMinutes) return this;
-    final utcDt = DateTime.utc(
-      year ?? 1970,
-      month ?? 1,
-      day ?? 1,
-      hour ?? 0,
-      minute ?? 0,
-      second ?? 0,
-      millisecond,
-      microsecond,
-    );
+    final utcDt = wallClockDateTime(this);
     final adjusted = timezoneOffsetMinutes != null
         ? utcDt.subtract(Duration(minutes: timezoneOffsetMinutes!))
         : utcDt;
@@ -336,15 +318,15 @@ final class XPathDateTime extends XPathAtomic {
 
   /// Adds a [duration] to this date-time.
   XPathDateTime add(Duration duration) =>
-      wrapDateTime(toDateTime().add(duration), this);
+      wrapDateTime(wallClockDateTime(this).add(duration), this);
 
   /// Subtracts a [duration] from this date-time.
   XPathDateTime subtract(Duration duration) =>
-      wrapDateTime(toDateTime().subtract(duration), this);
+      wrapDateTime(wallClockDateTime(this).subtract(duration), this);
 
   /// Calculates the difference between this and [other] date-time.
   Duration difference(XPathDateTime other) =>
-      toDateTime().difference(other.toDateTime());
+      utcInstant.difference(other.utcInstant);
 
   @override
   bool operator ==(Object other) {
@@ -687,6 +669,19 @@ final class XPathDateTime extends XPathAtomic {
   final microsecond = ((frac * 1000000) - (millisecond * 1000)).round();
   return (second: second, millisecond: millisecond, microsecond: microsecond);
 }
+
+/// Converts [dt] to a UTC [DateTime] using its wall-clock fields without
+/// applying any timezone offset or local DST rules.
+DateTime wallClockDateTime(XPathDateTime dt) => DateTime.utc(
+  dt.year ?? 1970,
+  dt.month ?? 1,
+  dt.day ?? 1,
+  dt.hour ?? 0,
+  dt.minute ?? 0,
+  dt.second ?? 0,
+  dt.millisecond,
+  dt.microsecond,
+);
 
 XPathDateTime wrapDateTime(DateTime result, XPathDateTime original) {
   final offset = original.timezoneOffsetMinutes;

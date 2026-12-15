@@ -66,6 +66,17 @@ void main() {
       check(opSubtractDurationFromDateTime(seq(dt1), XPathSequence.empty))
           .isEmpty;
     });
+    test('subtract duration returns dateTime without DST or offset shift', () {
+      final dst = XPathDateTime.tryParse('2000-10-30T11:12:00')!;
+      final dur = XPathDuration.tryParseDayTime('P3DT1H15M')!;
+      check(opSubtractDurationFromDateTime(seq(dst), seq(dur)).first.toString())
+          .equals('2000-10-27T09:57:00');
+
+      final zoned = XPathDateTime.tryParse('2000-10-30T11:12:00+02:00')!;
+      check(
+        opSubtractDurationFromDateTime(seq(zoned), seq(dur)).first.toString(),
+      ).equals('2000-10-27T09:57:00+02:00');
+    });
   });
 
   group('opSubtractDates', () {
@@ -75,6 +86,12 @@ void main() {
       final result = opSubtractDates(seq(d1), seq(d2)).first;
       check(result).isA<XPathDuration>();
       check((result as XPathDuration).type).equals(xsDayTimeDuration);
+
+      const dst1 = XPathDateTime.date(1999, 7, 19);
+      const dst2 = XPathDateTime.date(1969, 11, 30);
+      check(opSubtractDates(seq(dst1), seq(dst2)).first).equals(
+        const XPathDuration.dayTime(10823 * Duration.microsecondsPerDay),
+      );
     });
   });
 
@@ -116,6 +133,18 @@ void main() {
       check(result.first).isA<XPathDateTime>();
       check((result.first as XPathDateTime).type).equals(xsDate);
     });
+    test('add duration preserves non-zero timezone offset', () {
+      const zonedDate = XPathDateTime.date(2020, 1, 1, 120);
+      check(
+        opAddYearMonthDurationToDate(
+          seq(zonedDate),
+          seq(ymd1),
+        ).first.toString(),
+      ).equals('2020-02-01+02:00');
+      check(
+        opAddDayTimeDurationToDate(seq(zonedDate), seq(dtd1)).first.toString(),
+      ).equals('2020-01-02+02:00');
+    });
   });
 
   group('opSubtractYearMonthDurationFromDate', () {
@@ -139,6 +168,16 @@ void main() {
       final result = opAddDayTimeDurationToTime(seq(time1), seq(dtd1));
       check(result.first).isA<XPathDateTime>();
       check((result.first as XPathDateTime).type).equals(xsTime);
+    });
+    test('add duration preserves non-zero timezone offset', () {
+      const zonedTime = XPathDateTime.time(12, 0, 0, 0, 0, 120);
+      const twoHours = XPathDuration.dayTime(2 * Duration.microsecondsPerHour);
+      check(
+        opAddDayTimeDurationToTime(
+          seq(zonedTime),
+          seq(twoHours),
+        ).first.toString(),
+      ).equals('14:00:00+02:00');
     });
   });
 

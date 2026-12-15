@@ -9,8 +9,8 @@ import '../xdm/sequence.dart';
 /// https://www.w3.org/TR/xpath-functions-31/#func-subtract-dateTimes
 XPathSequence opSubtractDateTimes(XPathSequence left, XPathSequence right) {
   if (left.isEmpty || right.isEmpty) return XPathSequence.empty;
-  final diff = (left.single as XPathDateTime).toDateTime().difference(
-    (right.single as XPathDateTime).toDateTime(),
+  final diff = (left.single as XPathDateTime).difference(
+    right.single as XPathDateTime,
   );
   return XPathSequence.single(XPathDuration.dayTime(diff.inMicroseconds));
 }
@@ -18,8 +18,8 @@ XPathSequence opSubtractDateTimes(XPathSequence left, XPathSequence right) {
 /// https://www.w3.org/TR/xpath-functions-31/#func-subtract-dates
 XPathSequence opSubtractDates(XPathSequence left, XPathSequence right) {
   if (left.isEmpty || right.isEmpty) return XPathSequence.empty;
-  final diff = (left.single as XPathDateTime).toDateTime().difference(
-    (right.single as XPathDateTime).toDateTime(),
+  final diff = (left.single as XPathDateTime).difference(
+    right.single as XPathDateTime,
   );
   return XPathSequence.single(XPathDuration.dayTime(diff.inMicroseconds));
 }
@@ -27,8 +27,8 @@ XPathSequence opSubtractDates(XPathSequence left, XPathSequence right) {
 /// https://www.w3.org/TR/xpath-functions-31/#func-subtract-times
 XPathSequence opSubtractTimes(XPathSequence left, XPathSequence right) {
   if (left.isEmpty || right.isEmpty) return XPathSequence.empty;
-  final diff = (left.single as XPathDateTime).toDateTime().difference(
-    (right.single as XPathDateTime).toDateTime(),
+  final diff = (left.single as XPathDateTime).difference(
+    right.single as XPathDateTime,
   );
   return XPathSequence.single(XPathDuration.dayTime(diff.inMicroseconds));
 }
@@ -53,19 +53,7 @@ DateTime _addMonthsToDateTime(DateTime dt, int months) {
   // Clamp day to max days in new month.
   final maxDay = _daysInMonth(newYear, newMonth);
   final newDay = dt.day > maxDay ? maxDay : dt.day;
-  if (dt.isUtc) {
-    return DateTime.utc(
-      newYear,
-      newMonth,
-      newDay,
-      dt.hour,
-      dt.minute,
-      dt.second,
-      dt.millisecond,
-      dt.microsecond,
-    );
-  }
-  return DateTime(
+  return DateTime.utc(
     newYear,
     newMonth,
     newDay,
@@ -91,7 +79,7 @@ XPathSequence opAddDurationToDateTime(XPathSequence left, XPathSequence right) {
   if (left.isEmpty || right.isEmpty) return XPathSequence.empty;
   final dt = left.single as XPathDateTime;
   final dur = right.single as XPathDuration;
-  var result = _addMonthsToDateTime(dt.toDateTime(), dur.totalMonths);
+  var result = _addMonthsToDateTime(wallClockDateTime(dt), dur.totalMonths);
   result = result.add(dur.toDuration());
   return XPathSequence.single(wrapDateTime(result, dt));
 }
@@ -104,7 +92,7 @@ XPathSequence opSubtractDurationFromDateTime(
   if (left.isEmpty || right.isEmpty) return XPathSequence.empty;
   final dt = left.single as XPathDateTime;
   final dur = right.single as XPathDuration;
-  var result = _addMonthsToDateTime(dt.toDateTime(), -dur.totalMonths);
+  var result = _addMonthsToDateTime(wallClockDateTime(dt), -dur.totalMonths);
   result = result.subtract(dur.toDuration());
   return XPathSequence.single(wrapDateTime(result, dt));
 }
@@ -123,7 +111,7 @@ XPathSequence opAddYearMonthDurationToDate(
   final months = (right.single as XPathDuration).totalMonths;
   return XPathSequence.single(
     XPathDateTime.fromDateTime(
-      _addMonthsToDateTime(date.toDateTime(), months),
+      _addMonthsToDateTime(wallClockDateTime(date), months),
       date.timezoneOffsetMinutes,
       date.type,
     ),
@@ -138,7 +126,7 @@ XPathSequence opAddDayTimeDurationToDate(
   if (left.isEmpty || right.isEmpty) return XPathSequence.empty;
   final date = left.single as XPathDateTime;
   final dur = right.single as XPathDuration;
-  final added = date.toDateTime().add(dur.toDuration());
+  final added = wallClockDateTime(date).add(dur.toDuration());
   return XPathSequence.single(
     XPathDateTime.date(
       added.year,
@@ -159,7 +147,7 @@ XPathSequence opSubtractYearMonthDurationFromDate(
   final months = (right.single as XPathDuration).totalMonths;
   return XPathSequence.single(
     XPathDateTime.fromDateTime(
-      _addMonthsToDateTime(date.toDateTime(), -months),
+      _addMonthsToDateTime(wallClockDateTime(date), -months),
       date.timezoneOffsetMinutes,
       date.type,
     ),
@@ -174,7 +162,7 @@ XPathSequence opSubtractDayTimeDurationFromDate(
   if (left.isEmpty || right.isEmpty) return XPathSequence.empty;
   final date = left.single as XPathDateTime;
   final dur = right.single as XPathDuration;
-  final subtracted = date.toDateTime().subtract(dur.toDuration());
+  final subtracted = wallClockDateTime(date).subtract(dur.toDuration());
   return XPathSequence.single(
     XPathDateTime.date(
       subtracted.year,
@@ -197,7 +185,7 @@ XPathSequence opAddDayTimeDurationToTime(
   if (left.isEmpty || right.isEmpty) return XPathSequence.empty;
   final time = left.single as XPathDateTime;
   final dur = right.single as XPathDuration;
-  final added = time.toDateTime().add(dur.toDuration());
+  final added = wallClockDateTime(time).add(dur.toDuration());
   return XPathSequence.single(
     XPathDateTime.time(
       added.hour,
@@ -218,7 +206,7 @@ XPathSequence opSubtractDayTimeDurationFromTime(
   if (left.isEmpty || right.isEmpty) return XPathSequence.empty;
   final time = left.single as XPathDateTime;
   final dur = right.single as XPathDuration;
-  final subtracted = time.toDateTime().subtract(dur.toDuration());
+  final subtracted = wallClockDateTime(time).subtract(dur.toDuration());
   return XPathSequence.single(
     XPathDateTime.time(
       subtracted.hour,
