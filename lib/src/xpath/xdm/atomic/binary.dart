@@ -11,7 +11,7 @@ import '../types.dart';
 /// Representation of binary atomic values (xs:base64Binary and xs:hexBinary).
 final class XPathBinary extends XPathAtomic {
   /// Creates a new [XPathBinary].
-  const new(this.value, [this.type = xsBase64Binary]);
+  const new(this.value, [this.type = XPathType.base64Binary]);
 
   /// Creates a new [XPathBinary] from base64 encoded text.
   factory fromBase64(String text) => XPathBinary(

@@ -60,13 +60,13 @@ sealed class XPathNumeric extends XPathAtomic {
 /// Arbitrary-precision integer (xs:integer and subtypes).
 final class XPathInteger extends XPathNumeric {
   /// Creates an `xs:integer` value from a [BigInt] and optional [type].
-  new(this.value, [this.type = xsInteger])
+  new(this.value, [this.type = XPathType.integer])
     : intValue = value.isValidInt ? value.toInt() : null;
 
   new _raw(this.value, this.type, this.intValue);
 
   /// Creates an `xs:integer` value from a 64-bit Dart [int] and optional [type].
-  factory fromInt(int val, [XPathType type = xsInteger]) {
+  factory fromInt(int val, [XPathType type = XPathType.integer]) {
     if (type == xsInteger && val >= 0 && val <= 128) {
       return _smallIntegers[val];
     }
@@ -74,7 +74,7 @@ final class XPathInteger extends XPathNumeric {
   }
 
   /// Parses [text] into an [XPathInteger] of optional [type].
-  factory parse(String text, [XPathType type = xsInteger]) {
+  factory parse(String text, [XPathType type = XPathType.integer]) {
     final trimmed = text.trim();
     final digits = trimmed.startsWith('-') || trimmed.startsWith('+')
         ? trimmed.length - 1
@@ -566,7 +566,7 @@ final class XPathDecimal extends XPathNumeric {
 /// 64-bit IEEE 754 float (xs:double and xs:float).
 final class XPathDouble extends XPathNumeric {
   /// Creates an `xs:double` (or `xs:float` [type]) value wrapping [value].
-  const new(this.value, [this.type = xsDouble]);
+  const new(this.value, [this.type = XPathType.double]);
 
   /// The canonical `NaN` value.
   static const nan = XPathDouble(double.nan);
@@ -582,13 +582,16 @@ final class XPathDouble extends XPathNumeric {
 
   /// Parses [text] into an [XPathDouble] of optional [type], throwing a
   /// [FormatException] if invalid.
-  factory parse(String text, [XPathType type = xsDouble]) =>
+  factory parse(String text, [XPathType type = XPathType.double]) =>
       tryParse(text, type) ??
       (throw FormatException('Invalid float/double: "$text"'));
 
   /// Parses [text] into an [XPathDouble] of optional [type], or returns `null`
   /// if invalid.
-  static XPathDouble? tryParse(String text, [XPathType type = xsDouble]) {
+  static XPathDouble? tryParse(
+    String text, [
+    XPathType type = XPathType.double,
+  ]) {
     final trimmed = text.trim();
     if (trimmed == 'INF' || trimmed == '+INF') {
       return type == xsDouble ? infinity : XPathDouble(double.infinity, type);

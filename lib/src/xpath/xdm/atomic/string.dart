@@ -4,7 +4,7 @@ import '../types.dart';
 /// Represents an xs:string (or derived subtype) atomic value.
 final class XPathString extends XPathAtomic {
   /// Creates an `xs:string` (or derived [type]) value wrapping [value].
-  const new(this.value, [this.type = xsString]);
+  const new(this.value, [this.type = XPathType.string]);
 
   /// Canonical empty string.
   static const empty = XPathString('');

@@ -19,7 +19,7 @@ final class XPathDuration extends XPathAtomic {
     int? totalMonths,
     int? totalMicroseconds,
     bool isNegative = false,
-    this.type = xsDuration,
+    this.type = XPathType.duration,
   }) : totalMonths =
            totalMonths ?? (years * 12 + months) * (isNegative ? -1 : 1),
        totalMicroseconds =
@@ -44,7 +44,7 @@ final class XPathDuration extends XPathAtomic {
   factory fromValues(
     int totalMonths,
     int totalMicroseconds, [
-    XPathType type = xsDuration,
+    XPathType type = XPathType.duration,
   ]) => XPathDuration(
     totalMonths: totalMonths,
     totalMicroseconds: totalMicroseconds,
@@ -54,7 +54,7 @@ final class XPathDuration extends XPathAtomic {
   /// Creates a new [XPathDuration] from a Dart [Duration] object.
   factory fromDuration(
     Duration duration, [
-    XPathType type = xsDayTimeDuration,
+    XPathType type = XPathType.dayTimeDuration,
   ]) => XPathDuration(totalMicroseconds: duration.inMicroseconds, type: type);
 
   /// Total number of months in this duration.
@@ -271,7 +271,10 @@ final class XPathDuration extends XPathAtomic {
   String toString() => stringValue;
 
   /// Attempts to parse a string representation of a duration.
-  static XPathDuration? tryParse(String value, [XPathType type = xsDuration]) {
+  static XPathDuration? tryParse(
+    String value, [
+    XPathType type = XPathType.duration,
+  ]) {
     if (type == xsYearMonthDuration) {
       return tryParseYearMonth(value);
     }

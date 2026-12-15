@@ -17,7 +17,7 @@ final class XPathDateTime extends XPathAtomic {
     this.millisecond = 0,
     this.microsecond = 0,
     this.timezoneOffsetMinutes,
-    this.type = xsDateTime,
+    this.type = XPathType.dateTime,
   ]);
 
   /// Creates a new [XPathDateTime] with named components filtered for the target [type].
@@ -31,7 +31,7 @@ final class XPathDateTime extends XPathAtomic {
     int millisecond = 0,
     int microsecond = 0,
     int? timezoneOffsetMinutes,
-    XPathType type = xsDateTime,
+    XPathType type = XPathType.dateTime,
   }) {
     final hasYear =
         type != xsTime &&
@@ -145,7 +145,7 @@ final class XPathDateTime extends XPathAtomic {
   factory fromDateTime(
     DateTime dateTime, [
     int? timezoneOffsetMinutes,
-    XPathType type = xsDateTime,
+    XPathType type = XPathType.dateTime,
   ]) {
     if (type == xsDate) {
       return XPathDateTime.date(
@@ -475,7 +475,10 @@ final class XPathDateTime extends XPathAtomic {
   }
 
   /// Attempts to parse a string representation of a date/time.
-  static XPathDateTime? tryParse(String value, [XPathType type = xsDateTime]) {
+  static XPathDateTime? tryParse(
+    String value, [
+    XPathType type = XPathType.dateTime,
+  ]) {
     if (type == xsDate) return tryParseDate(value);
     if (type == xsTime) return tryParseTime(value);
     if (type == xsGYearMonth) return tryParseYearMonth(value);
