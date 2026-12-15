@@ -1,6 +1,7 @@
 import '../enums/node_type.dart';
 import '../mixins/has_attributes.dart';
 import '../mixins/has_parent.dart';
+import '../utils/node_list.dart';
 import '../utils/token.dart';
 import '../visitors/visitor.dart';
 import 'attribute.dart';
@@ -24,7 +25,10 @@ class XmlDeclaration extends XmlNode
     with XmlHasParent<XmlNode>, XmlHasAttributes {
   /// Creates a document declaration with optional [attributes].
   new([Iterable<XmlAttribute> attributes = const []]) {
-    this.attributes.initialize(this, attributeNodeTypes);
+    (this.attributes as XmlNodeList<XmlAttribute>).initialize(
+      this,
+      attributeNodeTypes,
+    );
     this.attributes.addAll(attributes);
   }
 

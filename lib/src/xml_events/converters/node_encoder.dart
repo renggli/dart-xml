@@ -11,7 +11,6 @@ import '../../xml/nodes/element.dart';
 import '../../xml/nodes/node.dart';
 import '../../xml/nodes/processing.dart';
 import '../../xml/nodes/text.dart';
-import '../../xml/utils/node_list.dart';
 import '../../xml/visitors/visitor.dart';
 import '../event.dart';
 import '../events/cdata.dart';
@@ -109,20 +108,19 @@ class _XmlNodeEncoderSink
   @override
   void visitText(XmlText node) => sink.add([XmlTextEvent(node.value)]);
 
-  List<XmlEventAttribute> convertAttributes(
-    XmlNodeList<XmlAttribute> attributes,
-  ) => attributes
-      .map((attribute) {
-        final eventAttribute = XmlEventAttribute(
-          attribute.qualifiedName,
-          attribute.value,
-          attribute.attributeType,
-        );
-        final namespaceUri = attribute.namespaceUri;
-        if (namespaceUri != null) {
-          eventAttribute.attachNamespace(namespaceUri);
-        }
-        return eventAttribute;
-      })
-      .toList(growable: false);
+  List<XmlEventAttribute> convertAttributes(List<XmlAttribute> attributes) =>
+      attributes
+          .map((attribute) {
+            final eventAttribute = XmlEventAttribute(
+              attribute.qualifiedName,
+              attribute.value,
+              attribute.attributeType,
+            );
+            final namespaceUri = attribute.namespaceUri;
+            if (namespaceUri != null) {
+              eventAttribute.attachNamespace(namespaceUri);
+            }
+            return eventAttribute;
+          })
+          .toList(growable: false);
 }

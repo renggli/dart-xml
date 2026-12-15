@@ -9,6 +9,7 @@ import '../exceptions/parser_exception.dart';
 import '../exceptions/tag_exception.dart';
 import '../extensions/descendants.dart';
 import '../mixins/has_children.dart';
+import '../utils/node_list.dart';
 import '../utils/token.dart';
 import '../visitors/visitor.dart';
 import 'declaration.dart';
@@ -79,7 +80,10 @@ class XmlDocument extends XmlNode with XmlHasChildren<XmlNode> {
 
   /// Creates a document node with [children].
   new([Iterable<XmlNode> children = const []]) {
-    this.children.initialize(this, documentChildrenNodeTypes);
+    (this.children as XmlNodeList<XmlNode>).initialize(
+      this,
+      documentChildrenNodeTypes,
+    );
     this.children.addAll(children);
   }
 

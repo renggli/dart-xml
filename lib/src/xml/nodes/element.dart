@@ -5,6 +5,7 @@ import '../mixins/has_name.dart';
 import '../mixins/has_namespaces.dart';
 import '../mixins/has_parent.dart';
 import '../utils/name.dart';
+import '../utils/node_list.dart';
 import '../visitors/visitor.dart';
 import 'attribute.dart';
 import 'node.dart';
@@ -25,9 +26,15 @@ class XmlElement extends XmlNode
     Iterable<XmlNode> children = const [],
     this.isSelfClosing = true,
   ]) {
-    this.attributes.initialize(this, attributeNodeTypes);
+    (this.attributes as XmlNodeList<XmlAttribute>).initialize(
+      this,
+      attributeNodeTypes,
+    );
     this.attributes.addAll(attributes);
-    this.children.initialize(this, elementChildrenNodeTypes);
+    (this.children as XmlNodeList<XmlNode>).initialize(
+      this,
+      elementChildrenNodeTypes,
+    );
     this.children.addAll(children);
   }
 

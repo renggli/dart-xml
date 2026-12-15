@@ -8,6 +8,7 @@ import '../exceptions/namespace_exception.dart';
 import '../exceptions/parser_exception.dart';
 import '../exceptions/tag_exception.dart';
 import '../mixins/has_children.dart';
+import '../utils/node_list.dart';
 import '../visitors/visitor.dart';
 import 'node.dart';
 
@@ -55,7 +56,10 @@ class XmlDocumentFragment extends XmlNode with XmlHasChildren<XmlNode> {
 
   /// Creates a document fragment node with [children].
   new([Iterable<XmlNode> children = const []]) {
-    this.children.initialize(this, documentChildrenNodeTypes);
+    (this.children as XmlNodeList<XmlNode>).initialize(
+      this,
+      documentChildrenNodeTypes,
+    );
     this.children.addAll(children);
   }
 

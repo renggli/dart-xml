@@ -47,7 +47,7 @@ mixin XmlChildrenBase {
 /// Mixin for nodes with children.
 mixin XmlHasChildren<T extends XmlNode> implements XmlChildrenBase {
   @override
-  final XmlNodeList<T> children = XmlNodeList<T>();
+  final List<T> children = XmlNodeList<T>();
 
   @override
   Iterable<XmlElement> get childElements => children.whereType<XmlElement>();

@@ -105,7 +105,7 @@ mixin XmlAttributesBase {
 /// Mixin for nodes with attributes.
 mixin XmlHasAttributes implements XmlAttributesBase, XmlNode {
   @override
-  final XmlNodeList<XmlAttribute> attributes = XmlNodeList<XmlAttribute>();
+  final List<XmlAttribute> attributes = XmlNodeList<XmlAttribute>();
 
   @override
   String? getAttribute(
