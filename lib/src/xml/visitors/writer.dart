@@ -212,6 +212,7 @@ class XmlWriter with XmlVisitor {
   }
 
   /// Returns the attributes of [node], including any repaired `xmlns` declarations.
+  @protected
   List<XmlAttribute> attributesFor(XmlHasAttributes node) {
     if (repairNamespaces &&
         identical(node, _currentElement) &&

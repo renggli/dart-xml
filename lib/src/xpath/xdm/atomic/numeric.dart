@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:meta/meta.dart';
+
 import '../../exceptions/error_code.dart';
 import '../../exceptions/evaluation_exception.dart';
 import '../atomic.dart';
@@ -103,6 +105,7 @@ final class XPathInteger extends XPathNumeric {
   final XPathType type;
 
   /// Cached 64-bit integer value, or `null` if the value overflows a 64-bit signed int.
+  @internal
   final int? intValue;
 
   @override
@@ -118,9 +121,11 @@ final class XPathInteger extends XPathNumeric {
   BigInt toBigInt() => value;
 
   /// The value as a Dart [int].
+  @internal
   int get asInt => intValue ?? value.toInt();
 
   /// Whether this integer equals the 64-bit integer [other] without BigInt allocation.
+  @internal
   bool equalsInt(int other) => intValue == other;
 
   @override
