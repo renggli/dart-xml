@@ -4,8 +4,6 @@
 .DS_Store
 .idea/
 .opencode/
-.packages
-.pub/
 .qt3tests/
 *.iml
 AGENTS.md
