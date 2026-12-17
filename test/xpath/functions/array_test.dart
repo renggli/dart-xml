@@ -371,6 +371,15 @@ void main() {
         [null, 1, 2],
       ]);
     });
+
+    test('sorts members by all of their items', () {
+      check(
+        document.xpathEvaluate(
+          'deep-equal(array:sort([(1, 0), (1, 1), (0, 1), (0, 0), (), (1), '
+          '(0, 0, 1)]), [(), (0, 0), (0, 0, 1), (0, 1), (1), (1, 0), (1, 1)])',
+        ),
+      ).isXPathSequence([true]);
+    });
   });
 
   group('array argument validation', () {

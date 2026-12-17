@@ -1,3 +1,5 @@
+import 'package:collection/collection.dart' show mergeSort;
+
 import '../../xml/utils/name.dart';
 import '../evaluation/context.dart';
 import '../exceptions/error_code.dart';
@@ -9,6 +11,7 @@ import '../xdm/functions/array.dart';
 import '../xdm/item.dart';
 import '../xdm/sequence.dart';
 import 'arguments.dart';
+import 'higher_order.dart' show compareSortKeys;
 
 XPathArray _requireArray(XPathSequence seq, String fnName) {
   if (seq.length != 1 || seq.first is! XPathArray) {
@@ -461,18 +464,19 @@ XPathSequence _evalArraySort(
   XPathItem? collation,
   XPathFunctionItem? key,
 ) {
-  final result = List<XPathSequence>.from(array.members);
-  result.sort((a, b) {
-    final ka = key != null ? _evalSortKey(context, key, a) : a;
-    final kb = key != null ? _evalSortKey(context, key, b) : b;
-    final atomA = ka.atomize().firstOrNull;
-    final atomB = kb.atomize().firstOrNull;
-    if (atomA == null && atomB == null) return 0;
-    if (atomA == null) return -1;
-    if (atomB == null) return 1;
-    return atomA.compareTo(atomB);
-  });
-  return XPathSequence.single(XPathArray(result));
+  final members = List<XPathSequence>.from(array.members);
+  final keys = [
+    for (final member in members)
+      (key != null ? _evalSortKey(context, key, member) : member)
+          .atomize()
+          .toList(),
+  ];
+  // A merge sort, as the sort has to be stable
+  final order = List<int>.generate(members.length, (index) => index);
+  mergeSort(order, compare: (a, b) => compareSortKeys(keys[a], keys[b]));
+  return XPathSequence.single(
+    XPathArray([for (final index in order) members[index]]),
+  );
 }
 
 XPathSequence _evalSortKey(
