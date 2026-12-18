@@ -230,7 +230,8 @@ void assertAttributeInvariants(XmlNode xml) {
     );
     for (final attribute in node.attributes) {
       check(attribute.isNamespaceDeclaration).equals(
-        attribute.name.prefix == 'xmlns' || attribute.name.local == 'xmlns',
+        attribute.name.prefix == 'xmlns' ||
+            (attribute.name.prefix == null && attribute.name.local == 'xmlns'),
       );
     }
     if (node is XmlElement) {

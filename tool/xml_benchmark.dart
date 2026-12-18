@@ -31,7 +31,7 @@ void buildRecursive(XmlBuilder builder, XmlNode node) {
       node.localName,
       namespaceUri: node.namespaceUri,
       nest: () {
-        for (final attribute in node.attributes) {
+        for (final attribute in node.elementAttributes) {
           builder.attribute(
             attribute.localName,
             attribute.value,

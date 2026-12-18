@@ -17,8 +17,9 @@ import '../nodes/text.dart';
 import '../utils/name.dart';
 import '../utils/name_parser.dart';
 import '../utils/namespace.dart' as ns;
-import 'namespace.dart';
-import 'node.dart';
+import 'attribute_table.dart';
+import 'element_state.dart';
+import 'namespace_scope.dart';
 
 /// A builder to create XML trees with code.
 ///
@@ -42,28 +43,20 @@ class XmlBuilder {
   /// If [autoDeclareNamespaces] is `true`, undeclared namespace URIs are
   /// automatically declared on the enclosing element instead of throwing
   /// an [ArgumentError].
-  new({this.optimizeNamespaces = false, this.autoDeclareNamespaces = false}) {
-    _reset();
-  }
+  new({this.optimizeNamespaces = false, this.autoDeclareNamespaces = false})
+    : _namespaces = NamespaceScope(
+        optimizeNamespaces: optimizeNamespaces,
+        autoDeclareNamespaces: autoDeclareNamespaces,
+      );
 
-  // The stack of node definitions.
-  final _nodes = <NodeDefinition>[];
+  // Top-level children of the document or fragment being built.
+  final _rootChildren = <XmlNode>[];
 
-  // The namespace definitions by prefix.
-  final _namespacePrefixes = <String?, List<NamespaceDefinition>>{};
+  // Stack of open element states.
+  final _elements = <ElementState>[];
 
-  // The namespace definitions by URI.
-  final _namespaceUris = <String?, List<NamespaceDefinition>>{};
-
-  // Number of currently active prefix bindings that shadow an outer binding.
-  var _shadowedPrefixCount = 0;
-
-  // Built-in binding for the reserved `xml` namespace.
-  static final _xmlDefinition = NamespaceDefinition(
-    attribute: XmlAttribute(const XmlName.namespace(name: ns.xml), ns.xmlUri),
-    prefix: ns.xml,
-    uri: ns.xmlUri,
-  );
+  // Lexical namespace scope corresponding to [_elements].
+  final NamespaceScope _namespaces;
 
   /// Whether the builder should perform namespace optimization.
   ///
@@ -77,6 +70,19 @@ class XmlBuilder {
   /// Whether undeclared namespace URIs are automatically declared on the element.
   final bool autoDeclareNamespaces;
 
+  // The child list of the active container (current element or document root).
+  List<XmlNode> get _children =>
+      _elements.isEmpty ? _rootChildren : _elements.last.children;
+
+  // Returns the active element state, or throws [StateError] when called at the
+  // document or fragment root where attributes cannot be attached.
+  ElementState get _currentElement {
+    if (_elements.isEmpty) {
+      throw StateError('Cannot add an attribute outside of an element.');
+    }
+    return _elements.last;
+  }
+
   /// Adds an [XmlText] node with the provided [text].
   ///
   /// For example, to generate the text `Hello World` one would write:
@@ -85,11 +91,11 @@ class XmlBuilder {
   /// builder.text('Hello World');
   /// ```
   void text(Object text) {
-    final children = _nodes.last.children;
+    final children = _children;
     if (children.isNotEmpty) {
       final lastChild = children.last;
       if (lastChild is XmlText) {
-        // Merge consecutive text nodes into one
+        // Merge consecutive text nodes into one.
         lastChild.value += text.toString();
         return;
       }
@@ -106,7 +112,7 @@ class XmlBuilder {
   /// builder.cdata('Hello World');
   /// ```
   void cdata(Object text) {
-    _nodes.last.children.add(XmlCDATA(text.toString()));
+    _children.add(XmlCDATA(text.toString()));
   }
 
   /// Adds an [XmlDeclaration] node.
@@ -128,7 +134,7 @@ class XmlBuilder {
       ..encoding = encoding
       ..standalone = standalone;
     attributes.forEach(declaration.setAttribute);
-    _nodes.last.children.add(declaration);
+    _children.add(declaration);
   }
 
   /// Adds an [XmlDoctype] node.
@@ -160,7 +166,7 @@ class XmlBuilder {
         : publicId == null && systemId != null
         ? XmlDtdExternalId.system(systemId, XmlAttributeType.DOUBLE_QUOTE)
         : null;
-    _nodes.last.children.add(XmlDoctype(name, externalId, internalSubset));
+    _children.add(XmlDoctype(name, externalId, internalSubset));
   }
 
   /// Adds an [XmlProcessing] node with the provided [target] and [text].
@@ -172,7 +178,7 @@ class XmlBuilder {
   /// builder.processing('xml-stylesheet', 'href="/style.css"');
   /// ```
   void processing(String target, Object text) {
-    _nodes.last.children.add(XmlProcessing(target, text.toString()));
+    _children.add(XmlProcessing(target, text.toString()));
   }
 
   /// Adds an [XmlComment] node with the provided [text].
@@ -184,7 +190,7 @@ class XmlBuilder {
   /// builder.comment('Hello World');
   /// ```
   void comment(Object text) {
-    _nodes.last.children.add(XmlComment(text.toString()));
+    _children.add(XmlComment(text.toString()));
   }
 
   /// Adds an [XmlElement] node with the provided tag [name].
@@ -200,7 +206,12 @@ class XmlBuilder {
   /// the element declaration, see [XmlBuilder.namespaceUri] for details.
   ///
   /// If a map of [attributes] is provided the name-value pairs are added to the
-  /// element declaration, see [XmlBuilder.attribute] for details.
+  /// element declaration, see [XmlBuilder.attribute] for details. Namespace
+  /// declarations (`xmlns` / `xmlns:*`) in [attributes] take effect before
+  /// [nest] runs; regular attributes in [attributes] are resolved against all
+  /// namespaces declared on the element (including those declared in [nest])
+  /// while preserving insertion order and allowing [nest] to override or remove
+  /// them. Emitted `xmlns` declarations always precede regular attributes.
   ///
   /// Finally, [nest] is used to further customize the element and to add its
   /// children. Typically this is a [Function] that defines elements using the
@@ -236,67 +247,118 @@ class XmlBuilder {
     Map<String, String?>? namespaces,
   }) {
     final effectiveNamespaceUri = namespaceUri ?? namespace;
-    final nodeDefinition = NodeDefinition();
-    _nodes.add(nodeDefinition);
+    if (namespacePrefix != null && effectiveNamespaceUri != null) {
+      throw ArgumentError(
+        'Both prefix and uri were specified: '
+        '$namespacePrefix and $effectiveNamespaceUri',
+      );
+    }
+    if (namespacePrefix == ns.xmlns) {
+      throw ArgumentError('Undefined namespace prefix: $namespacePrefix');
+    }
+    if (effectiveNamespaceUri != null) {
+      if (effectiveNamespaceUri.isEmpty) {
+        throw ArgumentError('Undefined namespace URI: $effectiveNamespaceUri');
+      }
+      if (effectiveNamespaceUri == ns.xmlnsUri) {
+        throw ArgumentError(
+          'The "${ns.xmlnsUri}" namespace URI cannot be bound.',
+        );
+      }
+    }
+    _namespaces.push();
+    final state = ElementState();
+    _elements.add(state);
+    final XmlElement built;
     try {
       namespaceUris.forEach(this.namespaceUri);
       if (namespaceUris.isEmpty && namespaces != null) {
         // ignore: deprecated_member_use_from_same_package
         namespaces.forEach(this.namespace);
       }
+      // Apply `xmlns` declarations from `attributes:` immediately so `nest`
+      // sees them; defer regular entries only when `nest != null` so they
+      // resolve against namespaces declared inside `nest`.
+      var hasRegularAttributes = false;
+      if (attributes.isNotEmpty) {
+        for (final MapEntry(:key, :value) in attributes.entries) {
+          if (_isNamespaceDeclarationName(key)) {
+            _declareNamespaceAttribute(key, value);
+          } else if (nest != null) {
+            (state.pendingAttributes ??= []).add((key, value));
+          } else {
+            hasRegularAttributes = true;
+          }
+        }
+      }
+      // Pre-declare the element's own namespace URI before `nest` runs so
+      // nested attributes and children inherit it (and `nest` can still evict
+      // an unused auto-declared binding with an explicit declaration).
       if (autoDeclareNamespaces &&
-          namespacePrefix == null &&
           effectiveNamespaceUri != null &&
-          effectiveNamespaceUri.isNotEmpty &&
-          _lookupNamespaceUri(effectiveNamespaceUri) == null) {
+          _namespaces.lookupUri(effectiveNamespaceUri) == null) {
         final (prefix: namePrefix, local: _) = splitQualifiedName(name);
-        _autoDeclareNamespace(
+        _namespaces.autoDeclare(
           namePrefix,
           effectiveNamespaceUri,
-          isAttribute: false,
+          allowDefault: true,
         );
       }
-      attributes.forEach(attribute);
       if (nest != null) {
         _insert(nest);
       }
-      nodeDefinition.name = _buildName(
+      // Post-`nest` `_buildName` disables claiming the default `xmlns` so an
+      // element cannot retroactively move unprefixed children into a namespace.
+      final elementName = _buildName(
         name,
         prefix: namespacePrefix,
         uri: effectiveNamespaceUri,
       );
-      nodeDefinition.isSelfClosing = isSelfClosing;
-      if (optimizeNamespaces) {
-        for (final namespaceDefinition in nodeDefinition.namespaceDefinitions) {
-          // Remove unused namespace definitions.
-          if (!namespaceDefinition.isUsed) {
-            nodeDefinition.attributes.remove(
-              namespaceDefinition.attribute.name.qualified,
-            );
+      if (hasRegularAttributes) {
+        final table = state.attributes;
+        if (!optimizeNamespaces || attributes.length == 1) {
+          for (final MapEntry(:key, :value) in attributes.entries) {
+            if (!_isNamespaceDeclarationName(key)) {
+              _insertResolvedAttribute(table, key, value);
+            }
           }
+        } else {
+          final resolved = <(XmlAttribute, NamespaceBinding?)>[];
+          for (final MapEntry(:key, :value) in attributes.entries) {
+            if (!_isNamespaceDeclarationName(key)) {
+              _insertResolvedAttribute(table, key, value, resolved);
+            }
+          }
+          _markSurvivingBindings(table, resolved);
         }
+      } else if (state.pendingAttributes != null ||
+          state.insertedAttributes != null) {
+        _resolveAttributes(state);
       }
+      built = state.build(
+        elementName,
+        _namespaces.currentAttributes,
+        isSelfClosing: isSelfClosing,
+      );
     } finally {
-      // Cleanup the namespace lookup caches.
-      for (final namespaceDefinition in nodeDefinition.namespaceDefinitions) {
-        final prefixList = _namespacePrefixes[namespaceDefinition.prefix];
-        if (prefixList != null) {
-          prefixList.removeLast();
-          if (prefixList.isNotEmpty) {
-            _shadowedPrefixCount--;
-          }
-        }
-        _namespaceUris[namespaceDefinition.uri]?.removeLast();
-      }
-      _nodes.removeLast();
+      _namespaces.pop();
+      _elements.removeLast();
     }
-    _nodes.last.children.add(nodeDefinition.buildElement());
+    _children.add(built);
   }
 
   /// Adds an [XmlAttribute] node with the provided [name] and [value].
   ///
+  /// Throws a [StateError] if called outside of an element.
+  ///
   /// If [value] is `null`, any existing attribute with the resolved name is
   /// removed without declaring or marking namespaces as used.
+  ///
+  /// When neither [namespacePrefix] nor [namespaceUri] is provided and [name]
+  /// is `xmlns` or `xmlns:*`, the call delegates to [namespaceUri] (and throws
+  /// an [ArgumentError] if [value] is `null`). Throws an [ArgumentError] if a
+  /// resolved regular attribute would have a reserved namespace declaration
+  /// name (`xmlns` or `xmlns:*`) or attempts to remove a namespace declaration.
   ///
   /// For the namespace either a [namespacePrefix] or a [namespaceUri] can be
   /// provided, but not both. If neither is provided and [name] contains an
@@ -321,8 +383,27 @@ class XmlBuilder {
     XmlAttributeType? attributeType,
     @Deprecated('Use `namespaceUri` instead') String? namespace,
   }) {
+    final state = _currentElement;
     final effectiveNamespaceUri = namespaceUri ?? namespace;
-    final attributes = _nodes.last.attributes;
+    if (namespacePrefix != null && effectiveNamespaceUri != null) {
+      throw ArgumentError(
+        'Both prefix and uri were specified: '
+        '$namespacePrefix and $effectiveNamespaceUri',
+      );
+    }
+    if (namespacePrefix == null &&
+        effectiveNamespaceUri == null &&
+        _isNamespaceDeclarationName(name)) {
+      if (value == null) {
+        throw ArgumentError('Cannot remove namespace declaration "$name".');
+      }
+      _declareNamespaceAttribute(
+        name,
+        value.toString(),
+        attributeType: attributeType ?? XmlAttributeType.DOUBLE_QUOTE,
+      );
+      return;
+    }
     if (value != null) {
       final attributeName = _buildName(
         name,
@@ -330,20 +411,19 @@ class XmlBuilder {
         uri: effectiveNamespaceUri,
         isAttribute: true,
       );
-      attributes[attributeName.qualified] = XmlAttribute(
+      final attr = XmlAttribute(
         attributeName,
         value.toString(),
         attributeType ?? XmlAttributeType.DOUBLE_QUOTE,
       );
+      state.setAttribute(attr);
     } else {
-      final qualifiedName = _lookupQualifiedName(
+      _removeAttribute(
+        state,
         name,
         prefix: namespacePrefix,
         uri: effectiveNamespaceUri,
       );
-      if (qualifiedName != null) {
-        attributes.remove(qualifiedName);
-      }
     }
   }
 
@@ -367,15 +447,21 @@ class XmlBuilder {
       input,
       entityMapping: entityMapping,
     );
-    _nodes.last.children.add(fragment);
+    _children.add(fragment);
   }
 
   /// Binds a namespace [prefix] to the provided [uri].
   ///
   /// The [prefix] can be `null` or empty to declare a default namespace. The
-  /// [uri] can be `null` or empty to undeclare a namespace. Throws an
-  /// [ArgumentError] if the [prefix] is invalid or conflicts with an existing
-  /// declaration.
+  /// [uri] can be `null` or empty to undeclare a namespace. Throws a
+  /// [StateError] if called outside of an element, or an [ArgumentError] if the
+  /// [prefix] or [uri] is invalid or conflicts with an existing declaration on
+  /// the same element.
+  ///
+  /// Namespace declarations inside an element's `nest` callback should be
+  /// called before adding child elements or attributes that depend on them, as
+  /// children and attributes added in `nest` resolve namespaces against the
+  /// bindings currently in scope.
   ///
   /// For example, to bind the `xsd` prefix:
   ///
@@ -385,101 +471,13 @@ class XmlBuilder {
   /// });
   /// ```
   void namespaceUri(String? prefix, String? uri) =>
-      _namespaceUri(prefix, uri, isAutoDeclared: false);
-
-  void _namespaceUri(
-    String? prefix,
-    String? uri, {
-    required bool isAutoDeclared,
-  }) {
-    final normalizedPrefix = prefix == null || prefix.isEmpty ? null : prefix;
-    final normalizedUri = uri == null || uri.isEmpty ? null : uri;
-    assert(
-      normalizedPrefix == null || !normalizedPrefix.contains('://'),
-      '$normalizedPrefix contains a URL, which is most likely a bug',
-    );
-    if (normalizedPrefix == ns.xmlns || normalizedPrefix == ns.xml) {
-      throw ArgumentError('The "$normalizedPrefix" prefix cannot be bound.');
-    }
-    final nodeDefinition = _nodes.last;
-    if (!isAutoDeclared) {
-      for (
-        var i = nodeDefinition.namespaceDefinitions.length - 1;
-        i >= 0;
-        i--
-      ) {
-        final existing = nodeDefinition.namespaceDefinitions[i];
-        if (existing.isAutoDeclared &&
-            !existing.isUsed &&
-            (existing.prefix == normalizedPrefix ||
-                existing.uri == normalizedUri)) {
-          _evictNamespaceDefinition(nodeDefinition, existing);
-        }
-      }
-    }
-    if (optimizeNamespaces &&
-        _namespacePrefixes[normalizedPrefix]?.lastOrNull?.uri ==
-            normalizedUri) {
-      return;
-    }
-    final attribute = XmlAttribute(
-      XmlName.namespace(name: normalizedPrefix),
-      normalizedUri ?? '',
-    );
-    if (nodeDefinition.attributes.containsKey(attribute.qualifiedName)) {
-      if (!isAutoDeclared) {
-        for (final existing in nodeDefinition.namespaceDefinitions) {
-          if (existing.isAutoDeclared &&
-              existing.prefix == normalizedPrefix &&
-              existing.uri == normalizedUri) {
-            existing.isAutoDeclared = false;
-            return;
-          }
-        }
-      }
-      throw ArgumentError(
-        'The namespace "${normalizedPrefix ?? normalizedUri}" is already bound.',
-      );
-    }
-    nodeDefinition.attributes[attribute.qualifiedName] = attribute;
-    final definition = NamespaceDefinition(
-      attribute: attribute,
-      prefix: normalizedPrefix,
-      uri: normalizedUri,
-      isAutoDeclared: isAutoDeclared,
-    );
-    nodeDefinition.namespaceDefinitions.add(definition);
-    final prefixList = _namespacePrefixes.putIfAbsent(
-      normalizedPrefix,
-      () => [],
-    );
-    if (prefixList.isNotEmpty) {
-      _shadowedPrefixCount++;
-    }
-    prefixList.add(definition);
-    _namespaceUris.putIfAbsent(normalizedUri, () => []).add(definition);
-  }
-
-  void _evictNamespaceDefinition(
-    NodeDefinition nodeDefinition,
-    NamespaceDefinition definition,
-  ) {
-    nodeDefinition.attributes.remove(definition.attribute.name.qualified);
-    nodeDefinition.namespaceDefinitions.remove(definition);
-    final prefixList = _namespacePrefixes[definition.prefix];
-    if (prefixList != null && prefixList.remove(definition)) {
-      if (prefixList.isNotEmpty) {
-        _shadowedPrefixCount--;
-      }
-    }
-    _namespaceUris[definition.uri]?.remove(definition);
-  }
+      _namespaces.declare(prefix, uri);
 
   /// Binds a namespace [prefix] to the provided [uri].
   ///
-  /// The [prefix] can be omitted to declare a default namespace. Throws an
-  /// [ArgumentError] if the [prefix] is invalid or conflicts with an existing
-  /// declaration.
+  /// The [prefix] can be omitted to declare a default namespace. Throws a
+  /// [StateError] if called outside of an element, or an [ArgumentError] if the
+  /// [prefix] or [uri] is invalid or conflicts with an existing declaration.
   ///
   /// For example, to bind the `xsd` prefix:
   ///
@@ -502,7 +500,7 @@ class XmlBuilder {
   /// ```dart
   /// final document = builder.buildDocument();
   /// ```
-  XmlDocument buildDocument() => _build((builder) => builder.buildDocument());
+  XmlDocument buildDocument() => _build(XmlDocument.new);
 
   /// Builds and returns the resulting [XmlDocumentFragment].
   ///
@@ -513,158 +511,279 @@ class XmlBuilder {
   /// ```dart
   /// final fragment = builder.buildFragment();
   /// ```
-  XmlDocumentFragment buildFragment() =>
-      _build((builder) => builder.buildFragment());
+  XmlDocumentFragment buildFragment() => _build(XmlDocumentFragment.new);
 
-  // Internal method to build the final result and reset the builder.
-  T _build<T extends XmlNode>(T Function(NodeDefinition definition) callback) {
-    if (_nodes.length != 1) {
+  // Finalizes the root node via [callback] and always resets builder state,
+  // even if building throws. Throws [StateError] if elements are still open.
+  T _build<T extends XmlNode>(T Function(List<XmlNode> children) callback) {
+    if (_elements.isNotEmpty) {
       throw StateError('Unable to build an incomplete DOM element.');
     }
     try {
-      return callback(_nodes.last);
+      return callback(_rootChildren);
     } finally {
       _reset();
     }
   }
 
-  // Internal method to reset the node stack.
+  // Restores the builder to a clean empty state for reuse.
   void _reset() {
-    _nodes.clear();
-    _namespacePrefixes.clear();
-    _namespaceUris.clear();
-    _shadowedPrefixCount = 0;
-    _nodes.add(NodeDefinition());
+    _rootChildren.clear();
+    _elements.clear();
+    _namespaces.reset();
   }
 
-  // Internal method to build a name.
+  // Checks lexical `xmlns` / `xmlns:*` names (including malformed `xmlns:`).
+  bool _isNamespaceDeclarationName(String name) =>
+      name == ns.xmlns || name.startsWith('${ns.xmlns}:');
+
+  // Routes a `xmlns` or `xmlns:*` attribute through `NamespaceScope.declare`.
+  // Rejects empty prefixes such as `'xmlns:'`.
+  void _declareNamespaceAttribute(
+    String name,
+    String value, {
+    XmlAttributeType attributeType = XmlAttributeType.DOUBLE_QUOTE,
+  }) {
+    if (name == ns.xmlns) {
+      _namespaces.declare(null, value, attributeType: attributeType);
+    } else {
+      final prefix = name.substring(ns.xmlns.length + 1);
+      if (prefix.isEmpty) {
+        throw ArgumentError('Invalid namespace declaration name: $name');
+      }
+      _namespaces.declare(prefix, value, attributeType: attributeType);
+    }
+  }
+
+  // Resolves an element or attribute [XmlName] against in-scope namespaces.
+  //
+  // Auto-declaration here passes `allowDefault: false` because:
+  // - attributes cannot inherit or claim a default namespace in XML, and
+  // - elements reach this after `nest` (their pre-`nest` opportunity to claim
+  //   the default namespace already ran), so claiming `xmlns` here would
+  //   silently move unprefixed children into the new namespace.
+  //
+  // For regular attributes (`isAttribute: true`), resolved names matching
+  // `xmlns` or `xmlns:*` (for example via `namespacePrefix: ''` or an active
+  // default namespace) are rejected before marking any binding as used.
   XmlName _buildName(
     String name, {
     String? prefix,
     String? uri,
     bool isAttribute = false,
   }) {
-    if (prefix != null && uri != null) {
-      throw ArgumentError(
-        'Both prefix and uri were specified: $prefix and $uri',
-      );
-    }
-    NamespaceDefinition? definition;
     final (prefix: namePrefix, local: localName) = splitQualifiedName(name);
+    NamespaceBinding? resolved;
     if (prefix != null) {
       final normalizedPrefix = prefix.isEmpty ? null : prefix;
-      definition = _lookupNamespacePrefix(normalizedPrefix);
-      if (definition == null || definition.uri == null) {
+      resolved = _namespaces.lookupPrefix(normalizedPrefix);
+      if (resolved == null || resolved.uri == null) {
         throw ArgumentError('Undefined namespace prefix: $prefix');
       }
     } else if (uri != null) {
       if (uri.isEmpty) {
         throw ArgumentError('Undefined namespace URI: $uri');
       }
-      definition = _lookupNamespaceUri(uri);
-      if (definition == null) {
+      resolved = _namespaces.lookupUri(uri);
+      if (resolved == null) {
         if (!autoDeclareNamespaces) {
           throw ArgumentError('Undefined namespace URI: $uri');
         }
-        definition = _autoDeclareNamespace(
+        resolved = _namespaces.autoDeclare(
           namePrefix,
           uri,
-          isAttribute: isAttribute,
+          allowDefault: false,
         );
       }
     } else {
-      definition = _lookupNamespacePrefix(namePrefix);
+      resolved = _namespaces.lookupPrefix(namePrefix);
     }
-    if (definition != null) {
-      definition.isUsed = true;
-      return XmlName.parts(
-        localName,
-        prefix: definition.prefix,
-        namespaceUri: definition.uri,
-      );
-    }
-    return XmlName(name);
-  }
-
-  NamespaceDefinition? _autoDeclareNamespace(
-    String? namePrefix,
-    String uri, {
-    required bool isAttribute,
-  }) {
-    String? autoPrefix;
-    if (namePrefix != null &&
-        namePrefix != ns.xml &&
-        namePrefix != ns.xmlns &&
-        _namespacePrefixes[namePrefix]?.lastOrNull?.uri == null &&
-        !_nodes.last.attributes.containsKey('${ns.xmlns}:$namePrefix')) {
-      autoPrefix = namePrefix;
-    } else if (namePrefix != null ||
-        isAttribute ||
-        _namespacePrefixes[null]?.lastOrNull?.uri != null ||
-        _nodes.last.attributes.containsKey(ns.xmlns)) {
-      var counter = 0;
-      while ((_namespacePrefixes['ns$counter']?.isNotEmpty ?? false) ||
-          _nodes.last.attributes.containsKey('${ns.xmlns}:ns$counter')) {
-        counter++;
-      }
-      autoPrefix = 'ns$counter';
-    } else {
-      autoPrefix = null;
-    }
-    _namespaceUri(autoPrefix, uri, isAutoDeclared: true);
-    return _namespaceUris[uri]?.lastOrNull;
-  }
-
-  // Internal method to resolve an existing qualified name without
-  // auto-declaring or marking namespace definitions as used.
-  String? _lookupQualifiedName(String name, {String? prefix, String? uri}) {
-    if (prefix != null && uri != null) {
+    final xmlName = resolved != null
+        ? XmlName.parts(
+            localName,
+            prefix: resolved.prefix,
+            namespaceUri: resolved.uri,
+          )
+        : XmlName.parts(localName, prefix: namePrefix);
+    if (isAttribute && _isNamespaceDeclarationName(xmlName.qualified)) {
       throw ArgumentError(
-        'Both prefix and uri were specified: $prefix and $uri',
+        'Cannot add reserved namespace declaration attribute '
+        '"${xmlName.qualified}".',
       );
     }
-    final (prefix: _, local: localName) = splitQualifiedName(name);
-    NamespaceDefinition? definition;
-    if (prefix != null) {
-      final normalizedPrefix = prefix.isEmpty ? null : prefix;
-      definition = _lookupNamespacePrefix(normalizedPrefix);
-      if (definition == null || definition.uri == null) return null;
-    } else if (uri != null) {
-      definition = _lookupNamespaceUri(uri);
-      if (definition == null) return null;
-    } else {
-      return name;
-    }
-    return XmlName.parts(localName, prefix: definition.prefix).qualified;
+    resolved?.markUsed();
+    return xmlName;
   }
 
-  // Internal method to look up a namespace binding by prefix.
-  NamespaceDefinition? _lookupNamespacePrefix(String? prefix) =>
-      prefix == ns.xml
-      ? _xmlDefinition
-      : _namespacePrefixes[prefix]?.lastOrNull;
-
-  // Internal method to look up an unshadowed namespace binding by URI.
-  NamespaceDefinition? _lookupNamespaceUri(String uri) {
-    final definitions = _namespaceUris[uri];
-    if (definitions != null && definitions.isNotEmpty) {
-      if (_shadowedPrefixCount == 0) {
-        return definitions.last;
+  // Removes an existing regular attribute without auto-declaring or marking
+  // namespaces as used.
+  //
+  // Unbound prefixes or empty/unbound URIs are intentional no-ops, except when
+  // the removal explicitly targets a reserved namespace declaration (`xmlns`,
+  // `xmlns:*`, or `http://www.w3.org/2000/xmlns/`), which throws `ArgumentError`.
+  void _removeAttribute(
+    ElementState state,
+    String name, {
+    String? prefix,
+    String? uri,
+  }) {
+    final (prefix: namePrefix, local: localName) = splitQualifiedName(name);
+    if (prefix != null) {
+      if (prefix == ns.xmlns) {
+        throw ArgumentError(
+          'Cannot remove namespace declaration "${ns.xmlns}:$localName".',
+        );
       }
-      for (var i = definitions.length - 1; i >= 0; i--) {
-        final definition = definitions[i];
-        if (identical(
-          _namespacePrefixes[definition.prefix]?.lastOrNull,
-          definition,
-        )) {
-          return definition;
+      if (prefix.isEmpty && _isNamespaceDeclarationName(localName)) {
+        throw ArgumentError(
+          'Cannot remove namespace declaration "$localName".',
+        );
+      }
+      final normalizedPrefix = prefix.isEmpty ? null : prefix;
+      final resolved = _namespaces.lookupPrefix(normalizedPrefix);
+      final resolvedUri = resolved?.uri;
+      if (resolved == null || resolvedUri == null) return;
+      final resolvedPrefix = resolved.prefix;
+      if (resolvedPrefix == null) {
+        state.applyAttribute((table) => table.removeUnprefixed(localName));
+      } else {
+        final qualifiedName = XmlName.parts(
+          localName,
+          prefix: resolvedPrefix,
+        ).qualified;
+        state.applyAttribute(
+          (table) => table.removePrefixed(
+            resolvedUri,
+            localName,
+            qualifiedName: qualifiedName,
+          ),
+        );
+      }
+    } else if (uri != null) {
+      if (uri == ns.xmlnsUri) {
+        throw ArgumentError(
+          'Cannot remove namespace declaration "$localName".',
+        );
+      }
+      if (uri.isEmpty) return;
+      state.applyAttribute(
+        (table) => table.removeByNamespaceUri(uri, localName),
+      );
+    } else if (namePrefix == null) {
+      state.applyAttribute((table) => table.removeUnprefixed(localName));
+    } else {
+      final resolved = _namespaces.lookupPrefix(namePrefix);
+      final resolvedUri = resolved?.uri;
+      if (resolvedUri != null) {
+        state.applyAttribute(
+          (table) =>
+              table.removePrefixed(resolvedUri, localName, qualifiedName: name),
+        );
+      } else {
+        state.applyAttribute((table) => table.removeQualified(name));
+      }
+    }
+  }
+
+  // Finds the active namespace binding matching a raw inserted [XmlAttribute]
+  // when its URI matches the current binding for its prefix, or when it is a
+  // prefixed attribute constructed without a `namespaceUri` (`null`).
+  NamespaceBinding? _resolveRawAttributeBinding(XmlAttribute attribute) {
+    final resolved = _namespaces.lookupPrefix(attribute.name.prefix);
+    if (resolved != null &&
+        (attribute.name.namespaceUri == resolved.uri ||
+            (attribute.name.prefix != null &&
+                attribute.name.namespaceUri == null))) {
+      return resolved;
+    }
+    return null;
+  }
+
+  // Resolves a regular `(name, value)` entry from `attributes:` against the
+  // active namespace scope and stores it in `table`. When `tracking` is null,
+  // marks the binding used immediately; otherwise appends `(attr, binding)` so
+  // `_resolveAttributes` only marks bindings that survive `attributeOps`.
+  void _insertResolvedAttribute(
+    AttributeTable table,
+    String name,
+    String value, [
+    List<(XmlAttribute, NamespaceBinding?)>? tracking,
+  ]) {
+    final (prefix: namePrefix, local: localName) = splitQualifiedName(name);
+    final binding = _namespaces.lookupPrefix(namePrefix);
+    final xmlName = binding != null
+        ? XmlName.parts(
+            localName,
+            prefix: binding.prefix,
+            namespaceUri: binding.uri,
+          )
+        : XmlName.parts(localName, prefix: namePrefix);
+    final attr = XmlAttribute(xmlName, value);
+    table.set(attr);
+    if (tracking != null) {
+      tracking.add((attr, binding));
+    } else {
+      binding?.markUsed();
+    }
+  }
+
+  // Finalizes deferred `attributes:` entries, replays any queued `nest`
+  // attribute mutations in order, and marks surviving referenced bindings as
+  // used so `optimizeNamespaces` never strips needed declarations.
+  void _resolveAttributes(ElementState state) {
+    final pending = state.pendingAttributes;
+    if (pending != null) {
+      final table = state.attributes;
+      final ops = state.attributeOps;
+      if (ops == null && (!optimizeNamespaces || pending.length == 1)) {
+        for (final (attrName, attrValue) in pending) {
+          _insertResolvedAttribute(table, attrName, attrValue);
+        }
+      } else {
+        final resolved = <(XmlAttribute, NamespaceBinding?)>[];
+        for (final (attrName, attrValue) in pending) {
+          _insertResolvedAttribute(table, attrName, attrValue, resolved);
+        }
+        if (ops != null) {
+          for (final op in ops) {
+            op(table);
+          }
+        }
+        _markSurvivingBindings(table, resolved);
+      }
+    }
+    final inserted = state.insertedAttributes;
+    if (inserted != null) {
+      for (final attr in inserted) {
+        if (state.attributes.containsIdentical(attr)) {
+          _resolveRawAttributeBinding(attr)?.markUsed();
         }
       }
     }
-    return uri == ns.xmlUri ? _xmlDefinition : null;
   }
 
-  // Internal method to add children to the current element.
+  // Marks namespace bindings as used only for attributes that survived
+  // multi-prefix deduplication and `nest` overrides/removals.
+  void _markSurvivingBindings(
+    AttributeTable table,
+    List<(XmlAttribute, NamespaceBinding?)> resolved,
+  ) {
+    for (final (attr, binding) in resolved) {
+      if (binding != null && table.containsIdentical(attr)) {
+        binding.markUsed();
+      }
+    }
+  }
+
+  // Inserts nested content into the current container.
+  //
+  // Callbacks and iterables are expanded recursively. [XmlText] merges into an
+  // adjacent text node; [XmlDocumentFragment] unwraps its copied children;
+  // [XmlAttribute] nodes require an open element (`_currentElement`), either
+  // delegating `isNamespaceDeclaration` entries to `NamespaceScope.declare` or
+  // rejecting malformed `xmlns` / `xmlns:*` names and eagerly marking matching
+  // auto-declared bindings as used so subsequent `nest` declarations cannot
+  // evict them.
   void _insert(Object? value) {
     switch (value) {
       case final void Function() fn:
@@ -678,12 +797,33 @@ class XmlBuilder {
           // Text nodes need to be unwrapped for merging.
           case XmlText():
             text(value.value);
-          // Attributes must be copied and added to the attributes list.
+          // Attributes delegate namespace declarations and copy regular ones.
           case XmlAttribute():
-            _nodes.last.attributes[value.qualifiedName] = value.copy();
+            if (value.isNamespaceDeclaration) {
+              _declareNamespaceAttribute(
+                value.name.qualified,
+                value.value,
+                attributeType: value.attributeType,
+              );
+            } else {
+              final state = _currentElement;
+              if (_isNamespaceDeclarationName(value.name.qualified)) {
+                throw ArgumentError(
+                  'Cannot add reserved namespace declaration attribute '
+                  '"${value.name.qualified}".',
+                );
+              }
+              final copy = value.copy();
+              state.setAttribute(copy);
+              (state.insertedAttributes ??= []).add(copy);
+              final binding = _resolveRawAttributeBinding(copy);
+              if (binding != null && binding.isAutoDeclared) {
+                binding.isUsed = true;
+              }
+            }
           // Children nodes must be copied and added to the children list.
           case XmlElement() || XmlData() || XmlDeclaration():
-            _nodes.last.children.add(value.copy());
+            _children.add(value.copy());
           // Document fragments must be copied and unwrapped.
           case XmlDocumentFragment():
             value.children.map((element) => element.copy()).forEach(_insert);
