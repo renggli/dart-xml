@@ -13,7 +13,7 @@ Dart XML is a lightweight, full-featured XML and XPath library for Dart and Flut
 - **DOM Model**: In-memory document tree with navigation, querying, mutation, standard W3C position comparison, and customizable serialization.
 - **XPath 3.1 & XDM**: W3C-compliant query engine supporting expressions, standard functions and operators, serialization (`fn:serialize`), XML Schema regular expressions, JSON integration, and native maps and arrays.
 - **Event-Driven Streaming (SAX)**: Push- and pull-based event streaming via Dart `Iterable` and `Stream` APIs for memory-efficient processing of arbitrarily large documents.
-- **Fluent Builder**: Declarative, type-safe builder API for constructing XML documents and fragments.
+- **Fluent Builders**: Declarative, type-safe builders for both in-memory DOM trees (`XmlNodeBuilder`) and `O(depth)` streaming event/text output (`XmlEventBuilder`) via the shared `XmlBaseBuilder` interface.
 - **Zero Overhead**: Fast and portable across Dart VM, Flutter, and Web (Wasm & JavaScript), built on [PetitParser](https://github.com/petitparser/dart-petitparser).
 
 ## Installation
@@ -246,10 +246,10 @@ print(result.single.toValue()); // 75.5352
 
 ## Building XML
 
-The `XmlBuilder` class provides a declarative, fluent API to construct XML structures programmatically:
+The `XmlNodeBuilder` class (also available via the deprecated `XmlBuilder` alias) provides a declarative, fluent API to construct XML DOM trees programmatically:
 
 ```dart
-final builder = XmlBuilder();
+final builder = XmlNodeBuilder();
 builder.declaration(version: '1.0');
 builder.element('bookshelf', nest: () {
   builder.element('book', nest: () {
@@ -272,10 +272,10 @@ builder.element('bookshelf', nest: () {
 final document = builder.buildDocument();
 ```
 
-Modular builder methods can be composed to assemble nested document fragments:
+Modular builder helpers typed against `XmlBaseBuilder` can be composed to assemble DOM fragments with `XmlNodeBuilder` or stream directly with `XmlEventBuilder`:
 
 ```dart
-void buildBook(XmlBuilder builder, String title, String lang, num price) {
+void buildBook(XmlBaseBuilder builder, String title, String lang, num price) {
   builder.element('book', nest: () {
     builder.element('title', nest: () {
       builder.attribute('lang', lang);
@@ -285,7 +285,7 @@ void buildBook(XmlBuilder builder, String title, String lang, num price) {
   });
 }
 
-final builder = XmlBuilder();
+final builder = XmlNodeBuilder();
 buildBook(builder, 'The War of the Worlds', 'en', 12.50);
 buildBook(builder, 'Voyages extraordinaires', 'fr', 18.20);
 
@@ -293,11 +293,30 @@ buildBook(builder, 'Voyages extraordinaires', 'fr', 18.20);
 document.rootElement.children.add(builder.buildFragment());
 ```
 
-Pass `autoDeclareNamespaces: true` to `XmlBuilder` to automatically declare `xmlns` bindings when using undeclared namespace URIs.
+Pass `autoDeclareNamespaces: true` to automatically declare `xmlns` bindings when using undeclared namespace URIs, or `optimizeNamespaces: true` on `XmlNodeBuilder` to omit redundant or unused `xmlns` declarations.
+
+### Streaming XML Generation
+
+When generating large XML documents without buffering a full DOM tree in memory, use `XmlEventBuilder` from `package:xml/xml_events.dart` (`XmlEventBuilder(sink)`, `XmlEventBuilder.chunked(sink)`, or `XmlEventBuilder.string(sink)`):
+
+```dart
+import 'package:xml/xml_events.dart';
+
+final buffer = StringBuffer();
+final eventBuilder = XmlEventBuilder.string(buffer);
+eventBuilder.declaration(encoding: 'UTF-8');
+eventBuilder.element('bookshelf', nest: () {
+  buildBook(eventBuilder, 'The War of the Worlds', 'en', 12.50);
+  buildBook(eventBuilder, 'Voyages extraordinaires', 'fr', 18.20);
+});
+eventBuilder.close();
+```
+
+`XmlEventBuilder` flushes each element's start tag on its first child in `O(depth)` memory, so attributes and `namespaceUri()` declarations on an element must precede its child nodes.
 
 ## Event-Driven Streaming
 
-For large files or streaming network sources where buffering an entire DOM tree in memory is impractical, use the event-driven SAX parser:
+For large files or streaming network sources where buffering an entire DOM tree in memory is impractical, use the event-driven SAX parser (and pair it with `XmlEventBuilder` / `XmlEventEncoder` when producing streaming output):
 
 ```dart
 import 'package:xml/xml_events.dart';

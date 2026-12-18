@@ -1,6 +1,6 @@
 ---
 name: xml-dom
-description: "Parses, traverses, queries, mutates, compares, and serializes XML DOM trees with package:xml/xml.dart. Use for in-memory XML documents, fragments, namespaces, attributes, ID lookups, tree mutations, normalization, and pretty-printing. Don't use for huge files or network streams (use xml-streaming), complex XPath queries (use xml-xpath), or declarative document construction from scratch (use xml-building)."
+description: "Parse, read, search, traverse, edit, compare, normalize, pretty-print, and serialize in-memory XML trees, elements, attributes, namespaces, and IDs with package:xml/xml.dart (XmlDocument, XmlElement, XmlName, getElementById, XmlWriter, toXmlString)."
 ---
 
 # XML DOM Parsing, Traversal, Mutation & Serialization
@@ -17,7 +17,7 @@ description: "Parses, traverses, queries, mutates, compares, and serializes XML 
 ### When NOT to Use
 
 - **Large files or asynchronous byte/network streams**: Use `xml-streaming` (`package:xml/xml_events.dart`) to process chunks without buffering the entire tree.
-- **Declarative XML construction from scratch**: Use `xml-building` (`XmlBuilder`).
+- **Declarative XML construction from scratch**: Use `xml-building` (`XmlNodeBuilder` for DOM trees, `XmlEventBuilder` for streaming).
 - **Complex predicates, aggregations, regex, JSON, or XDM evaluation**: Use `xml-xpath` (`package:xml/xpath.dart`).
 
 ## Import Discipline
@@ -94,7 +94,7 @@ element.removeAttribute('*', namespaceUri: 'https://example.com/old');
 ## Namespaces in the DOM
 
 - Namespaces in `XmlDocument.parse` and `XmlDocumentFragment.parse` resolve at parse time and remain constant when moving nodes across parents.
-- Use `node.lookupNamespaceUri(prefix)` (pass `null` or `''` for the default namespace) and `node.lookupPrefix(uri)` instead of manually scanning `node.namespaces`.
+- Use `node.lookupNamespaceUri(prefix)` (pass `null` or `''` for the default namespace) and `node.lookupPrefix(uri)` (returns `''` when matching the default element namespace, or `null` if unbound) instead of manually scanning `node.namespaces`.
 - When serializing programmatically constructed or relocated namespaced nodes that lack matching `xmlns` attributes, pass `repairNamespaces: true` to `toXmlString`, `XmlWriter`, or `XmlPrettyWriter` to synthesize missing `xmlns` declarations automatically.
 
 ```dart
@@ -114,7 +114,7 @@ print(detached.toXmlString(repairNamespaces: true));
   - `getElement(name, {namespaceUri})` returns the first matching direct child or `null`.
   - `findElements(name, {namespaceUri})` returns matching direct child elements.
   - `findAllElements(name, {namespaceUri})` returns all matching descendant elements (`name: '*'` and `namespaceUri: '*'` supported).
-- Document ID lookup: `document.getElementById(id)` returns the first element matching `id`, `xml:id`, or an attribute declared `ID` in the DTD internal subset (`<!ATTLIST ... ID>`).
+- Document ID lookup: `document.getElementById(id)` returns the first element matching `id`, `xml:id`, or an attribute declared `ID` in the DTD internal subset (`<!ATTLIST ... ID>`, enforcing XML first-declaration-wins when multiple `ATTLIST` rules declare the same attribute).
 - Lazy axes: `descendants`, `preceding`, `following`, and `nodes` iterate in document order; `ancestors` iterates in reverse document order (parent up to the root). `siblings` returns the parent's mutable `children` or `attributes` list and throws `XmlParentException` if the node has no parent. Element-only getters: `childElements`, `descendantElements`, `ancestorElements`, `siblingElements`, `precedingElements`, `followingElements`.
 - Text extraction: use `node.innerText` for combined descendant text, and `node.value` for direct payload on `XmlText`, `XmlAttribute`, `XmlCDATA`, `XmlComment`, and `XmlProcessing`.
 
@@ -145,7 +145,7 @@ document.rootElement.prepend(XmlElement(XmlName('header')));
 
 ## Node Comparison & Document Position
 
-- Use `nodeA.isEqualNode(nodeB)` for deep structural comparison (including resolved `namespaceUri`).
+- Use `nodeA.isEqualNode(nodeB)` for deep structural comparison (including attribute values, names, and resolved `namespaceUri`).
 - Use `nodeA.compareDocumentPosition(nodeB)` for W3C DOM Level 3 / DOM4 bitmask flags (`isSame`, `isDisconnected`, `isPreceding`, `isFollowing`, `isContains`, `isContainedBy`, `isImplementationSpecific`). The flags describe `nodeB` relative to `nodeA`: `isFollowing` means `nodeB` comes after `nodeA`, and `isContainedBy` means `nodeB` is a descendant of `nodeA`.
 
 ```dart

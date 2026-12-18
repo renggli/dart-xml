@@ -3,28 +3,18 @@
 ## 7.3.0 (Unpublished)
 
 - PetitParser 7.3.0 requirement.
-- `XmlBuilder`, `XmlWriter`, `XmlPrettyWriter`, and `XmlNormalizer` fixes:
-  - Resolve inline namespace prefixes in `XmlBuilder` ([#226](https://github.com/renggli/dart-xml/issues/226)), pre-register the built-in `xml` namespace, ignore shadowed bindings during URI lookup, check active scope when allocating auto-declared prefixes, and clean up namespace bindings in `finally` blocks on exceptions.
-  - Improve `autoDeclareNamespaces` in `XmlBuilder` by declaring element namespaces before processing nested content, avoiding prefix collisions, ancestor shadowing, and attribute-removal side effects, preserving imperative `namespaceUri` bindings, and normalizing empty prefixes and URIs.
-  - Improve `repairNamespaces` in `XmlWriter` by undeclaring active default namespaces for no-namespace elements, handling inherited and local prefix collisions and unprefixed namespaced attributes, and guarding reserved `xml`/`xmlns` URIs.
-  - Fix indentation and attribute handling edge cases in `XmlPrettyWriter`, and preserve non-XML Unicode whitespace in `XmlNormalizer`.
-- Core DOM, `XmlName`, entities, mutator, and API polish:
-  - Compare attribute values in `XmlNode.isEqualNode`, respect explicit empty namespaces (`Q{}`) in `XmlName.parse`, and handle empty namespace URIs and prefixes consistently in `XmlName.parts`, `XmlName.namespace`, and `extendedQualified`.
-  - Improve DTD `<!ATTLIST ... ID>` parsing (enforcing first-declaration-wins) in `XmlDocument.getElementById`, validate digits strictly when decoding numeric character references, and document the default namespace return value in `lookupPrefix`.
-  - Make DOM mutators and the `innerXml` setter atomic with attribute type validation, and honor range length and element count validation in `XmlNodeList.setRange`.
-  - Expose `List` instead of the internal `XmlNodeList` on `XmlHasAttributes.attributes` and `XmlHasChildren.children`, remove the public constructor on `XmlDocumentPosition`, and remove unused or non-exported internal typedefs.
-- Streaming and event fixes:
-  - Forward decoder errors and always close `XmlByteStreamDecoder`, fix encoding/BOM detection (including UTF-32 rejection and `utf-8` declarations), and handle surrogate pairs across chunk boundaries, per-session synchronous cancellation, `allowMalformed` with BOMs, and broadcast streams.
-  - Keep the `XmlAnnotator` namespace stack consistent on validation errors, detect namespace-equivalent duplicate attributes, encode `XmlDocument` and `XmlDocumentFragment` children in `XmlNodeEncoder`, and deprecate `XmlWithParentEvents` consistently with `withParentEvents()`.
-- XPath 3.1 fixes, API, performance, and QT3 compliance:
-  - Preserve outer variable scope in `XPathContext.copy(variables: const {})`, fix `XmlNode.xpathGenerate` and `fn:path` sibling indexing across namespaces, avoid `XPathDecimal.toDouble` overflow, use exact numeric equality on `XPathNumeric` and `XPathMap`, and hash `XPathDateTime` by UTC instant and numeric/map keys (`XPathMap`) with exact precision.
-  - Hide the internal `intValue` parameter from the public `XPathInteger` constructor, expose standard `XPathType` constants and `XPathType.tryParse` (and use them as public default parameter values), remove the redundant `XPathSequence.ebv` getter in favor of `effectiveBooleanValue`, deprecate redundant `XPathBoolean.from`/`fromBool` factories, and make `XPathBoolean`, `XPathString`, `XPathUntypedAtomic`, and `XPathAnyUri` equality symmetric with Dart primitives.
-  - Fix `fn:collection` and `fn:uri-collection` URI validation, preserve order and duplicates for non-node results in `PathExpression`, sort `fn:innermost` and `fn:outermost` results in document order, avoid local DST drift and timezone shift in `XPathDateTime` arithmetic, track exact capture group offsets in `fn:analyze-string`, improve `fn:deep-equal` (fragments, text/CDATA, and namespace prefixes), escape attributes and split CDATA end markers in `fn:serialize`, keep `Q{}local` function lookups in no-namespace, and harden XPath function error handling on invalid arguments, `array:subarray` bounds, absent context items, and empty documents.
-  - Improve `PathExpression` evaluation performance (~10–35% faster on multi-step and positional queries in `tool/xpath_benchmark.dart`) and `shiporder builder` performance (~26% faster in `tool/xml_benchmark.dart`).
-  - W3C XPath 3.1 QT3 compliance (`tool/xpath_qt3tests.dart`): improved from 93.1% (20,960 / 22,514) to 93.2% (20,990 / 22,514).
-- Documentation, examples, skills, and packaging:
-  - Handle `XPathFunctionItem` results and lazy sequence evaluation errors cleanly in `example/xml_xpath.dart`.
-  - Update the streaming and building skills (`locationAt`, encoding sniffing, inline prefixes, duplicate attribute validation), clarify `XPathConfiguration` `namespaceUris` usage in `README.md` and doc comments, and exclude `AGENTS.md` and obsolete Dart 2 entries in `.pubignore`.
+- Builder redesign & streaming XML generation:
+  - Split `XmlBuilder` into abstract `XmlBaseBuilder`, DOM-based `XmlNodeBuilder` (retaining `XmlBuilder` as a deprecated alias), and streaming `XmlEventBuilder` (`XmlEventBuilder(sink)`, `.chunked`, and `.string`), emitting XML in `O(depth)` memory at ~2×–3× the throughput of `XmlNodeBuilder`.
+  - Rebuilt builder namespace and attribute handling for W3C Namespaces 1.0 compliance: fixed inline prefix resolution ([#226](https://github.com/renggli/dart-xml/issues/226)), built-in `xml` namespace support, `xmlns` attribute delegation, deferred `attributes:` resolution, multi-prefix attribute deduplication, and fail-fast validation.
+- DOM, serialization, and streaming:
+  - Hardened `XmlWriter` (`repairNamespaces`), `XmlPrettyWriter`, `XmlNormalizer`, `XmlByteStreamDecoder` (BOM/encoding detection, error propagation, and chunk boundaries), and `XmlAnnotator` (namespace-equivalent duplicate attribute detection).
+  - Made DOM mutators and `innerXml` atomic, fixed `XmlNode.isEqualNode` attribute value comparison and DTD `ID` handling in `XmlDocument.getElementById`, exposed `List` on `attributes`/`children`, and deprecated `XmlWithParentEvents`.
+- XPath 3.1 & XDM:
+  - Exposed public `XPathType` constants and `XPathType.tryParse`, replaced `XPathSequence.ebv` with `effectiveBooleanValue`, deprecated `XPathBoolean.from`/`fromBool`, and made atomic equality symmetric with Dart primitives.
+  - Fixed edge cases across `PathExpression`, `XPathDateTime`, `XPathNumeric`/`XPathMap`, `fn:analyze-string`, `fn:deep-equal`, `fn:serialize`, `fn:path`, and `xpathGenerate`, improving W3C QT3 compliance to 93.2% (20,990 / 22,514).  
+- Documentation & skills:
+  - Updated `README.md`, `example/xml_xpath.dart`, and agent skills for `XmlBaseBuilder`, `XmlNodeBuilder`, `XmlEventBuilder`, and recent DOM/streaming/XPath APIs.
+- Performance: ~10–35% faster multi-step and positional XPath queries (`tool/xpath_benchmark.dart`), ~26% faster `shiporder` DOM building, and ~2×–3× faster streaming generation with `XmlEventBuilder` (`tool/xml_benchmark.dart`).
 
 ## 7.2.0
 

@@ -1,6 +1,6 @@
 ---
 name: xml-xpath
-description: "Evaluates W3C XPath 3.1 expressions and XDM 3.1 values against XML DOM trees with package:xml/xpath.dart. Use for path/predicate selection, aggregations, regex, JSON interop, maps and arrays, higher-order functions, fn:serialize, custom XPathConfiguration contexts, and canonical xpathGenerate expressions. Don't use for simple tag lookups (use xml-dom) or streaming huge files (use xml-streaming)."
+description: "Query, filter, and evaluate XML with XPath 3.1 expressions, predicates, aggregations, regex, JSON conversion, maps, arrays, custom variables/functions, and path generation via package:xml/xpath.dart (xpath, xpathEvaluate, xpathGenerate, XPathConfiguration, XPathType, fn:serialize)."
 ---
 
 # XPath 3.1 & XDM 3.1 Querying (`package:xml/xpath.dart`)
@@ -96,7 +96,7 @@ final taxed = doc.xpathEvaluate(
   - JSON interop: `fn:parse-json`, `fn:json-to-xml`, `fn:xml-to-json`, `fn:json-doc`.
   - XML Schema regular expressions: `fn:matches`, `fn:replace`, `fn:tokenize`, `fn:analyze-string`.
   - Serialization: `fn:serialize($nodes, map { 'method': 'xml', 'indent': true() })` supporting `xml`, `html`, `xhtml`, `text`, `json`, and `adaptive`.
-- **Precision Types**: `XPathInteger` (`BigInt`-backed) and `XPathDecimal` (exact fixed-point) preserve arbitrary precision; `XPathDouble` (used for both `xs:double` and `xs:float`) follows IEEE 754 semantics.
+- **Precision & XDM Types**: `XPathInteger` (`BigInt`-backed) and `XPathDecimal` (exact fixed-point) preserve arbitrary precision; `XPathDouble` (used for both `xs:double` and `xs:float`) follows IEEE 754 semantics; `XPathBoolean(bool)` (with `XPathBoolean.trueInstance` / `XPathBoolean.falseInstance`), `XPathString`, `XPathUntypedAtomic`, and `XPathAnyUri` support symmetric equality with Dart primitives. Use `XPathType` constants (`XPathType.string`, `XPathType.integer`, `XPathType.item`, `XPathType.anyAtomicType`, etc.) or `XPathType.tryParse(name)` for type descriptors, and `XPathSequence.effectiveBooleanValue` for boolean coercion.
 
 ## Canonical Reverse XPath Generation (`xpathGenerate`)
 

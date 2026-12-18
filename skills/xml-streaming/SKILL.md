@@ -1,6 +1,6 @@
 ---
 name: xml-streaming
-description: "Processes XML incrementally via pull-based Iterables and push-based Streams with package:xml/xml_events.dart. Use for large files, network byte streams with BOM and encoding detection, subtree extraction, source location tracking, and streaming XML encoding. Don't use for small documents needing random access, DOM mutation, or XPath queries (use xml-dom or xml-xpath)."
+description: "Stream, SAX/pull-parse, and transform large XML files or network byte streams with chunked BOM and encoding detection, subtree extraction, source line/column locations, and event encoding via package:xml/xml_events.dart (parseEvents, toXmlEvents, XmlByteStreamDecoder, normalizeEvents, selectSubtreeEvents, XmlEventEncoder)."
 ---
 
 # Event-Driven Streaming & Pull Parsing (`xml_events`)
@@ -11,12 +11,12 @@ description: "Processes XML incrementally via pull-based Iterables and push-base
 - Decoding raw byte streams (`Stream<List<int>>`) that may carry UTF-8/UTF-16 BOMs or `<?xml ... encoding="..."?>` declarations.
 - Extracting targeted subtrees (`selectSubtreeEvents`) into small DOM nodes (`toXmlNodes`).
 - Tracking character offsets or line/column coordinates for XML tokens (`withLocation: true`).
-- Streaming XML output from `XmlEvent` lists without building an intermediate DOM (`XmlEventEncoder`).
+- Streaming XML output from `XmlEvent` lists without building an intermediate DOM (`XmlEventEncoder`), or building streaming XML directly via `XmlEventBuilder`.
 
 ### When NOT to Use
 
 - **Small documents needing random access, mutations, or XPath**: Use `xml-dom` or `xml-xpath`.
-- **Generating a DOM programmatically**: Use `xml-building`.
+- **Generating an in-memory DOM tree**: Use `xml-building` (`XmlNodeBuilder`).
 
 ## Pull Parsing (`parseEvents`) vs. Push Streaming (`toXmlEvents`)
 
@@ -130,9 +130,20 @@ void printPositions(String source) {
 }
 ```
 
-## Streaming XML Encoding
+## Streaming XML Generation & Encoding
 
-Transform modified `Stream<List<XmlEvent>>` pipelines directly back to XML text with `.toXmlString()` or `XmlEventEncoder` / `XmlEventCodec` without creating DOM nodes:
+Generate streaming XML directly in `O(depth)` memory without buffering a DOM using `XmlEventBuilder` (`XmlEventBuilder(sink)`, `XmlEventBuilder.chunked(sink)`, or `XmlEventBuilder.string(sink)` — see `xml-building` for the shared `XmlBaseBuilder` API):
+
+```dart
+final buffer = StringBuffer();
+final builder = XmlEventBuilder.string(buffer);
+builder.element('log', nest: () {
+  builder.element('entry', attributes: {'level': 'info'}, nest: 'started');
+});
+builder.close();
+```
+
+Or transform modified `Stream<List<XmlEvent>>` pipelines directly back to XML text with `.toXmlString()` or `XmlEventEncoder` / `XmlEventCodec` without creating DOM nodes:
 
 ```dart
 await stream
