@@ -2,7 +2,9 @@
 /// building XML documents.
 library;
 
-export 'src/xml/builder/builder.dart' show XmlBuilder;
+export 'src/xml/builder/base_builder.dart' show XmlBaseBuilder;
+// ignore: deprecated_member_use_from_same_package
+export 'src/xml/builder/node_builder.dart' show XmlBuilder, XmlNodeBuilder;
 // ignore: deprecated_member_use_from_same_package
 export 'src/xml/dtd/external_id.dart' show DtdExternalId, XmlDtdExternalId;
 export 'src/xml/entities/default_mapping.dart'

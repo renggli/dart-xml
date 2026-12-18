@@ -70,29 +70,39 @@ class ElementState {
     }
   }
 
+  /// Releases all attribute tracking structures once a streaming element's
+  /// opening tag has been flushed.
+  void clearAttributes() {
+    _attributes = null;
+    pendingAttributes = null;
+    attributeOps = null;
+    insertedAttributes = null;
+  }
+
+  /// Returns all attributes of this element with [namespaceAttributes]
+  /// preceding regular [attributes], avoiding a `followedBy` wrapper whenever
+  /// either side is empty.
+  Iterable<XmlAttribute> allAttributes(List<XmlAttribute> namespaceAttributes) {
+    final table = _attributes;
+    if (table == null || table.isEmpty) {
+      return namespaceAttributes;
+    }
+    if (namespaceAttributes.isEmpty) {
+      return table.values;
+    }
+    return namespaceAttributes.followedBy(table.values);
+  }
+
   /// Builds the resulting [XmlElement] with [namespaceAttributes] always
   /// emitted before regular [attributes].
-  ///
-  /// Avoids creating a `followedBy` iterable when either side is empty.
   XmlElement build(
     XmlName name,
     List<XmlAttribute> namespaceAttributes, {
     required bool isSelfClosing,
-  }) {
-    final table = _attributes;
-    final Iterable<XmlAttribute> allAttributes;
-    if (table == null || table.isEmpty) {
-      allAttributes = namespaceAttributes;
-    } else if (namespaceAttributes.isEmpty) {
-      allAttributes = table.values;
-    } else {
-      allAttributes = namespaceAttributes.followedBy(table.values);
-    }
-    return XmlElement(
-      name,
-      allAttributes,
-      _children ?? const [],
-      isSelfClosing,
-    );
-  }
+  }) => XmlElement(
+    name,
+    allAttributes(namespaceAttributes),
+    _children ?? const [],
+    isSelfClosing,
+  );
 }

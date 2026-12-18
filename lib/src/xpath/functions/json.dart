@@ -1,4 +1,4 @@
-import '../../xml/builder/builder.dart';
+import '../../xml/builder/node_builder.dart';
 import '../../xml/utils/name.dart';
 import '../evaluation/context.dart';
 import '../exceptions/error_code.dart';
@@ -178,7 +178,7 @@ XPathSequence _evalJsonToXml(
     context: context,
     isXmlTarget: true,
   );
-  final builder = XmlBuilder();
+  final builder = XmlNodeBuilder();
   parser.parseTopLevelToXml(builder);
   return XPathSequence.single(XPathNode(builder.buildDocument()));
 }

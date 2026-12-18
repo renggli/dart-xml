@@ -1,6 +1,6 @@
 import '../../xml_events/converters/node_decoder.dart';
 import '../../xml_events/iterable.dart';
-import '../builder/builder.dart';
+import '../builder/node_builder.dart';
 import '../entities/entity_mapping.dart';
 import '../enums/node_type.dart';
 import '../exceptions/attribute_exception.dart';
@@ -47,9 +47,10 @@ class XmlDocumentFragment extends XmlNode with XmlHasChildren<XmlNode> {
     return XmlDocumentFragment(const XmlNodeDecoder().convertIterable(events));
   }
 
-  /// Builds an [XmlDocumentFragment] using a [callback] with an [XmlBuilder].
-  factory build(void Function(XmlBuilder builder) callback) {
-    final builder = XmlBuilder();
+  /// Builds an [XmlDocumentFragment] using a [callback] with an
+  /// [XmlNodeBuilder].
+  factory build(void Function(XmlNodeBuilder builder) callback) {
+    final builder = XmlNodeBuilder();
     callback(builder);
     return builder.buildFragment();
   }

@@ -6,7 +6,7 @@ import 'benchmark.dart';
 
 String characterData() {
   const string = '''a&bc<def"gehi'jklm>nopqr''';
-  final builder = XmlBuilder();
+  final builder = XmlNodeBuilder();
   builder.processing('xml', 'version="1.0"');
   builder.element(
     'character',
@@ -25,7 +25,7 @@ String characterData() {
   return builder.buildDocument().toString();
 }
 
-void buildRecursive(XmlBuilder builder, XmlNode node) {
+void buildRecursive(XmlBaseBuilder builder, XmlNode node) {
   if (node is XmlElement) {
     builder.element(
       node.localName,
@@ -73,6 +73,16 @@ void buildRecursive(XmlBuilder builder, XmlNode node) {
   }
 }
 
+class _EventSink implements Sink<XmlEvent> {
+  final events = <XmlEvent>[];
+
+  @override
+  void add(XmlEvent event) => events.add(event);
+
+  @override
+  void close() {}
+}
+
 final Map<String, String> benchmarks = {
   'atom': atomXml,
   'books': booksXml,
@@ -89,8 +99,8 @@ void main(List<String> args) {
         final source = entry.value;
         final document = XmlDocument.parse(source);
         final parser = benchmark(() => XmlDocument.parse(source));
-        final streamEvents = benchmark(() => XmlEventDecoder().convert(source));
-        final streamNodes = benchmark(
+        final eventStream = benchmark(() => XmlEventDecoder().convert(source));
+        final nodeStream = benchmark(
           () =>
               const XmlNodeDecoder().convert(XmlEventDecoder().convert(source)),
         );
@@ -100,22 +110,31 @@ void main(List<String> args) {
           () => document.toXmlString(pretty: true),
         );
         final copy = benchmark(document.copy);
-        final builder = benchmark(() {
-          final builder = XmlBuilder(autoDeclareNamespaces: true);
+        final nodeBuilder = benchmark(() {
+          final builder = XmlNodeBuilder(autoDeclareNamespaces: true);
           for (final node in document.children) {
             buildRecursive(builder, node);
           }
           builder.buildDocument();
         });
+        final eventBuilder = benchmark(() {
+          final sink = _EventSink();
+          final builder = XmlEventBuilder(sink, autoDeclareNamespaces: true);
+          for (final node in document.children) {
+            buildRecursive(builder, node);
+          }
+          builder.close();
+        });
         return createBenchmark(entry.key, [
           createMeasure('parser', parser),
-          createMeasure('streamEvents', streamEvents, parser),
-          createMeasure('streamNodes', streamNodes, parser),
+          createMeasure('nodeStream', nodeStream, parser),
+          createMeasure('eventStream', eventStream, parser),
           createMeasure('iterator', iterator, parser),
           createMeasure('serialize', serialize),
           createMeasure('serializePretty', serializePretty, serialize),
           createMeasure('copy', copy),
-          createMeasure('builder', builder, copy),
+          createMeasure('nodeBuilder', nodeBuilder, copy),
+          createMeasure('eventBuilder', eventBuilder, copy),
         ]);
       }),
     ),

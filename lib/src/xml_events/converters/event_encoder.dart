@@ -12,7 +12,6 @@ import '../events/end_element.dart';
 import '../events/processing.dart';
 import '../events/start_element.dart';
 import '../events/text.dart';
-import '../utils/conversion_sink.dart';
 import '../utils/event_attribute.dart';
 import '../visitor.dart';
 
@@ -35,10 +34,10 @@ class XmlEventEncoder extends Converter<List<XmlEvent>, String> {
   @override
   String convert(List<XmlEvent> input) {
     final buffer = StringBuffer();
-    final sink = ConversionSink<String>(buffer.write);
-    startChunkedConversion(sink)
-      ..add(input)
-      ..close();
+    final sink = XmlEventStringSink(buffer, entityMapping: entityMapping);
+    for (final event in input) {
+      sink.add(event);
+    }
     return buffer.toString();
   }
 
@@ -48,102 +47,143 @@ class XmlEventEncoder extends Converter<List<XmlEvent>, String> {
   ) => _XmlEventEncoderSink(sink, entityMapping);
 }
 
+/// A [Sink] that encodes individual [XmlEvent]s directly to a [StringSink].
+///
+/// Calling [close] is a no-op and does not close the underlying [StringSink].
+class XmlEventStringSink
+    with XmlEventVisitor, _XmlEventEncoderMixin
+    implements Sink<XmlEvent> {
+  /// Creates a sink that encodes XML events directly to [sink].
+  new(this.sink, {XmlEntityMapping? entityMapping})
+    : entityMapping = entityMapping ?? defaultEntityMapping;
+
+  /// The target string sink.
+  final StringSink sink;
+
+  @override
+  final XmlEntityMapping entityMapping;
+
+  @override
+  void write(String value) => sink.write(value);
+
+  @override
+  void add(XmlEvent event) => visit(event);
+
+  @override
+  void close() {}
+}
+
 class _XmlEventEncoderSink
-    with XmlEventVisitor
+    with XmlEventVisitor, _XmlEventEncoderMixin
     implements ChunkedConversionSink<List<XmlEvent>> {
   new(this.sink, this.entityMapping);
 
   final Sink<String> sink;
+
+  @override
   final XmlEntityMapping entityMapping;
 
   @override
-  void add(List<XmlEvent> chunk) => chunk.forEach(visit);
+  void write(String value) => sink.add(value);
+
+  @override
+  void add(List<XmlEvent> chunk) {
+    for (final event in chunk) {
+      visit(event);
+    }
+  }
 
   @override
   void close() => sink.close();
+}
+
+mixin _XmlEventEncoderMixin on XmlEventVisitor {
+  XmlEntityMapping get entityMapping;
+
+  void write(String value);
 
   @override
   void visitCDATAEvent(XmlCDATAEvent event) {
-    sink.add(XmlToken.openCDATA);
-    sink.add(event.value);
-    sink.add(XmlToken.closeCDATA);
+    write(XmlToken.openCDATA);
+    write(event.value);
+    write(XmlToken.closeCDATA);
   }
 
   @override
   void visitCommentEvent(XmlCommentEvent event) {
-    sink.add(XmlToken.openComment);
-    sink.add(event.value);
-    sink.add(XmlToken.closeComment);
+    write(XmlToken.openComment);
+    write(event.value);
+    write(XmlToken.closeComment);
   }
 
   @override
   void visitDeclarationEvent(XmlDeclarationEvent event) {
-    sink.add(XmlToken.openDeclaration);
+    write(XmlToken.openDeclaration);
     addAttributes(event.attributes);
-    sink.add(XmlToken.closeDeclaration);
+    write(XmlToken.closeDeclaration);
   }
 
   @override
   void visitDoctypeEvent(XmlDoctypeEvent event) {
-    sink.add(XmlToken.openDoctype);
-    sink.add(XmlToken.whitespace);
-    sink.add(event.name);
+    write(XmlToken.openDoctype);
+    write(XmlToken.whitespace);
+    write(event.name);
     final externalId = event.externalId;
     if (externalId != null) {
-      sink.add(XmlToken.whitespace);
-      sink.add(externalId.toString());
+      write(XmlToken.whitespace);
+      write(externalId.toString());
     }
     final intSubset = event.internalSubset;
     if (intSubset != null) {
-      sink.add(XmlToken.whitespace);
-      sink.add(XmlToken.openDoctypeIntSubset);
-      sink.add(intSubset);
-      sink.add(XmlToken.closeDoctypeIntSubset);
+      write(XmlToken.whitespace);
+      write(XmlToken.openDoctypeIntSubset);
+      write(intSubset);
+      write(XmlToken.closeDoctypeIntSubset);
     }
-    sink.add(XmlToken.closeDoctype);
+    write(XmlToken.closeDoctype);
   }
 
   @override
   void visitEndElementEvent(XmlEndElementEvent event) {
-    sink.add(XmlToken.openEndElement);
-    sink.add(event.name);
-    sink.add(XmlToken.closeElement);
+    write(XmlToken.openEndElement);
+    write(event.name);
+    write(XmlToken.closeElement);
   }
 
   @override
   void visitProcessingEvent(XmlProcessingEvent event) {
-    sink.add(XmlToken.openProcessing);
-    sink.add(event.target);
+    write(XmlToken.openProcessing);
+    write(event.target);
     if (event.value.isNotEmpty) {
-      sink.add(XmlToken.whitespace);
-      sink.add(event.value);
+      write(XmlToken.whitespace);
+      write(event.value);
     }
-    sink.add(XmlToken.closeProcessing);
+    write(XmlToken.closeProcessing);
   }
 
   @override
   void visitStartElementEvent(XmlStartElementEvent event) {
-    sink.add(XmlToken.openElement);
-    sink.add(event.name);
+    write(XmlToken.openElement);
+    write(event.name);
     addAttributes(event.attributes);
     if (event.isSelfClosing) {
-      sink.add(XmlToken.closeEndElement);
+      write(XmlToken.closeEndElement);
     } else {
-      sink.add(XmlToken.closeElement);
+      write(XmlToken.closeElement);
     }
   }
 
   @override
   void visitTextEvent(XmlTextEvent event) {
-    sink.add(entityMapping.encodeText(event.value));
+    write(entityMapping.encodeText(event.value));
   }
 
   void addAttributes(List<XmlEventAttribute> attributes) {
     for (final attribute in attributes) {
-      sink.add(XmlToken.whitespace);
-      sink.add(attribute.name);
-      sink.add(XmlToken.equals);
-      sink.add(
+      write(XmlToken.whitespace);
+      write(attribute.name);
+      write(XmlToken.equals);
+      write(
         entityMapping.encodeAttributeValueWithQuotes(
           attribute.value,
           attribute.attributeType,

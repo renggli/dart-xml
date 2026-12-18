@@ -1,6 +1,6 @@
 import '../../xml_events/converters/node_decoder.dart';
 import '../../xml_events/iterable.dart';
-import '../builder/builder.dart';
+import '../builder/node_builder.dart';
 import '../entities/entity_mapping.dart';
 import '../enums/node_type.dart';
 import '../exceptions/attribute_exception.dart';
@@ -60,7 +60,7 @@ class XmlDocument extends XmlNode with XmlHasChildren<XmlNode> {
     return XmlDocument(const XmlNodeDecoder().convertIterable(events));
   }
 
-  /// Builds an [XmlDocument] using a [callback] with an [XmlBuilder].
+  /// Builds an [XmlDocument] using a [callback] with an [XmlNodeBuilder].
   ///
   /// For example, the following code creates a document with a single root element
   /// and textual contents:
@@ -72,8 +72,8 @@ class XmlDocument extends XmlNode with XmlHasChildren<XmlNode> {
   /// });
   /// print(document.toXmlString());
   /// ```
-  factory build(void Function(XmlBuilder builder) callback) {
-    final builder = XmlBuilder();
+  factory build(void Function(XmlNodeBuilder builder) callback) {
+    final builder = XmlNodeBuilder();
     callback(builder);
     return builder.buildDocument();
   }

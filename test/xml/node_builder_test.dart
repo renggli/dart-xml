@@ -7,7 +7,7 @@ import '../utils/checks.dart';
 
 void main() {
   test('basic', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.declaration(encoding: 'UTF-8');
     builder.processing(
       'xml-stylesheet',
@@ -49,7 +49,7 @@ void main() {
     assertDocumentTreeInvariants(document);
   });
   test('all', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.declaration();
     builder.doctype('note', systemId: 'Note.dtd');
     builder.processing('processing', 'instruction');
@@ -90,7 +90,7 @@ void main() {
     assertDocumentTreeInvariants(xml);
   });
   test('self-closing', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.element(
       'element',
       nest: () {
@@ -117,7 +117,7 @@ void main() {
     assertDocumentTreeInvariants(xml);
   });
   test('nested callback', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.element(
       'element',
       nest: () {
@@ -131,10 +131,10 @@ void main() {
     assertDocumentTreeInvariants(xml);
   });
   test('nested callback with inner builder', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.element(
       'element',
-      nest: (XmlBuilder innerBuilder) {
+      nest: (XmlNodeBuilder innerBuilder) {
         check(innerBuilder).identicalTo(builder);
         innerBuilder.element('nested');
       },
@@ -146,7 +146,7 @@ void main() {
     assertDocumentTreeInvariants(xml);
   });
   test('nested string', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.element('element', nest: 'string');
     final xml = builder.buildDocument();
     final actual = xml.toString();
@@ -155,7 +155,7 @@ void main() {
     assertDocumentTreeInvariants(xml);
   });
   test('nested iterable', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.element(
       'element',
       nest: [
@@ -171,7 +171,7 @@ void main() {
     assertDocumentTreeInvariants(xml);
   });
   test('nested node (element)', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     final nested = XmlElement(XmlName('nested'));
     builder.element('element', nest: nested);
     final xml = builder.buildDocument();
@@ -184,7 +184,7 @@ void main() {
     assertDocumentTreeInvariants(xml);
   });
   test('nested node (element, repeated)', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     final nested = XmlElement(XmlName('nested'));
     builder.element('element', nest: [nested, nested]);
     final xml = builder.buildDocument();
@@ -200,7 +200,7 @@ void main() {
     assertDocumentTreeInvariants(xml);
   });
   test('nested node (text)', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     final nested = XmlText('text');
     builder.element('element', nest: nested);
     final xml = builder.buildDocument();
@@ -213,7 +213,7 @@ void main() {
     assertDocumentTreeInvariants(xml);
   });
   test('nested node (text, repeated)', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     final nested = XmlText('text');
     builder.element('element', nest: [nested, nested]);
     final xml = builder.buildDocument();
@@ -225,7 +225,7 @@ void main() {
     assertDocumentTreeInvariants(xml);
   });
   test('nested node (data)', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     final nested = XmlComment('abc');
     builder.element('element', nest: nested);
     final xml = builder.buildDocument();
@@ -238,7 +238,7 @@ void main() {
     assertDocumentTreeInvariants(xml);
   });
   test('nested node (attribute)', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     final nested = XmlAttribute(XmlName('foo'), 'bar');
     builder.element('element', nest: nested);
     final xml = builder.buildDocument();
@@ -251,14 +251,23 @@ void main() {
     check(actual).equals(expected);
     assertDocumentTreeInvariants(xml);
   });
-  test('nested node (document)', () {
-    final builder = XmlBuilder();
-    final nested = XmlDocument([]);
-    check(() => builder.element('element', nest: nested))
+  test('nested node (document, declaration, doctype, namespace)', () {
+    final builder = XmlNodeBuilder();
+    check(() => builder.element('element', nest: XmlDocument([])))
         .throws<ArgumentError>();
+    check(() => builder.element('element', nest: XmlDeclaration()))
+        .throws<ArgumentError>();
+    check(() => builder.element('element', nest: XmlDoctype('element')))
+        .throws<ArgumentError>();
+    check(
+      () => builder.element(
+        'element',
+        nest: XmlNamespace('p', 'http://a.example.com/'),
+      ),
+    ).throws<ArgumentError>();
   });
   test('nested node (document fragment)', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     final nested = XmlDocumentFragment([XmlText('foo'), XmlComment('bar')]);
     builder.element('element', nest: nested);
     final xml = builder.buildDocument();
@@ -276,7 +285,7 @@ void main() {
     assertDocumentTreeInvariants(xml);
   });
   test('text', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.element(
       'text',
       nest: () {
@@ -292,7 +301,7 @@ void main() {
     assertDocumentTreeInvariants(xml);
   });
   test('doctype (plain)', () {
-    final builder = XmlBuilder()
+    final builder = XmlNodeBuilder()
       ..doctype('note')
       ..element('root');
     final xml = builder.buildDocument();
@@ -302,7 +311,7 @@ void main() {
     assertDocumentTreeInvariants(xml);
   });
   test('doctype (system ID)', () {
-    final builder = XmlBuilder()
+    final builder = XmlNodeBuilder()
       ..doctype('note', systemId: 'system.dtd')
       ..element('root');
     final xml = builder.buildDocument();
@@ -312,7 +321,7 @@ void main() {
     assertDocumentTreeInvariants(xml);
   });
   test('doctype (public ID)', () {
-    final builder = XmlBuilder()
+    final builder = XmlNodeBuilder()
       ..doctype('note', publicId: 'public.dtd', systemId: 'system.dtd')
       ..element('root');
     final xml = builder.buildDocument();
@@ -322,7 +331,7 @@ void main() {
     assertDocumentTreeInvariants(xml);
   });
   test('doctype (internal subset)', () {
-    final builder = XmlBuilder()
+    final builder = XmlNodeBuilder()
       ..doctype('note', internalSubset: '<!ELEMENT br EMPTY>')
       ..element('root');
     final xml = builder.buildDocument();
@@ -332,12 +341,12 @@ void main() {
     assertDocumentTreeInvariants(xml);
   });
   test('doctype (error)', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     check(() => builder.doctype('note', publicId: 'public.dtd'))
         .throws<ArgumentError>();
   });
   test('attribute', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.element(
       'element',
       nest: () {
@@ -350,7 +359,7 @@ void main() {
     assertDocumentInvariants(xml);
   });
   test('attribute (single quote)', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.element(
       'element',
       nest: () {
@@ -367,7 +376,7 @@ void main() {
     assertDocumentInvariants(xml);
   });
   test('attribute (replaced)', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.element(
       'element',
       nest: () {
@@ -381,7 +390,7 @@ void main() {
     assertDocumentInvariants(xml);
   });
   test('attribute (removed)', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.element(
       'element',
       nest: () {
@@ -395,7 +404,7 @@ void main() {
     assertDocumentInvariants(xml);
   });
   test('attribute (multiple)', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.element(
       'element',
       nest: () {
@@ -410,7 +419,7 @@ void main() {
     assertDocumentInvariants(xml);
   });
   test('attribute (update)', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.element(
       'element',
       nest: () {
@@ -429,7 +438,7 @@ void main() {
       'xhtml': 'http://www.w3.org/1999/xhtml',
       'xlink': 'http://www.w3.org/1999/xlink',
     };
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.element(
       'element',
       namespaceUris: namespaceUris,
@@ -457,7 +466,7 @@ void main() {
       'http://www.w3.org/1999/xhtml': 'xhtml',
       'http://www.w3.org/1999/xlink': 'xlink',
     };
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.element(
       'element',
       // ignore: deprecated_member_use_from_same_package
@@ -484,7 +493,7 @@ void main() {
     assertDocumentTreeInvariants(xml);
   });
   test('attribute (update with unknown namespace)', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.element(
       'element',
       nest: () {
@@ -499,7 +508,7 @@ void main() {
     assertDocumentTreeInvariants(xml);
   });
   test('xml', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.xml('<element attr="value"/>');
     final xml = builder.buildDocument();
     final actual = xml.toString();
@@ -508,7 +517,7 @@ void main() {
     assertDocumentTreeInvariants(xml);
   });
   test('xml (nested)', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.element(
       'outer',
       nest: () {
@@ -522,7 +531,7 @@ void main() {
     assertDocumentTreeInvariants(xml);
   });
   test('xml (multiple)', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.element(
       'outer',
       nest: () {
@@ -537,7 +546,7 @@ void main() {
     assertDocumentTreeInvariants(xml);
   });
   test('xml (invalid)', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.element(
       'outer',
       nest: () {
@@ -557,7 +566,7 @@ void main() {
   });
   test('namespace binding', () {
     const uri = 'http://www.w3.org/2001/XMLSchema';
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.element(
       'schema',
       nest: () {
@@ -581,7 +590,7 @@ void main() {
   });
   test('namespace binding (deprecated)', () {
     const uri = 'http://www.w3.org/2001/XMLSchema';
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.element(
       'schema',
       nest: () {
@@ -606,7 +615,7 @@ void main() {
   });
   test('default namespace binding', () {
     const uri = 'http://www.w3.org/2001/XMLSchema';
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.element(
       'schema',
       nest: () {
@@ -631,7 +640,7 @@ void main() {
   test('prefixed element with default namespace in scope', () {
     const gpxUri = 'http://www.topografix.com/GPX/1/1';
     const garminUri = 'http://www.garmin.com/xmlschemas/TrackPointExtension/v1';
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.element(
       'gpx',
       namespaceUris: {null: gpxUri, 'gpxtpx': garminUri},
@@ -655,7 +664,7 @@ void main() {
   test('prefixed element with default namespace in scope (optimized)', () {
     const gpxUri = 'http://www.topografix.com/GPX/1/1';
     const garminUri = 'http://www.garmin.com/xmlschemas/TrackPointExtension/v1';
-    final builder = XmlBuilder(optimizeNamespaces: true);
+    final builder = XmlNodeBuilder(optimizeNamespaces: true);
     builder.element(
       'gpx',
       namespaceUris: {
@@ -677,7 +686,7 @@ void main() {
   });
   test('undeclared prefix on element with default namespace in scope', () {
     const gpxUri = 'http://www.topografix.com/GPX/1/1';
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.element(
       'gpx',
       namespaceUris: {null: gpxUri},
@@ -697,7 +706,7 @@ void main() {
   test('prefixed attribute with default namespace in scope', () {
     const gpxUri = 'http://www.topografix.com/GPX/1/1';
     const garminUri = 'http://www.garmin.com/xmlschemas/TrackPointExtension/v1';
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.element(
       'gpx',
       namespaceUris: {null: gpxUri, 'gpxtpx': garminUri},
@@ -726,7 +735,7 @@ void main() {
   test('built-in xml namespace with default namespace in scope', () {
     const defaultUri = 'http://example.com/ns';
     const xmlUri = 'http://www.w3.org/XML/1998/namespace';
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.element(
       'root',
       namespaceUris: {null: defaultUri},
@@ -754,7 +763,7 @@ void main() {
   test('built-in xml namespace by prefix and uri', () {
     const xmlUri = 'http://www.w3.org/XML/1998/namespace';
     for (final autoDeclare in [false, true]) {
-      final builder = XmlBuilder(autoDeclareNamespaces: autoDeclare);
+      final builder = XmlNodeBuilder(autoDeclareNamespaces: autoDeclare);
       builder.element(
         'root',
         nest: () {
@@ -779,7 +788,7 @@ void main() {
   test('shadowed default namespace by uri', () {
     const uriA = 'http://a.example.com/';
     const uriB = 'http://b.example.com/';
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.element(
       'outer',
       namespaceUris: {null: uriA},
@@ -802,7 +811,7 @@ void main() {
   test('shadowed default namespace by uri with autoDeclareNamespaces', () {
     const uriA = 'http://a.example.com/';
     const uriB = 'http://b.example.com/';
-    final builder = XmlBuilder(autoDeclareNamespaces: true);
+    final builder = XmlNodeBuilder(autoDeclareNamespaces: true);
     builder.element(
       'outer',
       namespaceUris: {null: uriA},
@@ -834,7 +843,7 @@ void main() {
   test('shadowed prefix falls back to active alias by uri', () {
     const uriA = 'http://a.example.com/';
     const uriB = 'http://b.example.com/';
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.element(
       'outer',
       namespaceUris: {'p1': uriA, 'p2': uriA},
@@ -865,7 +874,7 @@ void main() {
   });
   test('default namespace binding (deprecated)', () {
     const uri = 'http://www.w3.org/2001/XMLSchema';
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.element(
       'schema',
       nest: () {
@@ -890,7 +899,7 @@ void main() {
   });
   test('empty prefix normalizes to default namespace', () {
     const uri = 'http://example.com/';
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.element(
       'root',
       namespaceUris: {'': uri},
@@ -909,7 +918,7 @@ void main() {
   });
   test('empty uri undeclares default namespace to null', () {
     const uri = 'http://example.com/';
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.element(
       'outer',
       namespaceUris: {null: uri},
@@ -933,7 +942,7 @@ void main() {
   });
   test('undeclared prefix is treated as unbound on lookup', () {
     const uri = 'http://example.com/';
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.element(
       'outer',
       namespaceUris: {'p': uri},
@@ -964,20 +973,20 @@ void main() {
   });
   test('empty namespaceUri on element throws ArgumentError', () {
     for (final autoDeclare in [false, true]) {
-      final builder = XmlBuilder(autoDeclareNamespaces: autoDeclare);
+      final builder = XmlNodeBuilder(autoDeclareNamespaces: autoDeclare);
       check(() => builder.element('root', namespaceUri: ''))
           .throws<ArgumentError>();
     }
   });
   test('undefined namespace', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     check(() => builder.element('element', namespaceUri: 'http://foo.com/'))
         .throws<ArgumentError>();
     check(() => builder.element('element', namespacePrefix: 'http://foo.com/'))
         .throws<ArgumentError>();
   });
   test('autoDeclareNamespaces', () {
-    final builder = XmlBuilder(autoDeclareNamespaces: true);
+    final builder = XmlNodeBuilder(autoDeclareNamespaces: true);
     builder.element(
       'root',
       namespaceUri: 'http://foo.com/',
@@ -996,7 +1005,7 @@ void main() {
   });
   test('autoDeclareNamespaces makes parent namespace visible to children', () {
     const uri = 'http://example.com/';
-    final builder = XmlBuilder(
+    final builder = XmlNodeBuilder(
       autoDeclareNamespaces: true,
       optimizeNamespaces: true,
     );
@@ -1018,7 +1027,7 @@ void main() {
   });
   test('autoDeclareNamespaces makes prefixed parent visible by prefix', () {
     const uri = 'http://example.com/';
-    final builder = XmlBuilder(autoDeclareNamespaces: true);
+    final builder = XmlNodeBuilder(autoDeclareNamespaces: true);
     builder.element(
       'p:root',
       namespaceUri: uri,
@@ -1040,7 +1049,7 @@ void main() {
     () {
       const uriA = 'http://a.example.com/';
       const uriB = 'http://b.example.com/';
-      final builder = XmlBuilder(autoDeclareNamespaces: true);
+      final builder = XmlNodeBuilder(autoDeclareNamespaces: true);
       builder.element(
         'outer',
         namespaceUris: {'p': uriA},
@@ -1068,7 +1077,7 @@ void main() {
     'autoDeclareNamespaces allows matching explicit declaration in nest',
     () {
       const uri = 'http://example.com/';
-      final builder = XmlBuilder(autoDeclareNamespaces: true);
+      final builder = XmlNodeBuilder(autoDeclareNamespaces: true);
       builder.element(
         'schema',
         namespaceUri: uri,
@@ -1087,7 +1096,7 @@ void main() {
     () {
       const uriA = 'http://a.example.com/';
       const uriB = 'http://b.example.com/';
-      final builder = XmlBuilder(autoDeclareNamespaces: true);
+      final builder = XmlNodeBuilder(autoDeclareNamespaces: true);
       builder.element(
         'p:root',
         namespaceUris: {'p': uriA},
@@ -1109,7 +1118,7 @@ void main() {
   test('autoDeclareNamespaces does not shadow active ancestor prefix on inline attribute', () {
     const uriA = 'http://a.example.com/';
     const uriB = 'http://b.example.com/';
-    final builder = XmlBuilder(autoDeclareNamespaces: true);
+    final builder = XmlNodeBuilder(autoDeclareNamespaces: true);
     builder.element(
       'outer',
       namespaceUris: {'p': uriA},
@@ -1151,7 +1160,7 @@ void main() {
     const uriB = 'http://b.example.com/';
     for (final optimize in [false, true]) {
       // Explicit prefixed binding for same URI overrides auto-declared default.
-      final prefixedBuilder = XmlBuilder(
+      final prefixedBuilder = XmlNodeBuilder(
         autoDeclareNamespaces: true,
         optimizeNamespaces: optimize,
       );
@@ -1173,7 +1182,7 @@ void main() {
       assertDocumentTreeInvariants(prefixedDoc);
 
       // Explicit default namespace for different URI evicts auto-declared default.
-      final defaultBuilder = XmlBuilder(
+      final defaultBuilder = XmlNodeBuilder(
         autoDeclareNamespaces: true,
         optimizeNamespaces: optimize,
       );
@@ -1199,7 +1208,7 @@ void main() {
 
     // Matching explicit declaration after a child used the auto-declared
     // namespace succeeds once and rejects a duplicate explicit declaration.
-    final afterUseBuilder = XmlBuilder(autoDeclareNamespaces: true);
+    final afterUseBuilder = XmlNodeBuilder(autoDeclareNamespaces: true);
     afterUseBuilder.element(
       'schema',
       namespaceUri: uriA,
@@ -1217,7 +1226,7 @@ void main() {
     'empty namespacePrefix resolves default namespace on lookup and removal',
     () {
       const uri = 'http://example.com/';
-      final builder = XmlBuilder();
+      final builder = XmlNodeBuilder();
       builder.element(
         'root',
         namespaceUris: {'': uri},
@@ -1241,7 +1250,7 @@ void main() {
       assertDocumentTreeInvariants(doc);
 
       // Unbound empty prefix still throws ArgumentError.
-      final unbound = XmlBuilder();
+      final unbound = XmlNodeBuilder();
       check(() => unbound.element('root', namespacePrefix: ''))
           .throws<ArgumentError>();
     },
@@ -1250,7 +1259,7 @@ void main() {
     const uriA = 'http://a.example.com/';
     const uriB = 'http://b.example.com/';
     const xmlUri = 'http://www.w3.org/XML/1998/namespace';
-    final builder = XmlBuilder(autoDeclareNamespaces: true);
+    final builder = XmlNodeBuilder(autoDeclareNamespaces: true);
     builder.element(
       'outer',
       namespaceUris: {null: uriA},
@@ -1301,7 +1310,7 @@ void main() {
   });
   test('autoDeclareNamespaces avoids reserved xml/xmlns inline prefix', () {
     const uri = 'http://example.com/';
-    final builder = XmlBuilder(autoDeclareNamespaces: true);
+    final builder = XmlNodeBuilder(autoDeclareNamespaces: true);
     builder.element(
       'root',
       nest: () {
@@ -1320,7 +1329,7 @@ void main() {
     'attribute removal with null does not auto-declare or mark namespace used',
     () {
       const uri = 'http://unused.example.com/';
-      final autoBuilder = XmlBuilder(
+      final autoBuilder = XmlNodeBuilder(
         autoDeclareNamespaces: true,
         optimizeNamespaces: true,
       );
@@ -1332,7 +1341,7 @@ void main() {
       );
       check(autoBuilder.buildDocument().toXmlString()).equals('<root/>');
 
-      final optBuilder = XmlBuilder(optimizeNamespaces: true);
+      final optBuilder = XmlNodeBuilder(optimizeNamespaces: true);
       optBuilder.element(
         'root',
         namespaceUris: {'p': uri},
@@ -1342,7 +1351,7 @@ void main() {
       );
       check(optBuilder.buildDocument().toXmlString()).equals('<root/>');
 
-      final removeBuilder = XmlBuilder();
+      final removeBuilder = XmlNodeBuilder();
       removeBuilder.element(
         'root',
         namespaceUris: {'p': uri},
@@ -1356,7 +1365,7 @@ void main() {
     },
   );
   test('both prefix and uri', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     check(
       () => builder.element(
         'element',
@@ -1379,13 +1388,13 @@ void main() {
     );
   });
   test('undefined namespace (deprecated)', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     // ignore: deprecated_member_use_from_same_package
     check(() => builder.element('element', namespace: 'http://foo.com/'))
         .throws<ArgumentError>();
   });
   test('invalid namespace', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.element(
       'element',
       nest: () {
@@ -1402,12 +1411,12 @@ void main() {
     assertDocumentTreeInvariants(xml);
   });
   test('invalid namespace prefix (URL)', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     check(() => builder.namespaceUri('http://foo.com/', 'uri'))
         .throws<AssertionError>();
   }, skip: !hasAssertionsEnabled());
   test('invalid namespace (deprecated)', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.element(
       'element',
       nest: () {
@@ -1426,7 +1435,7 @@ void main() {
     assertDocumentTreeInvariants(xml);
   });
   test('conflicting namespace', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.element(
       'element',
       nest: () {
@@ -1443,7 +1452,7 @@ void main() {
     assertDocumentTreeInvariants(xml);
   });
   test('conflicting namespace (deprecated)', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.element(
       'element',
       nest: () {
@@ -1463,7 +1472,7 @@ void main() {
     assertDocumentTreeInvariants(xml);
   });
   test('unused namespace', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.element(
       'element',
       nest: () {
@@ -1477,7 +1486,7 @@ void main() {
     assertDocumentTreeInvariants(xml);
   });
   test('unused namespace (deprecated)', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.element(
       'element',
       nest: () {
@@ -1492,7 +1501,7 @@ void main() {
     assertDocumentTreeInvariants(xml);
   });
   test('unused namespace (optimized)', () {
-    final builder = XmlBuilder(optimizeNamespaces: true);
+    final builder = XmlNodeBuilder(optimizeNamespaces: true);
     builder.element(
       'element',
       nest: () {
@@ -1506,7 +1515,7 @@ void main() {
     assertDocumentTreeInvariants(xml);
   });
   test('unused namespace (optimized, deprecated)', () {
-    final builder = XmlBuilder(optimizeNamespaces: true);
+    final builder = XmlNodeBuilder(optimizeNamespaces: true);
     builder.element(
       'element',
       nest: () {
@@ -1521,7 +1530,7 @@ void main() {
     assertDocumentTreeInvariants(xml);
   });
   test('duplicate namespace', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.element(
       'element',
       nest: () {
@@ -1553,7 +1562,7 @@ void main() {
     assertDocumentTreeInvariants(xml);
   });
   test('duplicate namespace (deprecated)', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.element(
       'element',
       nest: () {
@@ -1589,7 +1598,7 @@ void main() {
     assertDocumentTreeInvariants(xml);
   });
   test('duplicate namespace on attribute (optimized)', () {
-    final builder = XmlBuilder(optimizeNamespaces: true);
+    final builder = XmlNodeBuilder(optimizeNamespaces: true);
     builder.element(
       'element',
       nest: () {
@@ -1621,7 +1630,7 @@ void main() {
     assertDocumentTreeInvariants(xml);
   });
   test('duplicate namespace on attribute (optimized, deprecated)', () {
-    final builder = XmlBuilder(optimizeNamespaces: true);
+    final builder = XmlNodeBuilder(optimizeNamespaces: true);
     builder.element(
       'element',
       nest: () {
@@ -1657,7 +1666,7 @@ void main() {
     assertDocumentTreeInvariants(xml);
   });
   test('duplicate namespace on element (optimized)', () {
-    final builder = XmlBuilder(optimizeNamespaces: true);
+    final builder = XmlNodeBuilder(optimizeNamespaces: true);
     builder.element(
       'element',
       nest: () {
@@ -1681,7 +1690,7 @@ void main() {
     check(actual).equals(expected);
   });
   test('auto prefix increments counter when ns0 is taken', () {
-    final builder = XmlBuilder(autoDeclareNamespaces: true);
+    final builder = XmlNodeBuilder(autoDeclareNamespaces: true);
     builder.element(
       'root',
       nest: () {
@@ -1695,7 +1704,7 @@ void main() {
     check(actual).equals(expected);
   });
   test('auto prefix reuses counter across sibling scopes', () {
-    final builder = XmlBuilder(autoDeclareNamespaces: true);
+    final builder = XmlNodeBuilder(autoDeclareNamespaces: true);
     builder.element(
       'root',
       nest: () {
@@ -1723,7 +1732,7 @@ void main() {
     assertDocumentTreeInvariants(xml);
   });
   test('duplicate namespace on element (optimized, deprecated)', () {
-    final builder = XmlBuilder(optimizeNamespaces: true);
+    final builder = XmlNodeBuilder(optimizeNamespaces: true);
     builder.element(
       'element',
       nest: () {
@@ -1750,7 +1759,7 @@ void main() {
     check(actual).equals(expected);
   });
   test('namespace defined with element', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.element(
       'element',
       namespaceUris: {'foo': 'http://foo.com/', null: 'http://bar.com/'},
@@ -1764,7 +1773,7 @@ void main() {
     assertDocumentTreeInvariants(xml);
   });
   test('namespace defined with element (deprecated)', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.element(
       'element',
       // ignore: deprecated_member_use_from_same_package
@@ -1779,7 +1788,7 @@ void main() {
     assertDocumentTreeInvariants(xml);
   });
   test('entities cdata escape', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.element('element', nest: '<test><![CDATA[string]]></test>');
     final xml = builder.buildDocument();
     final actual = xml.toString();
@@ -1789,7 +1798,7 @@ void main() {
     assertDocumentTreeInvariants(xml);
   });
   test('declaration', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.declaration(
       version: '0.5',
       encoding: 'ASCII',
@@ -1806,15 +1815,36 @@ void main() {
     assertDocumentTreeInvariants(xml);
   });
   test('declaration outside of document', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     check(() => builder.element('data', nest: builder.declaration))
         .throws<XmlNodeTypeException>()
       ..message.startsWith('Got XmlNodeType.DECLARATION')
       ..node.isNotNull()
       ..types.contains(XmlNodeType.ELEMENT);
   });
+  test(
+    'declaration, doctype, and xml root-only nodes fail fast inside element',
+    () {
+      final builder = XmlNodeBuilder();
+      builder.element(
+        'data',
+        nest: () {
+          check(builder.declaration).throws<XmlNodeTypeException>();
+          check(() => builder.doctype('note')).throws<XmlNodeTypeException>();
+          check(() => builder.xml('<?xml version="1.0"?>'))
+              .throws<XmlNodeTypeException>();
+          check(() => builder.xml('<!DOCTYPE note>'))
+              .throws<XmlNodeTypeException>();
+          builder.text('clean');
+        },
+      );
+      final doc = builder.buildDocument();
+      check(doc.toXmlString()).equals('<data>clean</data>');
+      assertDocumentTreeInvariants(doc);
+    },
+  );
   test('exception during nesting', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.element(
       'outer',
       nest: () {
@@ -1830,7 +1860,7 @@ void main() {
     check(actual).equals(expected);
   });
   test('exception during nesting cleans up namespace bindings', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.element(
       'outer',
       nest: () {
@@ -1856,7 +1886,7 @@ void main() {
     assertDocumentTreeInvariants(document);
   });
   test('exception during nesting restores shadowed outer namespace', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.element(
       'root',
       nest: () {
@@ -1890,7 +1920,7 @@ void main() {
     assertDocumentTreeInvariants(document);
   });
   test('incomplete builder', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.element(
       'element',
       nest: () {
@@ -1904,7 +1934,7 @@ void main() {
     assertDocumentTreeInvariants(xml);
   });
   test('reused builder', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.element('element-one');
     final firstDocument = builder.buildDocument();
     check(firstDocument.toString()).equals('<element-one/>');
@@ -1913,14 +1943,14 @@ void main() {
     check(secondDocument.toString()).equals('<element-two/>');
   });
   test('fragment builder', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.element('element-one');
     builder.element('element-two');
     final xml = builder.buildFragment();
     assertFragmentInvariants(xml);
   });
   test('remove attribute rejects both prefix and uri', () {
-    final builder = XmlBuilder();
+    final builder = XmlNodeBuilder();
     builder.element(
       'root',
       nest: () {
@@ -1944,7 +1974,7 @@ void main() {
       for (final optimize in [false, true]) {
         for (final autoDeclare in [false, true]) {
           for (final withDefault in [false, true]) {
-            final builder = XmlBuilder(
+            final builder = XmlNodeBuilder(
               optimizeNamespaces: optimize,
               autoDeclareNamespaces: autoDeclare,
             );
@@ -1984,7 +2014,7 @@ void main() {
     });
 
     test('legal explicit xml namespace declaration', () {
-      final nonOpt = XmlBuilder();
+      final nonOpt = XmlNodeBuilder();
       nonOpt.element(
         'root',
         nest: () {
@@ -1999,7 +2029,7 @@ void main() {
           .equals('<root xmlns:xml="$xmlUri" xml:lang="en"/>');
       assertDocumentTreeInvariants(nonOptDoc);
 
-      final opt = XmlBuilder(optimizeNamespaces: true);
+      final opt = XmlNodeBuilder(optimizeNamespaces: true);
       opt.element(
         'root',
         nest: () {
@@ -2015,7 +2045,7 @@ void main() {
 
     test('rejects illegal xml and xmlns namespace bindings', () {
       for (final optimize in [false, true]) {
-        final builder = XmlBuilder(optimizeNamespaces: optimize);
+        final builder = XmlNodeBuilder(optimizeNamespaces: optimize);
         builder.element(
           'root',
           nest: () {
@@ -2057,7 +2087,7 @@ void main() {
       'rejects xmlns URI on element and attribute even with autoDeclare',
       () {
         for (final autoDeclare in [false, true]) {
-          final builder = XmlBuilder(autoDeclareNamespaces: autoDeclare);
+          final builder = XmlNodeBuilder(autoDeclareNamespaces: autoDeclare);
           check(() => builder.element('root', namespaceUri: xmlnsUri))
               .throws<ArgumentError>();
           check(() => builder.element('root', namespacePrefix: 'xmlns'))
@@ -2078,7 +2108,7 @@ void main() {
 
     test('emits xmlns declarations before regular attributes', () {
       const uri = 'http://example.com/';
-      final builder = XmlBuilder();
+      final builder = XmlNodeBuilder();
       builder.element(
         'root',
         attributes: {'a': '1'},
@@ -2103,7 +2133,7 @@ void main() {
       'never claims default xmlns when outer prefix is shadowed in nest',
       () {
         for (final optimize in [false, true]) {
-          final builder = XmlBuilder(
+          final builder = XmlNodeBuilder(
             autoDeclareNamespaces: true,
             optimizeNamespaces: optimize,
           );
@@ -2149,7 +2179,7 @@ void main() {
 
     test('never claims default xmlns after namespaceUri(null, "") evicts pre-declared default', () {
       for (final optimize in [false, true]) {
-        final builder = XmlBuilder(
+        final builder = XmlNodeBuilder(
           autoDeclareNamespaces: true,
           optimizeNamespaces: optimize,
         );
@@ -2182,7 +2212,7 @@ void main() {
 
     test('prefixed attributes resolve against nest namespace declarations', () {
       for (final optimize in [false, true]) {
-        final builder = XmlBuilder(optimizeNamespaces: optimize);
+        final builder = XmlNodeBuilder(optimizeNamespaces: optimize);
         builder.element(
           'schema',
           attributes: {'xsd:lang': 'en', 'plain': '1'},
@@ -2203,7 +2233,7 @@ void main() {
 
     test('attributes do not block auto-declared default eviction in nest', () {
       for (final optimize in [false, true]) {
-        final prefixedBuilder = XmlBuilder(
+        final prefixedBuilder = XmlNodeBuilder(
           autoDeclareNamespaces: true,
           optimizeNamespaces: optimize,
         );
@@ -2223,7 +2253,7 @@ void main() {
             .isNull;
         assertDocumentTreeInvariants(prefixedDoc);
 
-        final defaultBuilder = XmlBuilder(
+        final defaultBuilder = XmlNodeBuilder(
           autoDeclareNamespaces: true,
           optimizeNamespaces: optimize,
         );
@@ -2246,7 +2276,7 @@ void main() {
     });
 
     test('preserves insertion order and nest overrides/removals', () {
-      final builder = XmlBuilder();
+      final builder = XmlNodeBuilder();
       builder.element(
         'el',
         attributes: {'a': '1', 'b': '2', 'c': '3'},
@@ -2265,7 +2295,7 @@ void main() {
 
     test('multi-prefix overrides and removals in nest', () {
       // Override via another prefix bound to the same URI.
-      final overrideBuilder = XmlBuilder(optimizeNamespaces: true);
+      final overrideBuilder = XmlNodeBuilder(optimizeNamespaces: true);
       overrideBuilder.element(
         'el',
         attributes: {'p1:lang': 'en', 'other': '1'},
@@ -2281,7 +2311,7 @@ void main() {
       assertDocumentTreeInvariants(overrideDoc);
 
       // Remove via another prefix bound to the same URI.
-      final removePrefixBuilder = XmlBuilder(optimizeNamespaces: true);
+      final removePrefixBuilder = XmlNodeBuilder(optimizeNamespaces: true);
       removePrefixBuilder.element(
         'el',
         attributes: {'p1:lang': 'en', 'other': '1'},
@@ -2296,7 +2326,7 @@ void main() {
       assertDocumentTreeInvariants(removePrefixDoc);
 
       // Remove via namespaceUri.
-      final removeUriBuilder = XmlBuilder(optimizeNamespaces: true);
+      final removeUriBuilder = XmlNodeBuilder(optimizeNamespaces: true);
       removeUriBuilder.element(
         'el',
         attributes: {'p1:lang': 'en', 'other': '1'},
@@ -2311,7 +2341,7 @@ void main() {
       assertDocumentTreeInvariants(removeUriDoc);
 
       // Remove by qualified name before prefix is declared in nest.
-      final removeBeforeDecl = XmlBuilder(optimizeNamespaces: true);
+      final removeBeforeDecl = XmlNodeBuilder(optimizeNamespaces: true);
       removeBeforeDecl.element(
         'el',
         attributes: {'p1:lang': 'en', 'other': '1'},
@@ -2326,7 +2356,7 @@ void main() {
     });
 
     test('attributes see post-nest element auto-declared prefix', () {
-      final builder = XmlBuilder(autoDeclareNamespaces: true);
+      final builder = XmlNodeBuilder(autoDeclareNamespaces: true);
       builder.element(
         'outer',
         namespaceUris: {'q': uriA},
@@ -2358,7 +2388,7 @@ void main() {
     const uriB = 'http://b.example.com/';
 
     test('preserves same-element duplicate and conflict checks', () {
-      final builder = XmlBuilder(optimizeNamespaces: true);
+      final builder = XmlNodeBuilder(optimizeNamespaces: true);
       builder.element(
         'outer',
         namespaceUris: {'p': uriA},
@@ -2412,7 +2442,7 @@ void main() {
       'default namespace conflict error message does not contain "null"',
       () {
         for (final optimize in [false, true]) {
-          final builder = XmlBuilder(optimizeNamespaces: optimize);
+          final builder = XmlNodeBuilder(optimizeNamespaces: optimize);
           builder.element(
             'root',
             nest: () {
@@ -2430,7 +2460,7 @@ void main() {
     test(
       'promotes used auto-declared binding when optimizeNamespaces is true',
       () {
-        final builder = XmlBuilder(
+        final builder = XmlNodeBuilder(
           autoDeclareNamespaces: true,
           optimizeNamespaces: true,
         );
@@ -2455,7 +2485,7 @@ void main() {
 
     test('rejects conflicting explicit declaration after used auto-declared binding', () {
       for (final optimize in [false, true]) {
-        final builder = XmlBuilder(
+        final builder = XmlNodeBuilder(
           autoDeclareNamespaces: true,
           optimizeNamespaces: optimize,
         );
@@ -2477,7 +2507,7 @@ void main() {
 
     test('autoDeclareNamespaces does not reuse explicitly undeclared prefix on same element', () {
       for (final optimize in [false, true]) {
-        final builder = XmlBuilder(
+        final builder = XmlNodeBuilder(
           autoDeclareNamespaces: true,
           optimizeNamespaces: optimize,
         );
@@ -2503,7 +2533,7 @@ void main() {
     () {
       const uriA = 'http://a.example.com/';
       const uriB = 'http://b.example.com/';
-      final builder = XmlBuilder(autoDeclareNamespaces: true);
+      final builder = XmlNodeBuilder(autoDeclareNamespaces: true);
       builder.element(
         'schema',
         namespaceUri: uriA,
@@ -2525,7 +2555,7 @@ void main() {
 
     test('attribute() delegates xmlns and xmlns:* to namespaceUri()', () {
       for (final optimize in [false, true]) {
-        final builder = XmlBuilder(optimizeNamespaces: optimize);
+        final builder = XmlNodeBuilder(optimizeNamespaces: optimize);
         builder.element(
           'root',
           nest: () {
@@ -2568,7 +2598,7 @@ void main() {
 
     test('element attributes map delegates xmlns and xmlns:*', () {
       for (final optimize in [false, true]) {
-        final builder = XmlBuilder(optimizeNamespaces: optimize);
+        final builder = XmlNodeBuilder(optimizeNamespaces: optimize);
         builder.element(
           'root',
           attributes: {'p:attr': '1', 'xmlns:p': uriA, 'xmlns:unused': uriB},
@@ -2587,14 +2617,14 @@ void main() {
         assertDocumentTreeInvariants(doc);
       }
 
-      final invalidBuilder = XmlBuilder();
+      final invalidBuilder = XmlNodeBuilder();
       check(() => invalidBuilder.element('root', attributes: {'xmlns:': uriA}))
           .throws<ArgumentError>();
     });
 
     test('nested XmlAttribute delegates namespace declarations', () {
       for (final optimize in [false, true]) {
-        final builder = XmlBuilder(optimizeNamespaces: optimize);
+        final builder = XmlNodeBuilder(optimizeNamespaces: optimize);
         builder.element(
           'root',
           nest: [
@@ -2622,7 +2652,7 @@ void main() {
         assertDocumentTreeInvariants(doc);
       }
 
-      final invalidBuilder = XmlBuilder();
+      final invalidBuilder = XmlNodeBuilder();
       check(
         () => invalidBuilder.element(
           'root',
@@ -2635,7 +2665,7 @@ void main() {
       const otherUri = 'http://other.example.com/';
       for (final optimize in [false, true]) {
         for (final autoDeclare in [false, true]) {
-          final builder = XmlBuilder(
+          final builder = XmlNodeBuilder(
             optimizeNamespaces: optimize,
             autoDeclareNamespaces: autoDeclare,
           );
@@ -2693,7 +2723,7 @@ void main() {
       }
 
       // Rejected calls must not mark an unused default namespace as used.
-      final optBuilder = XmlBuilder(optimizeNamespaces: true);
+      final optBuilder = XmlNodeBuilder(optimizeNamespaces: true);
       optBuilder.element(
         'root',
         namespacePrefix: 'p',
@@ -2713,7 +2743,7 @@ void main() {
 
       // Raw XmlAttribute with malformed XmlName.parts('xmlns:*') via nest is
       // rejected instead of emitting duplicate or non-declaration xmlns:*.
-      final rawBuilder = XmlBuilder();
+      final rawBuilder = XmlNodeBuilder();
       rawBuilder.element(
         'root',
         namespaceUris: {'p': uriA},
@@ -2740,7 +2770,7 @@ void main() {
       // Removing a reserved namespace declaration via namespacePrefix or
       // xmlns namespaceUri is rejected, while valid removals still work.
       const xmlnsUri = 'http://www.w3.org/2000/xmlns/';
-      final removeBuilder = XmlBuilder();
+      final removeBuilder = XmlNodeBuilder();
       removeBuilder.element(
         'root',
         namespaceUris: {null: uriA, 'p': uriB},
@@ -2781,7 +2811,7 @@ void main() {
       const uriC = 'http://c.example.com/';
       const uriD = 'http://d.example.com/';
       const uriE = 'http://e.example.com/';
-      final builder = XmlBuilder(autoDeclareNamespaces: true);
+      final builder = XmlNodeBuilder(autoDeclareNamespaces: true);
       builder.element(
         'root',
         namespaceUris: {null: uriA, 'p': uriB, 'q': uriE},
@@ -2813,7 +2843,7 @@ void main() {
 
       // Prefixed raw XmlAttribute with local name xmlns works under
       // optimizeNamespaces and keeps its prefix binding.
-      final rawOptBuilder = XmlBuilder(optimizeNamespaces: true);
+      final rawOptBuilder = XmlNodeBuilder(optimizeNamespaces: true);
       rawOptBuilder.element(
         'root',
         namespaceUris: {'p': uriB},
@@ -2833,7 +2863,7 @@ void main() {
     const uri = 'http://example.com/';
 
     test('deduplicates prefixed attributes by (local, namespaceUri)', () {
-      final builder = XmlBuilder();
+      final builder = XmlNodeBuilder();
       builder.element(
         'root',
         namespaceUris: {'p1': uri, 'p2': uri},
@@ -2850,7 +2880,7 @@ void main() {
     });
 
     test('does not clobber unprefixed default-ns attribute', () {
-      final builder = XmlBuilder();
+      final builder = XmlNodeBuilder();
       builder.element(
         'root',
         namespaceUris: {null: uri, 'p': uri},
@@ -2872,7 +2902,7 @@ void main() {
       'removes prefixed attribute by namespaceUri regardless of last prefix',
       () {
         // p2 bound after p1: removing by namespaceUri removes p1:a.
-        final builder1 = XmlBuilder();
+        final builder1 = XmlNodeBuilder();
         builder1.element(
           'root',
           namespaceUris: {'p1': uri, 'p2': uri},
@@ -2886,7 +2916,7 @@ void main() {
 
         // Default ns bound after p1: removing by namespaceUri removes p1:a
         // without clobbering unprefixed a, and removing again removes a.
-        final builder2 = XmlBuilder();
+        final builder2 = XmlNodeBuilder();
         builder2.element(
           'root',
           namespaceUris: {'p1': uri, null: uri},
@@ -2902,7 +2932,7 @@ void main() {
         assertDocumentTreeInvariants(doc2);
 
         // Removing by namespacePrefix p2 removes p1:a (same URI).
-        final builder3 = XmlBuilder();
+        final builder3 = XmlNodeBuilder();
         builder3.element(
           'root',
           namespaceUris: {'p1': uri, 'p2': uri},
@@ -2915,7 +2945,7 @@ void main() {
             .equals('<root xmlns:p1="$uri" xmlns:p2="$uri"/>');
 
         // Removing by inline qualified name p2:a removes p1:a (same URI).
-        final builder4 = XmlBuilder();
+        final builder4 = XmlNodeBuilder();
         builder4.element(
           'root',
           namespaceUris: {'p1': uri, 'p2': uri},
@@ -2928,7 +2958,7 @@ void main() {
             .equals('<root xmlns:p1="$uri" xmlns:p2="$uri"/>');
 
         // Removing unprefixed attribute with default ns only.
-        final builder5 = XmlBuilder();
+        final builder5 = XmlNodeBuilder();
         builder5.element(
           'root',
           namespaceUris: {null: uri},
@@ -2946,7 +2976,7 @@ void main() {
   group('fail-fast validation and root-level errors', () {
     test('element validates arguments before running nest', () {
       var nestCalled = false;
-      final builder = XmlBuilder(autoDeclareNamespaces: true);
+      final builder = XmlNodeBuilder(autoDeclareNamespaces: true);
       check(
         () => builder.element(
           'el',
@@ -2986,7 +3016,7 @@ void main() {
     });
 
     test('root-level attribute and namespaceUri throw StateError', () {
-      final builder = XmlBuilder();
+      final builder = XmlNodeBuilder();
       check(() => builder.attribute('a', '1')).throws<StateError>();
       check(() => builder.attribute('a', null)).throws<StateError>();
       check(() => builder.attribute('xmlns:p', 'http://example.com/'))
@@ -2999,7 +3029,7 @@ void main() {
 
     test('attribute with empty namespaceUri throws ArgumentError', () {
       for (final autoDeclare in [false, true]) {
-        final builder = XmlBuilder(autoDeclareNamespaces: autoDeclare);
+        final builder = XmlNodeBuilder(autoDeclareNamespaces: autoDeclare);
         builder.element(
           'root',
           nest: () {
@@ -3019,7 +3049,7 @@ void main() {
       const xmlUri = 'http://www.w3.org/XML/1998/namespace';
 
       // Nested XmlAttribute overriding pending element attribute.
-      final b1 = XmlBuilder();
+      final b1 = XmlNodeBuilder();
       b1.element(
         'el',
         attributes: {'a': '1', 'b': '2'},
@@ -3029,7 +3059,7 @@ void main() {
           .equals('<el a="override" b="2"/>');
 
       // Multi-prefix duplicate inside attributes map with optimizeNamespaces.
-      final b2 = XmlBuilder(optimizeNamespaces: true);
+      final b2 = XmlNodeBuilder(optimizeNamespaces: true);
       b2.element(
         'el',
         attributes: {'p1:a': '1', 'p2:a': '2'},
@@ -3043,7 +3073,7 @@ void main() {
       assertDocumentTreeInvariants(doc2);
 
       // Multi-prefix duplicate inside attributes map without nest.
-      final b2NoNest = XmlBuilder(optimizeNamespaces: true);
+      final b2NoNest = XmlNodeBuilder(optimizeNamespaces: true);
       b2NoNest.element(
         'el',
         namespaceUris: {'p1': uriA, 'p2': uriA},
@@ -3054,13 +3084,13 @@ void main() {
       assertDocumentTreeInvariants(doc2NoNest);
 
       // Attributes map without nest (non-optimized path).
-      final b2Simple = XmlBuilder();
+      final b2Simple = XmlNodeBuilder();
       b2Simple.element('el', attributes: {'a': '1', 'b': '2'});
       check(b2Simple.buildDocument().toXmlString()).equals('<el a="1" b="2"/>');
 
       // Overwriting a prefixed attribute with an unresolved XmlAttribute cleans
       // up expanded-name tracking even when expanded-name index exists.
-      final b2RawOverwrite = XmlBuilder();
+      final b2RawOverwrite = XmlNodeBuilder();
       b2RawOverwrite.element(
         'el',
         namespaceUris: {'p': uriA},
@@ -3077,7 +3107,7 @@ void main() {
           .equals('<el xmlns:p="$uriA" p:a="raw" p:b="2"/>');
 
       // Removing an unbound-prefix attribute when expanded-name index exists.
-      final b3Expanded = XmlBuilder();
+      final b3Expanded = XmlNodeBuilder();
       b3Expanded.element(
         'el',
         namespaceUris: {'p': uriA},
@@ -3092,7 +3122,7 @@ void main() {
           .equals('<el xmlns:p="$uriA" p:a="1" p:b="2"/>');
 
       // Removing an unbound-prefix attribute by qualified name.
-      final b3 = XmlBuilder();
+      final b3 = XmlNodeBuilder();
       b3.element(
         'el',
         nest: () {
@@ -3103,7 +3133,7 @@ void main() {
       check(b3.buildDocument().toXmlString()).equals('<el/>');
 
       // Default namespace undeclaration kept when used, dropped when unused.
-      final b4 = XmlBuilder(optimizeNamespaces: true);
+      final b4 = XmlNodeBuilder(optimizeNamespaces: true);
       b4.element(
         'outer',
         namespaceUris: {null: uriA},
@@ -3119,7 +3149,7 @@ void main() {
       assertDocumentTreeInvariants(doc4);
 
       // Element with explicit xml namespace URI and prefix.
-      final b5 = XmlBuilder(
+      final b5 = XmlNodeBuilder(
         autoDeclareNamespaces: true,
         optimizeNamespaces: true,
       );
@@ -3137,7 +3167,7 @@ void main() {
       // Explicit default undeclaration in namespaceUris prevents pre-nest
       // auto-declare from claiming default xmlns.
       for (final optimize in [false, true]) {
-        final b6 = XmlBuilder(
+        final b6 = XmlNodeBuilder(
           autoDeclareNamespaces: true,
           optimizeNamespaces: optimize,
         );
@@ -3151,7 +3181,7 @@ void main() {
       }
 
       // Namespace declared in attributes avoids spurious pre-nest auto-declare.
-      final b7 = XmlBuilder(autoDeclareNamespaces: true);
+      final b7 = XmlNodeBuilder(autoDeclareNamespaces: true);
       b7.element('p:root', namespaceUri: uriA, attributes: {'xmlns:p': uriA});
       final doc7 = b7.buildDocument();
       check(doc7.toXmlString()).equals('<p:root xmlns:p="$uriA"/>');
@@ -3166,7 +3196,7 @@ void main() {
     test('never emits duplicate lexical attributes across key transitions', () {
       // Pending attribute resolved with namespaceUri vs nest attribute added
       // before namespaceUri declaration.
-      final b1 = XmlBuilder();
+      final b1 = XmlNodeBuilder();
       b1.element(
         'el',
         attributes: {'p:a': '1', 'b': '2'},
@@ -3181,7 +3211,7 @@ void main() {
           .equals('<el xmlns:p="$uriA" p:a="2" b="2"/>');
 
       // Raw XmlAttribute without namespaceUri overriding bound attribute in place.
-      final b2 = XmlBuilder();
+      final b2 = XmlNodeBuilder();
       b2.element(
         'el',
         namespaceUris: {'p': uriA},
@@ -3195,7 +3225,7 @@ void main() {
           .equals('<el xmlns:p="$uriA" p:a="override" b="2"/>');
 
       // Bound attribute replacing earlier unbound attribute with same lexical name.
-      final b3 = XmlBuilder();
+      final b3 = XmlNodeBuilder();
       b3.element(
         'el',
         nest: () {
@@ -3211,7 +3241,7 @@ void main() {
 
       // Multi-prefix bound p1:a + unbound p2:a + bound p2:a replaces both
       // without leaving duplicate lexical or expanded attributes.
-      final b4 = XmlBuilder();
+      final b4 = XmlNodeBuilder();
       b4.element(
         'el',
         namespaceUris: {'p1': uriA, 'p2': uriA},
@@ -3232,7 +3262,7 @@ void main() {
       // Copying attributes from a parsed element under optimizeNamespaces.
       final parsed = XmlDocument.parse('<src xmlns:p="$uriA" p:a="1"/>')
           .rootElement;
-      final b1 = XmlBuilder(optimizeNamespaces: true);
+      final b1 = XmlNodeBuilder(optimizeNamespaces: true);
       b1.element('root', nest: parsed.attributes);
       final doc1 = b1.buildDocument();
       check(doc1.toXmlString()).equals('<root xmlns:p="$uriA" p:a="1"/>');
@@ -3241,14 +3271,14 @@ void main() {
       // Copying attributes from a parsed element where p:a precedes xmlns:p.
       final parsedReverse = XmlDocument.parse('<src p:a="1" xmlns:p="$uriA"/>')
           .rootElement;
-      final b2 = XmlBuilder(optimizeNamespaces: true);
+      final b2 = XmlNodeBuilder(optimizeNamespaces: true);
       b2.element('root', nest: parsedReverse.attributes);
       final doc2 = b2.buildDocument();
       check(doc2.toXmlString()).equals('<root xmlns:p="$uriA" p:a="1"/>');
       assertDocumentTreeInvariants(doc2);
 
       // Raw XmlAttribute without namespaceUri appearing before xmlns:p.
-      final b2Raw = XmlBuilder(optimizeNamespaces: true);
+      final b2Raw = XmlNodeBuilder(optimizeNamespaces: true);
       b2Raw.element(
         'root',
         nest: [
@@ -3262,7 +3292,7 @@ void main() {
           .equals('<root xmlns:p="$uriA" p:a="1"/>');
 
       // Raw XmlAttribute with prefix prevents eviction of auto-declared prefix.
-      final b3 = XmlBuilder(autoDeclareNamespaces: true);
+      final b3 = XmlNodeBuilder(autoDeclareNamespaces: true);
       b3.element(
         'p:root',
         namespaceUri: uriA,
@@ -3277,7 +3307,7 @@ void main() {
       assertDocumentTreeInvariants(doc3);
 
       // Raw XmlAttribute removed later does not spuriously retain unused xmlns.
-      final b4 = XmlBuilder(optimizeNamespaces: true);
+      final b4 = XmlNodeBuilder(optimizeNamespaces: true);
       b4.element(
         'root',
         namespaceUris: {'p': uriA},
@@ -3291,7 +3321,7 @@ void main() {
       assertDocumentTreeInvariants(doc4);
 
       // Removing raw XmlAttribute without namespaceUri by namespacePrefix.
-      final b5 = XmlBuilder();
+      final b5 = XmlNodeBuilder();
       b5.element(
         'root',
         namespaceUris: {'p': uriA},
@@ -3307,7 +3337,7 @@ void main() {
 
     test('removes unprefixed default-ns attribute by namespaceUri regardless of prefix order', () {
       // Default namespace declared before prefix for same URI.
-      final b1 = XmlBuilder();
+      final b1 = XmlNodeBuilder();
       b1.element(
         'root',
         namespaceUris: {null: uriA, 'p': uriA},
@@ -3321,7 +3351,7 @@ void main() {
       assertDocumentTreeInvariants(doc1);
 
       // Pending attribute removed by namespaceUri before default ns is declared.
-      final b2 = XmlBuilder();
+      final b2 = XmlNodeBuilder();
       b2.element(
         'root',
         attributes: {'a': '1'},
@@ -3335,7 +3365,7 @@ void main() {
       assertDocumentTreeInvariants(doc2);
 
       // Does not remove unprefixed attribute belonging to a different default ns.
-      final b3 = XmlBuilder();
+      final b3 = XmlNodeBuilder();
       b3.element(
         'root',
         namespaceUris: {null: uriB},
@@ -3350,7 +3380,7 @@ void main() {
     });
 
     test('promoting used auto-declared binding preserves attributeType', () {
-      final builder = XmlBuilder(autoDeclareNamespaces: true);
+      final builder = XmlNodeBuilder(autoDeclareNamespaces: true);
       builder.element(
         'schema',
         namespaceUri: uriA,
@@ -3369,7 +3399,7 @@ void main() {
     });
 
     test('unwinds scope cleanly after exceptions mid-element', () {
-      final builder = XmlBuilder(
+      final builder = XmlNodeBuilder(
         autoDeclareNamespaces: true,
         optimizeNamespaces: true,
       );
@@ -3406,5 +3436,21 @@ void main() {
           .equals('<outer xmlns:p="$uriA"><p:good/><p:byUri/></outer>');
       assertDocumentTreeInvariants(doc);
     });
+  });
+  test('deprecated XmlBuilder alias and XmlBaseBuilder supertype', () {
+    // ignore: deprecated_member_use_from_same_package
+    final legacy = XmlBuilder();
+    check(legacy).isA<XmlNodeBuilder>();
+    check(legacy).isA<XmlBaseBuilder>();
+    legacy.element(
+      'root',
+      nest: (XmlBaseBuilder base) {
+        base.attribute('lang', 'en');
+        base.text('hello');
+      },
+    );
+    final doc = legacy.buildDocument();
+    check(doc.toXmlString()).equals('<root lang="en">hello</root>');
+    assertDocumentTreeInvariants(doc);
   });
 }

@@ -41,14 +41,14 @@ double percentChange(double reference, double comparison) =>
     100 * (reference - comparison) / reference;
 
 /// Creates a factory function for benchmark reports.
-void Function(XmlBuilder) createReport(Iterable<Object?> benchmarks) =>
+void Function(XmlBaseBuilder) createReport(Iterable<Object?> benchmarks) =>
     (builder) {
       builder.processing('xml', 'version="1.0"');
       builder.element('benchmarks', nest: benchmarks);
     };
 
 /// Creates a factory function for a single benchmark entry.
-void Function(XmlBuilder) createBenchmark(
+void Function(XmlBaseBuilder) createBenchmark(
   String name,
   Iterable<Object?> measures,
 ) =>
@@ -59,7 +59,7 @@ void Function(XmlBuilder) createBenchmark(
     );
 
 /// Creates a factory function for a single measure entry.
-void Function(XmlBuilder) createMeasure(
+void Function(XmlBaseBuilder) createMeasure(
   String name,
   double measure, [
   double? reference,

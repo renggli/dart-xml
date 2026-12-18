@@ -1,4 +1,4 @@
-import '../../xml/builder/builder.dart';
+import '../../xml/builder/base_builder.dart';
 import '../evaluation/context.dart';
 import '../exceptions/error_code.dart';
 import '../exceptions/evaluation_exception.dart';
@@ -60,7 +60,7 @@ class JsonParser {
     return result;
   }
 
-  void parseTopLevelToXml(XmlBuilder builder) {
+  void parseTopLevelToXml(XmlBaseBuilder builder) {
     if (_pos < input.length && input.codeUnitAt(_pos) == 0xFEFF) {
       _pos++;
     }
@@ -125,7 +125,7 @@ class JsonParser {
   }
 
   void _parseValueToXml(
-    XmlBuilder builder, {
+    XmlBaseBuilder builder, {
     Map<String, String> attributes = const {},
     bool isRoot = false,
   }) {
@@ -290,7 +290,7 @@ class JsonParser {
   }
 
   void _parseObjectToXml(
-    XmlBuilder builder, {
+    XmlBaseBuilder builder, {
     Map<String, String> attributes = const {},
     bool isRoot = false,
   }) {
@@ -523,7 +523,7 @@ class JsonParser {
   }
 
   void _parseArrayToXml(
-    XmlBuilder builder, {
+    XmlBaseBuilder builder, {
     Map<String, String> attributes = const {},
     bool isRoot = false,
   }) {

@@ -11,6 +11,8 @@ import 'src/xml/exceptions/tag_exception.dart';
 import 'src/xml_events/event.dart';
 import 'src/xml_events/iterable.dart';
 
+export 'src/xml/builder/base_builder.dart' show XmlBaseBuilder;
+export 'src/xml/builder/event_builder.dart' show XmlEventBuilder;
 // ignore: deprecated_member_use_from_same_package
 export 'src/xml/dtd/external_id.dart' show DtdExternalId, XmlDtdExternalId;
 export 'src/xml/enums/attribute_type.dart' show XmlAttributeType;

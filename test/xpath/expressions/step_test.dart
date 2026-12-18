@@ -700,7 +700,7 @@ void main() {
     final rng = Random(42);
 
     XmlDocument generateRandomTree(int targetNodes) {
-      final builder = XmlBuilder();
+      final builder = XmlNodeBuilder();
       var nodeCount = 0;
 
       void addSubtree(int depth) {

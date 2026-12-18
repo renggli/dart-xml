@@ -38,7 +38,7 @@ class AddCommand extends RssCommand {
   Future<void> run() async {
     final document = await readFeeds();
     for (final feed in argResults!.rest) {
-      final builder = XmlBuilder()..element('url', nest: feed);
+      final builder = XmlNodeBuilder()..element('url', nest: feed);
       document.rootElement.children.add(builder.buildFragment());
     }
     await writeFeeds(document);

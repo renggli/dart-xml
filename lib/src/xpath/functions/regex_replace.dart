@@ -1,6 +1,7 @@
 import 'package:petitparser/petitparser.dart';
 
-import '../../xml/builder/builder.dart';
+import '../../xml/builder/base_builder.dart';
+import '../../xml/builder/node_builder.dart';
 import '../../xml/utils/cache.dart';
 import '../exceptions/error_code.dart';
 import '../exceptions/evaluation_exception.dart';
@@ -118,7 +119,7 @@ XPathNode analyzeXPathString(String text, String pattern, {String? flags}) {
   final hasAnchors = hasCapturingGroups && _hasUnescapedAnchor(pattern);
   RegExp? offsetRegex;
 
-  final builder = XmlBuilder();
+  final builder = XmlNodeBuilder();
   builder.element(
     'analyze-string-result',
     namespaceUri: 'http://www.w3.org/2005/xpath-functions',
@@ -285,7 +286,7 @@ bool _isHighSurrogate(int codeUnit) => codeUnit >= 0xD800 && codeUnit <= 0xDBFF;
 bool _isLowSurrogate(int codeUnit) => codeUnit >= 0xDC00 && codeUnit <= 0xDFFF;
 
 void _buildMatchChildren(
-  XmlBuilder builder,
+  XmlBaseBuilder builder,
   String text,
   RegExpMatch match,
   XPathRegexGroup parentGroup,

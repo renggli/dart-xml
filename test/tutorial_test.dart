@@ -180,7 +180,7 @@ void main() {
   });
   group('building', () {
     test('a document', () {
-      final builder = XmlBuilder();
+      final builder = XmlNodeBuilder();
       builder.declaration(version: '1.0');
       builder.element(
         'bookshelf',
@@ -220,7 +220,7 @@ void main() {
     });
     test('a fragment', () {
       void buildBook(
-        XmlBuilder builder,
+        XmlBaseBuilder builder,
         String title,
         String language,
         num price,
@@ -240,7 +240,7 @@ void main() {
         );
       }
 
-      final builder = XmlBuilder();
+      final builder = XmlNodeBuilder();
       buildBook(builder, 'The War of the Worlds', 'en', 12.50);
       buildBook(builder, 'Voyages extraordinaries', 'fr', 18.20);
       final builtDocument = document.copy();
@@ -256,7 +256,7 @@ void main() {
       ]);
     });
     test('autoDeclareNamespaces', () {
-      final builder = XmlBuilder(autoDeclareNamespaces: true);
+      final builder = XmlNodeBuilder(autoDeclareNamespaces: true);
       builder.element(
         'book',
         namespaceUri: 'https://example.com/books',
