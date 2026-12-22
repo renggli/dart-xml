@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:core';
 
 import '../../xml/nodes/node.dart';
@@ -502,7 +503,9 @@ final fnEncodeForUri = XPathFunctionItem.fn1(
 XPathSequence _fnEncodeForUri(XPathContext context, XPathSequence uriPartSeq) {
   final uriPart = _coerceString(uriPartSeq);
   if (uriPart == null) return const XPathSequence.single(XPathString.empty);
-  return XPathSequence.single(XPathString(Uri.encodeComponent(uriPart)));
+  return XPathSequence.single(
+    XPathString(_percentEncode(uriPart, _isUnreserved)),
+  );
 }
 
 /// https://www.w3.org/TR/xpath-functions-31/#func-iri-to-uri
@@ -511,7 +514,9 @@ final fnIriToUri = XPathFunctionItem.fn1(XmlName('fn:iri-to-uri'), _fnIriToUri);
 XPathSequence _fnIriToUri(XPathContext context, XPathSequence iriSeq) {
   final iri = _coerceString(iriSeq);
   if (iri == null) return const XPathSequence.single(XPathString.empty);
-  return XPathSequence.single(XPathString(Uri.encodeFull(iri)));
+  return XPathSequence.single(
+    XPathString(_percentEncode(iri, _isIriToUriKept)),
+  );
 }
 
 /// https://www.w3.org/TR/xpath-functions-31/#func-escape-html-uri
@@ -523,5 +528,47 @@ final fnEscapeHtmlUri = XPathFunctionItem.fn1(
 XPathSequence _fnEscapeHtmlUri(XPathContext context, XPathSequence uriSeq) {
   final uri = _coerceString(uriSeq);
   if (uri == null) return const XPathSequence.single(XPathString.empty);
-  return XPathSequence.single(XPathString(Uri.encodeFull(uri)));
+  return XPathSequence.single(
+    XPathString(_percentEncode(uri, _isPrintableAscii)),
+  );
 }
+
+/// Replaces each character for which [keep] is false with the `%HH` escapes of
+/// its UTF-8 octets, using upper-case hexadecimal digits.
+String _percentEncode(String input, bool Function(int rune) keep) {
+  final buffer = StringBuffer();
+  for (final rune in input.runes) {
+    if (keep(rune)) {
+      buffer.writeCharCode(rune);
+    } else {
+      for (final octet in utf8.encode(String.fromCharCode(rune))) {
+        buffer.write('%');
+        buffer.write(octet.toRadixString(16).toUpperCase().padLeft(2, '0'));
+      }
+    }
+  }
+  return buffer.toString();
+}
+
+/// The characters RFC 3986 calls unreserved: `A-Z`, `a-z`, `0-9`, `-`, `_`,
+/// `.` and `~`, which `fn:encode-for-uri` keeps.
+bool _isUnreserved(int rune) =>
+    (rune >= 0x41 && rune <= 0x5a) ||
+    (rune >= 0x61 && rune <= 0x7a) ||
+    (rune >= 0x30 && rune <= 0x39) ||
+    rune == 0x2d ||
+    rune == 0x5f ||
+    rune == 0x2e ||
+    rune == 0x7e;
+
+/// The printable ASCII characters (`#x20` to `#x7E`), which
+/// `fn:escape-html-uri` keeps.
+bool _isPrintableAscii(int rune) => rune >= 0x20 && rune <= 0x7e;
+
+/// The printable ASCII characters but those that are invalid in an IRI:
+/// space, `<`, `>`, `"`, `{`, `}`, `|`, `\`, `^` and `` ` ``. The percent sign
+/// is kept, so `fn:iri-to-uri` doesn't escape a character twice.
+bool _isIriToUriKept(int rune) =>
+    rune > 0x20 &&
+    rune <= 0x7e &&
+    !r'<>"{}|\^`'.contains(String.fromCharCode(rune));

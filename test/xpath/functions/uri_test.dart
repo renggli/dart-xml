@@ -238,6 +238,14 @@ void main() {
       check(fnEncodeForUri(emptyContext, [seq('hello world')]))
           .isXPathSequence(['hello%20world']);
     });
+    test('keeps only unreserved characters', () {
+      check(fnEncodeForUri(emptyContext, [seq("a!b*c'd(e)f-g_h.i~j")]))
+          .isXPathSequence(['a%21b%2Ac%27d%28e%29f-g_h.i~j']);
+      check(fnEncodeForUri(emptyContext, [seq('100% /?#[]')]))
+          .isXPathSequence(['100%25%20%2F%3F%23%5B%5D']);
+      check(fnEncodeForUri(emptyContext, [seq('bébé')]))
+          .isXPathSequence(['b%C3%A9b%C3%A9']);
+    });
     test('null returns empty string', () {
       check(fnEncodeForUri(emptyContext, [XPathSequence.empty]))
           .isXPathSequence(['']);
@@ -249,6 +257,21 @@ void main() {
       check(fnIriToUri(emptyContext, [seq('http://example.com/a b')]))
           .isXPathSequence(['http://example.com/a%20b']);
     });
+    test('keeps the percent sign and characters allowed in a URI', () {
+      check(
+        fnIriToUri(emptyContext, [
+          seq('http://www.example.com/00/Weather/CA/Los%20Angeles#ocean'),
+        ]),
+      ).isXPathSequence([
+        'http://www.example.com/00/Weather/CA/Los%20Angeles#ocean',
+      ]);
+      check(fnIriToUri(emptyContext, [seq("example[!\$&'()*+,;=]example")]))
+          .isXPathSequence(["example[!\$&'()*+,;=]example"]);
+    });
+    test('encodes characters invalid in an IRI or not allowed in a URI', () {
+      check(fnIriToUri(emptyContext, [seq('<>"{}|\\^`\u007F~bébé')]))
+          .isXPathSequence(['%3C%3E%22%7B%7D%7C%5C%5E%60%7F~b%C3%A9b%C3%A9']);
+    });
     test('null returns empty string', () {
       check(fnIriToUri(emptyContext, [XPathSequence.empty]))
           .isXPathSequence(['']);
@@ -257,8 +280,15 @@ void main() {
 
   group('fn:escape-html-uri', () {
     test('escapes HTML URI', () {
-      check(fnEscapeHtmlUri(emptyContext, [seq('http://example.com/a b')]))
-          .isXPathSequence(['http://example.com/a%20b']);
+      check(fnEscapeHtmlUri(emptyContext, [seq('http://example.com/~bébé')]))
+          .isXPathSequence(['http://example.com/~b%C3%A9b%C3%A9']);
+    });
+    test('keeps printable ASCII characters', () {
+      check(
+        fnEscapeHtmlUri(emptyContext, [seq('http://example.com/a b?c=<d>%')]),
+      ).isXPathSequence(['http://example.com/a b?c=<d>%']);
+      check(fnEscapeHtmlUri(emptyContext, [seq('a\tb\u007Fc')]))
+          .isXPathSequence(['a%09b%7Fc']);
     });
     test('null returns empty string', () {
       check(fnEscapeHtmlUri(emptyContext, [XPathSequence.empty]))
