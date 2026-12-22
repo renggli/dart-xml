@@ -1,9 +1,12 @@
+import 'package:collection/collection.dart' show mergeSort;
+
 import '../../xml/utils/name.dart';
 import '../evaluation/cardinality.dart';
 import '../evaluation/context.dart';
 import '../evaluation/functions.dart';
 import '../exceptions/error_code.dart';
 import '../exceptions/evaluation_exception.dart';
+import '../xdm/atomic.dart';
 import '../xdm/atomic/numeric.dart';
 import '../xdm/atomic/qname.dart';
 import '../xdm/function_item.dart';
@@ -235,23 +238,39 @@ XPathSequence _evalSort(
   XPathItem? collation,
   XPathFunctionItem? key,
 ) {
-  final list = seq.toList();
-  list.sort((a, b) {
-    final ka = key != null
-        ? _evalSortKey(context, key, a)
-        : XPathSequence.single(a);
-    final kb = key != null
-        ? _evalSortKey(context, key, b)
-        : XPathSequence.single(b);
-    final atomA = ka.atomize().firstOrNull;
-    final atomB = kb.atomize().firstOrNull;
-    if (atomA == null && atomB == null) return 0;
-    if (atomA == null) return -1;
-    if (atomB == null) return 1;
-    return atomA.compareTo(atomB);
-  });
-  return XPathSequence(list);
+  final items = seq.toList();
+  final keys = [
+    for (final item in items)
+      (key != null
+              ? _evalSortKey(context, key, item)
+              : XPathSequence.single(item))
+          .atomize()
+          .toList(),
+  ];
+  // A merge sort, as the sort has to be stable
+  final order = List<int>.generate(items.length, (index) => index);
+  mergeSort(order, compare: (a, b) => compareSortKeys(keys[a], keys[b]));
+  return XPathSequence([for (final index in order) items[index]]);
 }
+
+/// Compares two atomized sort keys as `fn:sort` and `array:sort` do.
+///
+/// The keys are compared item by item: `NaN` is equal to itself and comes
+/// before any other value, and a key that is the start of a longer key comes
+/// before it.
+int compareSortKeys(List<XPathAtomic> a, List<XPathAtomic> b) {
+  for (var i = 0; i < a.length && i < b.length; i++) {
+    final aIsNaN = _isNaN(a[i]);
+    final bIsNaN = _isNaN(b[i]);
+    final result = aIsNaN || bIsNaN
+        ? (aIsNaN == bIsNaN ? 0 : (aIsNaN ? -1 : 1))
+        : a[i].compareTo(b[i]);
+    if (result != 0) return result;
+  }
+  return a.length.compareTo(b.length);
+}
+
+bool _isNaN(XPathAtomic value) => value is XPathDouble && value.value.isNaN;
 
 XPathSequence _evalSortKey(
   XPathContext context,

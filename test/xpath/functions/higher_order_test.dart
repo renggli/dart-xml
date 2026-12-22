@@ -76,6 +76,31 @@ void main() {
         ]),
       ).isXPathSequence([2, 1, 3]);
     });
+
+    test('keeps the order of items with equal keys', () {
+      check(
+        document.xpathEvaluate(r'sort(1 to 40, (), function($x) { $x mod 2 })'),
+      ).isXPathSequence([
+        for (var i = 2; i <= 40; i += 2) i,
+        for (var i = 1; i < 40; i += 2) i,
+      ]);
+    });
+
+    test('compares keys item by item', () {
+      check(
+        document.xpathEvaluate(
+          r'sort((4, 1, 3, 2), (), function($x) { ($x mod 2, -$x) })',
+        ),
+      ).isXPathSequence([4, 2, 3, 1]);
+    });
+
+    test('sorts NaN before other values', () {
+      check(
+        document.xpathEvaluate(
+          'sort((xs:double("NaN"), 1, xs:double("NaN"), 0)) ! string()',
+        ),
+      ).isXPathSequence(['NaN', 'NaN', '0', '1']);
+    });
   });
 
   group('fn:apply', () {
