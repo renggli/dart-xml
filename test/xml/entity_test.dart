@@ -124,6 +124,14 @@ void testDefaultMapping(XmlEntityMapping entityMapping) {
     });
   });
   group('encode', () {
+    test('encodeText keeps carriage returns through a round trip', () {
+      check(entityMapping.encodeText('a\r\nb\rc')).equals('a&#xD;\nb&#xD;c');
+      final document = XmlDocument([
+        XmlElement(XmlName('e'), [], [XmlText('a\r\nb\rc')]),
+      ]);
+      check(XmlDocument.parse(document.toXmlString()).rootElement.innerText)
+          .equals('a\r\nb\rc');
+    });
     test('text', () {
       check(entityMapping.encodeText('<')).equals('&lt;');
       check(entityMapping.encodeText('&')).equals('&amp;');

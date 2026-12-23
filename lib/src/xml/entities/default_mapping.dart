@@ -81,7 +81,9 @@ class XmlDefaultEntityMapping extends XmlEntityMapping {
 
 // Encode XML text.
 
-final _textPattern = RegExp(r'[&<' + _highlyDiscouragedCharClass + r']|]]>');
+// A literal CR would be read back as LF, see end-of-line handling:
+// https://www.w3.org/TR/xml/#sec-line-ends
+final _textPattern = RegExp(r'[&<\r' + _highlyDiscouragedCharClass + r']|]]>');
 
 String _textReplace(Match match) {
   final toEscape = match.group(0)!;

@@ -7,6 +7,7 @@
   - Split `XmlBuilder` into abstract `XmlBaseBuilder`, DOM-based `XmlNodeBuilder` (retaining `XmlBuilder` as a deprecated alias), and streaming `XmlEventBuilder` (`XmlEventBuilder(sink)`, `.chunked`, and `.string`), emitting XML in `O(depth)` memory at ~2×–3× the throughput of `XmlNodeBuilder`.
   - Rebuilt builder namespace and attribute handling for W3C Namespaces 1.0 compliance: fixed inline prefix resolution ([#226](https://github.com/renggli/dart-xml/issues/226)), built-in `xml` namespace support, `xmlns` attribute delegation, deferred `attributes:` resolution, multi-prefix attribute deduplication, and fail-fast validation.
 - DOM, serialization, and streaming:
+  - Fixed carriage returns in text being read back as line feeds: they are now written as `&#xD;`.
   - Hardened `XmlWriter` (`repairNamespaces`), `XmlPrettyWriter`, `XmlNormalizer`, `XmlByteStreamDecoder` (BOM/encoding detection, error propagation, and chunk boundaries), and `XmlAnnotator` (namespace-equivalent duplicate attribute detection).
   - Made DOM mutators and `innerXml` atomic, fixed `XmlNode.isEqualNode` attribute value comparison and DTD `ID` handling in `XmlDocument.getElementById`, exposed `List` on `attributes`/`children`, and deprecated `XmlWithParentEvents`.
 - XPath 3.1 & XDM:

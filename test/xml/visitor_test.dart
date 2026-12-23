@@ -154,8 +154,8 @@ void main() {
       final output = document.toXmlString();
       check(output).equals(
         '<body>\n'
-        '  <a>\tWhat\r the  heck?\n</a>\n'
-        '  <b>\tWhat\r the  heck?\n</b>\n'
+        '  <a>\tWhat&#xD; the  heck?\n</a>\n'
+        '  <b>\tWhat&#xD; the  heck?\n</b>\n'
         '</body>',
       );
     });
@@ -194,8 +194,8 @@ void main() {
         );
         check(output).equals(
           '<body>\n'
-          '  <a>\tWhat\r the  heck?\n</a>\n'
-          '  <b>\tWhat\r the  heck?\n</b>\n'
+          '  <a>\tWhat&#xD; the  heck?\n</a>\n'
+          '  <b>\tWhat&#xD; the  heck?\n</b>\n'
           '</body>',
         );
       });
@@ -208,7 +208,7 @@ void main() {
         check(output).equals(
           '<body>\n'
           '  <a>What the heck?</a>\n'
-          '  <b>\tWhat\r the  heck?\n</b>\n'
+          '  <b>\tWhat&#xD; the  heck?\n</b>\n'
           '</body>',
         );
       });
