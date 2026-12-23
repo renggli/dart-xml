@@ -562,21 +562,17 @@ class XPathRegexTransformGrammar extends GrammarDefinition<String> {
     string('*?'),
     string('+?'),
     string('??'),
-    char('*'),
-    char('+'),
-    char('?'),
+    pattern('*+?'),
     ref0(rangeQuantifier),
   ].toChoiceParser();
 
-  Parser<String> rangeQuantifier() => seq4(
+  Parser<String> rangeQuantifier() => seq5(
     char('{'),
-    digit().plusString(),
-    seq2(
-      char(','),
-      digit().starString(),
-    ).map2((comma, d) => '$comma$d').optional(),
+    digit().plus(),
+    seq2(char(','), digit().star()).optional(),
     char('}'),
-  ).seq(char('?').optional()).flatten();
+    char('?').optional(),
+  ).flatten();
 
   Parser<String> atom() => [
     ref0(nonCapturingGroup),
@@ -602,7 +598,7 @@ class XPathRegexTransformGrammar extends GrammarDefinition<String> {
 
   Parser<String> wildcard() => char('.').map((_) => '.');
 
-  Parser<String> anchor() => [char('^'), char(r'$')].toChoiceParser();
+  Parser<String> anchor() => pattern(r'$^');
 
   Parser<String> literal() {
     final forbidden = isFlagX
