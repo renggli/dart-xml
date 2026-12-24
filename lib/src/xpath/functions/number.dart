@@ -35,8 +35,7 @@ XPathSequence _evalNumber(XPathItem? arg) {
   if (arg is XPathBoolean) {
     return XPathSequence.single(XPathDouble(arg.value ? 1.0 : 0.0));
   }
-  final text = arg.stringValue.trim();
-  final d = double.tryParse(text);
+  final d = XPathDouble.tryParse(arg.stringValue)?.value;
   if (d != null) return XPathSequence.single(XPathDouble(d));
   return const XPathSequence.single(XPathDouble.nan);
 }
@@ -53,7 +52,7 @@ XPathNumeric? _coerceNumericArg(XPathSequence arg) {
   final item = items.first;
   if (item is XPathNumeric) return item;
   if (item is XPathUntypedAtomic) {
-    final d = double.tryParse(item.stringValue);
+    final d = XPathDouble.tryParse(item.stringValue)?.value;
     if (d != null) return XPathDouble(d);
     throw XPathEvaluationException(
       XPathErrorCode.FORG0001,

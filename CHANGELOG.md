@@ -11,6 +11,7 @@
   - Hardened `XmlWriter` (`repairNamespaces`), `XmlPrettyWriter`, `XmlNormalizer`, `XmlByteStreamDecoder` (BOM/encoding detection, error propagation, and chunk boundaries), and `XmlAnnotator` (namespace-equivalent duplicate attribute detection).
   - Made DOM mutators and `innerXml` atomic, fixed `XmlNode.isEqualNode` attribute value comparison and DTD `ID` handling in `XmlDocument.getElementById`, exposed `List` on `attributes`/`children`, and deprecated `XmlWithParentEvents`.
 - XPath 3.1 & XDM:
+  - Fixed `fn:distinct-values` keeping repeated `NaN` values, and `Infinity` being accepted as an `xs:double`.
   - Exposed public `XPathType` constants and `XPathType.tryParse`, replaced `XPathSequence.ebv` with `effectiveBooleanValue`, deprecated `XPathBoolean.from`/`fromBool`, and made atomic equality symmetric with Dart primitives.
   - Fixed edge cases across `PathExpression`, `XPathDateTime`, `XPathNumeric`/`XPathMap`, `fn:analyze-string`, `fn:deep-equal`, `fn:serialize`, `fn:path`, and `xpathGenerate`, improving W3C QT3 compliance to 93.2% (20,990 / 22,514).  
 - Documentation & skills:

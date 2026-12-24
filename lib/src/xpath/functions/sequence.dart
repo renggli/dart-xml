@@ -279,8 +279,13 @@ final fnDistinctValues = XPathFunctionItem.overloaded(
 XPathSequence _evalDistinctValues(XPathSequence arg) {
   final set = <XPathAtomic>{};
   final result = <XPathAtomic>[];
+  var hasNaN = false;
   for (final atom in arg.atomize()) {
-    if (set.add(atom)) {
+    // NaN is not equal to itself, but counts as one distinct value.
+    if (atom is XPathNumeric && atom.toDouble().isNaN) {
+      if (!hasNaN) result.add(atom);
+      hasNaN = true;
+    } else if (set.add(atom)) {
       result.add(atom);
     }
   }
@@ -554,7 +559,7 @@ final fnCount = XPathFunctionItem.fn1(
 final fnAvg = XPathFunctionItem.fn1(XmlName('fn:avg'), (context, arg) {
   final items = arg.atomize().map((a) {
     if (a is XPathUntypedAtomic) {
-      final d = double.tryParse(a.value);
+      final d = XPathDouble.tryParse(a.value)?.value;
       if (d != null) return XPathDouble(d);
       throw XPathEvaluationException(
         XPathErrorCode.FORG0001,
@@ -638,7 +643,7 @@ List<XPathAtomic> _prepareMinMax(XPathSequence arg) {
   for (final raw in rawItems) {
     var val = raw;
     if (val is XPathUntypedAtomic) {
-      final d = double.tryParse(val.value);
+      final d = XPathDouble.tryParse(val.value)?.value;
       if (d != null) {
         val = XPathDouble(d);
       } else {
@@ -724,7 +729,7 @@ final fnSum = XPathFunctionItem.overloaded(XmlName('fn:sum'), {
 XPathSequence _evalSum(XPathSequence arg, XPathSequence? zero) {
   final items = arg.atomize().map((a) {
     if (a is XPathUntypedAtomic) {
-      final d = double.tryParse(a.value);
+      final d = XPathDouble.tryParse(a.value)?.value;
       if (d != null) return XPathDouble(d);
       throw XPathEvaluationException(
         XPathErrorCode.FORG0001,
