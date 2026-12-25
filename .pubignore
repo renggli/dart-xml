@@ -5,7 +5,10 @@
 .idea/
 .opencode/
 .qt3tests/
+.vscode/
+*.dart.js*
 *.iml
 AGENTS.md
+build/
 coverage/
 doc/
