@@ -179,6 +179,27 @@ void main() {
     });
   });
   group('building', () {
+    void buildBook(
+      XmlBaseBuilder builder,
+      String title,
+      String language,
+      num price,
+    ) {
+      builder.element(
+        'book',
+        nest: () {
+          builder.element(
+            'title',
+            nest: () {
+              builder.attribute('lang', language);
+              builder.text(title);
+            },
+          );
+          builder.element('price', nest: price);
+        },
+      );
+    }
+
     test('a document', () {
       final builder = XmlNodeBuilder();
       builder.declaration(version: '1.0');
@@ -219,27 +240,6 @@ void main() {
           .equals(builtDocument.toXmlString(pretty: true));
     });
     test('a fragment', () {
-      void buildBook(
-        XmlBaseBuilder builder,
-        String title,
-        String language,
-        num price,
-      ) {
-        builder.element(
-          'book',
-          nest: () {
-            builder.element(
-              'title',
-              nest: () {
-                builder.attribute('lang', language);
-                builder.text(title);
-              },
-            );
-            builder.element('price', nest: price);
-          },
-        );
-      }
-
       final builder = XmlNodeBuilder();
       buildBook(builder, 'The War of the Worlds', 'en', 12.50);
       buildBook(builder, 'Voyages extraordinaries', 'fr', 18.20);
@@ -254,6 +254,26 @@ void main() {
         'The War of the Worlds',
         'Voyages extraordinaries',
       ]);
+    });
+    test('streaming with XmlEventBuilder', () {
+      final buffer = StringBuffer();
+      final eventBuilder = XmlEventBuilder.string(buffer);
+      eventBuilder.declaration(encoding: 'UTF-8');
+      eventBuilder.element(
+        'bookshelf',
+        nest: () {
+          buildBook(eventBuilder, 'The War of the Worlds', 'en', 12.50);
+          buildBook(eventBuilder, 'Voyages extraordinaries', 'fr', 18.20);
+        },
+      );
+      eventBuilder.close();
+      check(buffer.toString()).equals(
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<bookshelf>'
+        '<book><title lang="en">The War of the Worlds</title><price>12.5</price></book>'
+        '<book><title lang="fr">Voyages extraordinaries</title><price>18.2</price></book>'
+        '</bookshelf>',
+      );
     });
     test('autoDeclareNamespaces', () {
       final builder = XmlNodeBuilder(autoDeclareNamespaces: true);
