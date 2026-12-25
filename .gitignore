@@ -5,7 +5,11 @@
 .idea/
 .opencode/
 .qt3tests/
+.vscode/
+*.dart.js*
 *.iml
+build/
 coverage/
-doc/
+doc/api/
 pubspec.lock
+pubspec_overrides.yaml
