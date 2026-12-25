@@ -609,6 +609,9 @@ final class XPathDouble extends XPathNumeric {
     if (trimmed == 'NaN') {
       return type == xsDouble ? nan : XPathDouble(double.nan, type);
     }
+    // `double.tryParse` also accepts "Infinity" and signed "NaN", which are not
+    // in the lexical space of xs:double.
+    if (trimmed.contains('Infinity') || trimmed.contains('NaN')) return null;
     final value = double.tryParse(trimmed);
     if (value == null) return null;
     return XPathDouble(type == xsFloat ? roundToFloat(value) : value, type);

@@ -416,15 +416,6 @@ XPathSequence _untypedNumericEqual(
   XPathNumeric numeric,
 ) {
   final trimmed = untyped.value.trim();
-  final d = double.tryParse(trimmed);
-  if (d != null) {
-    if (d.isNaN) return XPathSequence.falseSequence;
-    final targetD = numeric.toDouble();
-    if (targetD.isNaN) return XPathSequence.falseSequence;
-    return d == targetD
-        ? XPathSequence.trueSequence
-        : XPathSequence.falseSequence;
-  }
   final parsed = XPathDouble.tryParse(trimmed);
   if (parsed == null) {
     throw XPathEvaluationException(
@@ -445,15 +436,6 @@ XPathSequence _untypedNumericNotEqual(
   XPathNumeric numeric,
 ) {
   final trimmed = untyped.value.trim();
-  final d = double.tryParse(trimmed);
-  if (d != null) {
-    if (d.isNaN) return XPathSequence.trueSequence;
-    final targetD = numeric.toDouble();
-    if (targetD.isNaN) return XPathSequence.trueSequence;
-    return d != targetD
-        ? XPathSequence.trueSequence
-        : XPathSequence.falseSequence;
-  }
   final parsed = XPathDouble.tryParse(trimmed);
   if (parsed == null) {
     throw XPathEvaluationException(
@@ -476,20 +458,14 @@ XPathSequence _untypedNumericRelational(
   required bool reversed,
 }) {
   final trimmed = untyped.value.trim();
-  final d = double.tryParse(trimmed);
-  double da;
-  if (d != null) {
-    da = d;
-  } else {
-    final parsed = XPathDouble.tryParse(trimmed);
-    if (parsed == null) {
-      throw XPathEvaluationException(
-        XPathErrorCode.FORG0001,
-        'Cannot cast "${untyped.value}" to xs:double',
-      );
-    }
-    da = parsed.value;
+  final parsed = XPathDouble.tryParse(trimmed);
+  if (parsed == null) {
+    throw XPathEvaluationException(
+      XPathErrorCode.FORG0001,
+      'Cannot cast "${untyped.value}" to xs:double',
+    );
   }
+  final da = parsed.value;
   final targetD = numeric.toDouble();
   if (da.isNaN || targetD.isNaN) return XPathSequence.falseSequence;
   if (da == targetD) {
