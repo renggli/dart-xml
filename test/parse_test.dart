@@ -491,7 +491,42 @@ void main() {
             .which(isXmlParserException(message: '">" expected', position: 14));
         check(() => XmlDocument.parse('<!DOCTYPE data ['))
             .throws<XmlParserException>()
-            .which(isXmlParserException(message: '">" expected', position: 15));
+            .which(isXmlParserException(message: '"]" expected', position: 16));
+        check(() => XmlDocument.parse('<!DOCTYPE data [<!ELEMENT a EMPTY>]'))
+            .throws<XmlParserException>()
+            .which(isXmlParserException(message: '">" expected', position: 35));
+        check(() => XmlDocument.parse('<!DOCTYPE data [<!--]><a/>'))
+            .throws<XmlParserException>()
+            .which(isXmlParserException(message: '"]" expected', position: 16));
+        check(() => XmlDocument.parse('<!DOCTYPE data [<?a ]><a/>'))
+            .throws<XmlParserException>()
+            .which(isXmlParserException(message: '"]" expected', position: 16));
+        check(
+              () => XmlDocument.parse(
+                '<!DOCTYPE data [<!ELEMENT a EMPTY> <!--]><a/>',
+              ),
+            )
+            .throws<XmlParserException>()
+            .which(isXmlParserException(message: '"]" expected', position: 35));
+        check(
+          () =>
+              XmlDocument.parse('<!DOCTYPE data [<!ELEMENT a "unclosed>]><a/>'),
+        ).throws<XmlParserException>().which(
+          isXmlParserException(message: '"]" expected', position: 16),
+        );
+        check(
+              () => XmlDocument.parse(
+                '<!DOCTYPE data [<!ELEMENT a <!ELEMENT b>]><a/>',
+              ),
+            )
+            .throws<XmlParserException>()
+            .which(isXmlParserException(message: '"]" expected', position: 16));
+        check(() => XmlDocument.parse('<!DOCTYPE data [invalid]><a/>'))
+            .throws<XmlParserException>()
+            .which(isXmlParserException(message: '"]" expected', position: 16));
+        check(() => XmlDocument.parse('<!DOCTYPE data [%unclosed]><a/>'))
+            .throws<XmlParserException>()
+            .which(isXmlParserException(message: '"]" expected', position: 16));
       });
       test('declaration', () {
         check(() => XmlDocument.parse('<?'))
@@ -690,7 +725,7 @@ void main() {
             .which(isXmlParserException(message: '">" expected', position: 14));
         check(() => XmlDocumentFragment.parse('<!DOCTYPE data ['))
             .throws<XmlParserException>()
-            .which(isXmlParserException(message: '">" expected', position: 15));
+            .which(isXmlParserException(message: '"]" expected', position: 16));
       });
       test('declaration', () {
         check(() => XmlDocumentFragment.parse('<?'))

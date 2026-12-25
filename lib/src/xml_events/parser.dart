@@ -162,17 +162,22 @@ class XmlEventParser {
   ).map4((_, target, text, _) => XmlProcessingEvent(target, text));
 
   Parser<XmlDoctypeEvent> doctype() =>
-      seq8(
+      seq6(
         XmlToken.openDoctype.toParser(),
         ref0(space),
         ref0(nameToken),
         ref0(doctypeExternalId).skip(before: ref0(space)).optional(),
         ref0(spaceOptional),
-        ref0(doctypeIntSubset).optional(),
-        ref0(spaceOptional),
-        XmlToken.closeDoctype.toParser(),
-      ).map8(
-        (_, _, name, externalId, _, internalSubset, _, _) =>
+        [
+          seq3(
+            ref0(doctypeIntSubset),
+            ref0(spaceOptional),
+            XmlToken.closeDoctype.toParser(),
+          ).map3((internalSubset, _, _) => internalSubset),
+          XmlToken.closeDoctype.toParser().constant(null),
+        ].toChoiceParser(failureJoiner: selectFarthest),
+      ).map6(
+        (_, _, name, externalId, _, internalSubset) =>
             XmlDoctypeEvent(name, externalId, internalSubset),
       );
 
@@ -212,60 +217,51 @@ class XmlEventParser {
   Parser<String> doctypeIntSubset() => seq3(
     XmlToken.openDoctypeIntSubset.toParser(),
     [
-          ref0(doctypeElementDecl),
-          ref0(doctypeAttlistDecl),
-          ref0(doctypeEntityDecl),
-          ref0(doctypeNotationDecl),
-          ref0(processing),
-          ref0(comment),
-          ref0(doctypeReference),
-          any(),
-        ]
-        .toChoiceParser()
-        .starLazy(XmlToken.closeDoctypeIntSubset.toParser())
-        .flatten(message: '"${XmlToken.closeDoctypeIntSubset}" expected'),
+      ref0(doctypeElementDecl),
+      ref0(doctypeAttlistDecl),
+      ref0(doctypeEntityDecl),
+      ref0(doctypeNotationDecl),
+      ref0(processing),
+      ref0(comment),
+      ref0(doctypeReference),
+      ref0(space),
+    ].toChoiceParser().star().flatten(),
     XmlToken.closeDoctypeIntSubset.toParser(),
   ).map3((_, contents, _) => normalizeEndOfLine(contents));
 
-  Parser doctypeElementDecl() => seq3(
+  Parser doctypeElementDecl() => seq4(
     XmlToken.doctypeElementDecl.toParser(),
-    [
-      ref0(nameToken),
-      ref0(attributeValue),
-      any(),
-    ].toChoiceParser().starLazy(XmlToken.doctypeDeclEnd.toParser()),
+    ref0(space),
+    ref0(doctypeDeclBody),
     XmlToken.doctypeDeclEnd.toParser(),
   );
 
-  Parser doctypeAttlistDecl() => seq3(
+  Parser doctypeAttlistDecl() => seq4(
     XmlToken.doctypeAttlistDecl.toParser(),
-    [
-      ref0(nameToken),
-      ref0(attributeValue),
-      any(),
-    ].toChoiceParser().starLazy(XmlToken.doctypeDeclEnd.toParser()),
+    ref0(space),
+    ref0(doctypeDeclBody),
     XmlToken.doctypeDeclEnd.toParser(),
   );
 
-  Parser doctypeEntityDecl() => seq3(
+  Parser doctypeEntityDecl() => seq4(
     XmlToken.doctypeEntityDecl.toParser(),
-    [
-      ref0(nameToken),
-      ref0(attributeValue),
-      any(),
-    ].toChoiceParser().starLazy(XmlToken.doctypeDeclEnd.toParser()),
+    ref0(space),
+    ref0(doctypeDeclBody),
     XmlToken.doctypeDeclEnd.toParser(),
   );
 
-  Parser doctypeNotationDecl() => seq3(
+  Parser doctypeNotationDecl() => seq4(
     XmlToken.doctypeNotationDecl.toParser(),
-    [
-      ref0(nameToken),
-      ref0(attributeValue),
-      any(),
-    ].toChoiceParser().starLazy(XmlToken.doctypeDeclEnd.toParser()),
+    ref0(space),
+    ref0(doctypeDeclBody),
     XmlToken.doctypeDeclEnd.toParser(),
   );
+
+  Parser doctypeDeclBody() => [
+    ref0(attributeValueDoubleQuote),
+    ref0(attributeValueSingleQuote),
+    pattern('^<>"\'').plus(),
+  ].toChoiceParser().star();
 
   Parser doctypeReference() => seq3(
     XmlToken.doctypeReferenceStart.toParser(),

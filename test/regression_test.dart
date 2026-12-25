@@ -5,6 +5,7 @@ import 'package:xml/xml_events.dart';
 import 'package:xml/xpath.dart';
 
 import 'utils/assertions.dart';
+import 'utils/checks.dart';
 import 'utils/examples.dart';
 
 class TrimTextVisitor with XmlVisitor {
@@ -319,5 +320,29 @@ void main() {
         "//*[local-name()='x' and '_0'=@*[local-name()='id' and namespace-uri()!='$url']]",
       ),
     ).length.equals(1);
+  });
+  test('https://github.com/renggli/dart-xml/issues/231', () {
+    const count = 10000;
+    for (final input in [
+      '<!DOCTYPE a [${'<!--' * count}]><a/>',
+      '<!DOCTYPE a [${'<?a ' * count}]><a/>',
+    ]) {
+      check(() => XmlDocument.parse(input))
+          .throws<XmlParserException>()
+          .which(isXmlParserException(message: '"]" expected', position: 13));
+      check(() => parseEvents(input).toList())
+          .throws<XmlParserException>()
+          .which(isXmlParserException(message: '"]" expected', position: 13));
+    }
+    for (final input in [
+      '<!DOCTYPE a [${'<!ELEMENT ' * count}]',
+      '<!DOCTYPE a [${'<!ATTLIST ' * count}]',
+      '<!DOCTYPE a [${'<!ENTITY ' * count}]',
+      '<!DOCTYPE a [${'<!NOTATION ' * count}]',
+    ]) {
+      check(() => XmlDocument.parse(input))
+          .throws<XmlParserException>()
+          .which(isXmlParserException(message: '"]" expected', position: 13));
+    }
   });
 }
