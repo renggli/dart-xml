@@ -68,11 +68,11 @@ final class XPathInteger extends XPathNumeric {
   new _raw(this.value, this.type, this.intValue);
 
   /// Creates an `xs:integer` value from a 64-bit Dart [int] and optional [type].
-  factory fromInt(int val, [XPathType type = XPathType.integer]) {
-    if (type == xsInteger && val >= 0 && val <= 128) {
-      return _smallIntegers[val];
+  factory fromInt(int value, [XPathType type = XPathType.integer]) {
+    if (type == xsInteger && value >= 0 && value <= 128) {
+      return _smallIntegers[value];
     }
-    return XPathInteger._raw(BigInt.from(val), type, val);
+    return XPathInteger._raw(BigInt.from(value), type, value);
   }
 
   /// Parses [text] into an [XPathInteger] of optional [type].
@@ -263,15 +263,15 @@ final class XPathDecimal extends XPathNumeric {
   const new _raw(this.unscaledValue, this.scale);
 
   /// Creates an `xs:decimal` from a Dart [int].
-  factory fromInt(int val) => XPathDecimal._raw(BigInt.from(val), 0);
+  factory fromInt(int value) => XPathDecimal._raw(BigInt.from(value), 0);
 
   /// Creates an `xs:decimal` from a Dart [BigInt].
-  factory fromBigInt(BigInt val) => XPathDecimal._raw(val, 0);
+  factory fromBigInt(BigInt value) => XPathDecimal._raw(value, 0);
 
   /// Creates an `xs:decimal` from a Dart [num].
-  factory fromNum(num val) {
-    if (val is int) return XPathDecimal.fromInt(val);
-    final text = val.toString();
+  factory fromNum(num value) {
+    if (value is int) return XPathDecimal.fromInt(value);
+    final text = value.toString();
     return XPathDecimal.parse(text);
   }
 
@@ -609,9 +609,9 @@ final class XPathDouble extends XPathNumeric {
     if (trimmed == 'NaN') {
       return type == xsDouble ? nan : XPathDouble(double.nan, type);
     }
-    final val = double.tryParse(trimmed);
-    if (val == null) return null;
-    return XPathDouble(type == xsFloat ? roundToFloat(val) : val, type);
+    final value = double.tryParse(trimmed);
+    if (value == null) return null;
+    return XPathDouble(type == xsFloat ? roundToFloat(value) : value, type);
   }
 
   @override

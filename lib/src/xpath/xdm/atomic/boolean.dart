@@ -11,16 +11,16 @@ final class XPathBoolean extends XPathAtomic {
   /// The singleton false instance.
   static const falseInstance = XPathBoolean._(false);
 
-  /// Creates a boolean atomic value from [val].
-  factory(bool val) => val ? trueInstance : falseInstance;
+  /// Creates a boolean atomic value from [value].
+  factory(bool value) => value ? trueInstance : falseInstance;
 
-  /// Creates a boolean atomic value from [val].
+  /// Creates a boolean atomic value from [value].
   @Deprecated('Use `XPathBoolean(value)` instead')
-  factory from(bool val) => val ? trueInstance : falseInstance;
+  factory from(bool value) => value ? trueInstance : falseInstance;
 
-  /// Creates a boolean atomic value from [val].
+  /// Creates a boolean atomic value from [value].
   @Deprecated('Use `XPathBoolean(value)` instead')
-  factory fromBool(bool val) => val ? trueInstance : falseInstance;
+  factory fromBool(bool value) => value ? trueInstance : falseInstance;
 
   @override
   final bool value;
