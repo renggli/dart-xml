@@ -122,10 +122,11 @@ abstract final class XmlToken {
   /// Character class of valid XML NameChar code points.
   static const nameChars =
       '$nameStartChars'
-      '-.0-9'
+      '.0-9'
       '\u{b7}'
       '\u{300}-\u{36f}'
-      '\u{203f}-\u{2040}';
+      '\u{203f}-\u{2040}'
+      '-';
 
   /// Character class of valid XML Char code points.
   static const chars =
