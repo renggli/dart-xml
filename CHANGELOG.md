@@ -1,21 +1,22 @@
 # Changelog
 
-## 7.3.0 (Unpublished)
+## 7.4.0
 
-- PetitParser 7.3.0 requirement.
+- PetitParser 7.4.0 requirement.
 - Builder redesign & streaming XML generation:
-  - Split `XmlBuilder` into abstract `XmlBaseBuilder`, DOM-based `XmlNodeBuilder` (retaining `XmlBuilder` as a deprecated alias), and streaming `XmlEventBuilder` (`XmlEventBuilder(sink)`, `.chunked`, and `.string`), emitting XML in `O(depth)` memory at ~2×–3× the throughput of `XmlNodeBuilder`.
+  - Split `XmlBuilder` into abstract `XmlBaseBuilder`, DOM-based `XmlNodeBuilder` (retaining `XmlBuilder` as a deprecated alias), and `final` streaming `XmlEventBuilder` (`XmlEventBuilder(sink)`, `.chunked`, and `.string`), emitting XML in `O(depth)` memory at ~2×–3× the throughput of `XmlNodeBuilder`.
   - Rebuilt builder namespace and attribute handling for W3C Namespaces 1.0 compliance: fixed inline prefix resolution ([#226](https://github.com/renggli/dart-xml/issues/226)), built-in `xml` namespace support, `xmlns` attribute delegation, deferred `attributes:` resolution, multi-prefix attribute deduplication, and fail-fast validation.
 - DOM, serialization, and streaming:
-  - Fixed carriage returns in text being read back as line feeds: they are now written as `&#xD;`.
-  - Hardened `XmlWriter` (`repairNamespaces`), `XmlPrettyWriter`, `XmlNormalizer`, `XmlByteStreamDecoder` (BOM/encoding detection, error propagation, and chunk boundaries), and `XmlAnnotator` (namespace-equivalent duplicate attribute detection).
-  - Made DOM mutators and `innerXml` atomic, fixed `XmlNode.isEqualNode` attribute value comparison and DTD `ID` handling in `XmlDocument.getElementById`, exposed `List` on `attributes`/`children`, and deprecated `XmlWithParentEvents`.
+  - Fixed carriage returns in text being read back as line feeds by writing them as `&#xD;` (thanks to [Vermasaiyam](https://github.com/Vermasaiyam)), and avoided quadratic backtracking in DOCTYPE internal subset parsing ([#231](https://github.com/renggli/dart-xml/issues/231)).
+  - Hardened `XmlWriter` (`repairNamespaces`), `XmlPrettyWriter`, `XmlNormalizer`, `XmlByteStreamDecoder`, and `XmlAnnotator`.
+  - Made DOM mutators and `innerXml` atomic, fixed `XmlNode.isEqualNode` attribute value comparison and DTD `ID` handling in `XmlDocument.getElementById`, exposed `List` on `attributes`/`children`, and deprecated `XmlWithParentEvents` and the `XmlDocumentPosition(int)` constructor.
 - XPath 3.1 & XDM:
-  - Exposed public `XPathType` constants and `XPathType.tryParse`, replaced `XPathSequence.ebv` with `effectiveBooleanValue`, deprecated `XPathBoolean.from`/`fromBool`, and made atomic equality symmetric with Dart primitives.
-  - Fixed edge cases across `PathExpression`, `XPathDateTime`, `XPathNumeric`/`XPathMap`, `fn:analyze-string`, `fn:deep-equal`, `fn:serialize`, `fn:path`, and `xpathGenerate`, improving W3C QT3 compliance to 93.2% (20,990 / 22,514).  
+  - **Breaking**: Removed `XPathSequence.ebv` (use `effectiveBooleanValue`), removed the internal `intValue` constructor parameter from `XPathInteger`, and changed atomic equality (`XPathBoolean`, `XPathString`, `XPathUntypedAtomic`, `XPathAnyUri`) so atomic wrappers no longer compare equal to raw Dart `bool`/`String` values (unwrap with `.value` or `.toValue()`).
+  - Exposed public `XPathType` constants and `XPathType.tryParse`, and deprecated `XPathBoolean.from`/`fromBool`.
+  - Fixed URI escaping (`fn:encode-for-uri`, `fn:iri-to-uri`, `fn:escape-html-uri`) and stable whole-key `fn:sort`/`array:sort` (thanks to [sikhunit10](https://github.com/sikhunit10)), plus edge cases across paths, temporals, regex, serialization, and node functions, improving W3C QT3 compliance to 93.4% (21,022 / 22,514).
 - Documentation & skills:
   - Updated `README.md`, `example/xml_xpath.dart`, and agent skills for `XmlBaseBuilder`, `XmlNodeBuilder`, `XmlEventBuilder`, and recent DOM/streaming/XPath APIs.
-- Performance: ~10–35% faster multi-step and positional XPath queries (`tool/xpath_benchmark.dart`), ~26% faster `shiporder` DOM building, and ~2×–3× faster streaming generation with `XmlEventBuilder` (`tool/xml_benchmark.dart`).
+- Performance: ~10–35% faster multi-step and positional XPath queries (`tool/xpath_benchmark.dart`), ~20% faster `shiporder` DOM building, and ~2×–3× faster streaming generation with `XmlEventBuilder` (`tool/xml_benchmark.dart`).
 
 ## 7.2.0
 
