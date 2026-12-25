@@ -291,45 +291,37 @@ class XPathGrammar {
   Parser<XPathExpression> instanceofExpr() =>
       seq2(
         ref0(treatExpr),
-        seq2(token('instance of'), ref0(sequenceType)).optional(),
-      ).map(
-        (tuple) => tuple.$2 == null
-            ? tuple.$1
-            : InstanceofExpression(tuple.$1, tuple.$2!.$2),
+        seq2(
+          token('instance of'),
+          ref0(sequenceType),
+        ).map2((_, type) => type).optional(),
+      ).map2(
+        (expr, type) => type == null ? expr : InstanceofExpression(expr, type),
       );
 
   // https://www.w3.org/TR/xpath-31/#doc-xpath31-TreatExpr
-  Parser<XPathExpression> treatExpr() =>
-      seq2(
-        ref0(castableExpr),
-        seq2(token('treat as'), ref0(sequenceType)).optional(),
-      ).map(
-        (tuple) => tuple.$2 == null
-            ? tuple.$1
-            : TreatExpression(tuple.$1, tuple.$2!.$2),
-      );
+  Parser<XPathExpression> treatExpr() => seq2(
+    ref0(castableExpr),
+    seq2(
+      token('treat as'),
+      ref0(sequenceType),
+    ).map2((_, type) => type).optional(),
+  ).map2((expr, type) => type == null ? expr : TreatExpression(expr, type));
 
   // https://www.w3.org/TR/xpath-31/#doc-xpath31-CastableExpr
-  Parser<XPathExpression> castableExpr() =>
-      seq2(
-        ref0(castExpr),
-        seq2(token('castable as'), ref0(singleType)).optional(),
-      ).map(
-        (tuple) => tuple.$2 == null
-            ? tuple.$1
-            : CastableExpression(tuple.$1, tuple.$2!.$2),
-      );
+  Parser<XPathExpression> castableExpr() => seq2(
+    ref0(castExpr),
+    seq2(
+      token('castable as'),
+      ref0(singleType),
+    ).map2((_, type) => type).optional(),
+  ).map2((expr, type) => type == null ? expr : CastableExpression(expr, type));
 
   // https://www.w3.org/TR/xpath-31/#doc-xpath31-CastExpr
-  Parser<XPathExpression> castExpr() =>
-      seq2(
-        ref0(arrowExpr),
-        seq2(token('cast as'), ref0(singleType)).optional(),
-      ).map(
-        (tuple) => tuple.$2 == null
-            ? tuple.$1
-            : CastExpression(tuple.$1, tuple.$2!.$2),
-      );
+  Parser<XPathExpression> castExpr() => seq2(
+    ref0(arrowExpr),
+    seq2(token('cast as'), ref0(singleType)).map2((_, type) => type).optional(),
+  ).map2((expr, type) => type == null ? expr : CastExpression(expr, type));
 
   // https://www.w3.org/TR/xpath-31/#doc-xpath31-ArrowExpr
   Parser<XPathExpression> arrowExpr() =>
