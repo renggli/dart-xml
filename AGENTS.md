@@ -7,7 +7,7 @@
 - Prefer using the Dart MCP tool instead of running commands manually.
 
 ## Comments, Documentation and Examples
-  
+
 - Use triple-slash (`///`) doc comments for all public members.
 - Use square brackets (`[Name]`) to link to other members within doc comments. Use markdown sparingly.
 - Start with a concise, single-sentence summary. If more detail is required, follow with a blank line and a deeper explanation (e.g., edge cases, parameters, error handling, ...).
