@@ -19,7 +19,7 @@ environment:
 dependencies:
   collection: ^1.19.0
   meta: ^1.19.0
-  petitparser: ^7.3.0
+  petitparser: ^7.4.0
 dev_dependencies:
   args: ^2.7.0
   checks: ^0.4.0
