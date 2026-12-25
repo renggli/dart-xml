@@ -353,6 +353,13 @@ void main() {
       check(result.value).equals(0);
       check(result.isSame).isTrue;
     });
+
+    test('deprecated constructor', () {
+      // ignore: deprecated_member_use_from_same_package, prefer_const_constructors
+      final same = XmlDocumentPosition(0);
+      check(same.value).equals(0);
+      check(same.isSame).isTrue;
+    });
   });
 
   group('isEqualNode', () {
