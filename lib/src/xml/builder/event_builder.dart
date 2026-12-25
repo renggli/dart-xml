@@ -49,7 +49,7 @@ import 'namespace_scope.dart';
 /// });
 /// builder.close();
 /// ```
-class XmlEventBuilder extends XmlBaseBuilder {
+final class XmlEventBuilder extends XmlBaseBuilder {
   /// Constructs an [XmlEventBuilder] that adds emitted [XmlEvent]s to [sink].
   ///
   /// If [autoDeclareNamespaces] is `true`, undeclared namespace URIs are
