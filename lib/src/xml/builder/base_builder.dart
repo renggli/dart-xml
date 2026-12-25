@@ -1,6 +1,7 @@
 import '../entities/entity_mapping.dart';
 import '../enums/attribute_type.dart';
 import '../exceptions/parser_exception.dart';
+import '../exceptions/type_exception.dart';
 import '../nodes/attribute.dart';
 import '../nodes/cdata.dart';
 import '../nodes/comment.dart';
@@ -46,8 +47,9 @@ abstract class XmlBaseBuilder {
 
   /// Adds an [XmlDeclaration] node.
   ///
-  /// Declarations are only valid at the document root (calling this inside an
-  /// element throws an error).
+  /// Declarations are only valid at the document root; calling this inside an
+  /// element throws an [XmlNodeTypeException] in DOM builders or a [StateError]
+  /// in streaming builders.
   ///
   /// For example, to generate an XML declaration `<?xml version="1.0"
   /// encoding="utf-8"?>` one would write:
@@ -64,8 +66,9 @@ abstract class XmlBaseBuilder {
 
   /// Adds an [XmlDoctype] node.
   ///
-  /// Document type declarations are only valid at the document root (calling
-  /// this inside an element throws an error). Throws an [ArgumentError] if
+  /// Document type declarations are only valid at the document root; calling
+  /// this inside an element throws an [XmlNodeTypeException] in DOM builders or
+  /// a [StateError] in streaming builders. Throws an [ArgumentError] if
   /// [publicId] is provided without [systemId].
   ///
   /// For example, to generate an XML doctype element `<!DOCTYPE note SYSTEM
@@ -195,7 +198,10 @@ abstract class XmlBaseBuilder {
 
   /// Adds a raw XML string.
   ///
-  /// Throws an [XmlParserException] if the input is invalid.
+  /// Throws an [XmlParserException] if the input is invalid, and an
+  /// [XmlNodeTypeException] (in DOM builders) or [StateError] (in streaming
+  /// builders) if the fragment contains a declaration or doctype while inside
+  /// an element.
   ///
   /// To generate a bookshelf element with two predefined book elements, one
   /// would write:
