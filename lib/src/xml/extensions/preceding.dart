@@ -2,6 +2,7 @@ import 'dart:collection';
 
 import '../nodes/element.dart';
 import '../nodes/node.dart';
+import '../utils/traversal.dart';
 import 'parent.dart';
 
 /// Extension providing preceding-node traversal on [XmlNode].
@@ -50,8 +51,7 @@ class XmlPrecedingIterator implements Iterator<XmlNode> {
         _todo.clear();
         return false;
       }
-      _todo.addAll(_current!.children.reversed);
-      _todo.addAll(_current!.attributes.reversed);
+      pushAttributesAndChildren(_todo, _current!);
       return true;
     }
   }

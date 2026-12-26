@@ -3,6 +3,7 @@ import 'dart:collection';
 import '../nodes/attribute.dart';
 import '../nodes/element.dart';
 import '../nodes/node.dart';
+import '../utils/traversal.dart';
 
 /// Extension providing following-node traversal on [XmlNode].
 extension XmlFollowingExtension on XmlNode {
@@ -70,8 +71,7 @@ class XmlFollowingIterator implements Iterator<XmlNode> {
       return false;
     } else {
       _current = _todo.removeLast();
-      _todo.addAll(_current!.children.reversed);
-      _todo.addAll(_current!.attributes.reversed);
+      pushAttributesAndChildren(_todo, _current!);
       return true;
     }
   }

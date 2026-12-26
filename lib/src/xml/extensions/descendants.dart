@@ -2,6 +2,7 @@ import 'dart:collection';
 
 import '../nodes/element.dart';
 import '../nodes/node.dart';
+import '../utils/traversal.dart';
 
 /// Extension providing descendant traversal on [XmlNode].
 extension XmlDescendantsExtension on XmlNode {
@@ -27,16 +28,11 @@ class XmlDescendantsIterable extends IterableBase<XmlNode> {
 /// Iterator to walk over the descendants of a node.
 class XmlDescendantsIterator implements Iterator<XmlNode> {
   new(XmlNode start) {
-    push(start);
+    pushAttributesAndChildren(_todo, start);
   }
 
   final List<XmlNode> _todo = [];
   late XmlNode _current;
-
-  void push(XmlNode node) {
-    _todo.addAll(node.children.reversed);
-    _todo.addAll(node.attributes.reversed);
-  }
 
   @override
   XmlNode get current => _current;
@@ -47,7 +43,7 @@ class XmlDescendantsIterator implements Iterator<XmlNode> {
       return false;
     } else {
       _current = _todo.removeLast();
-      push(_current);
+      pushAttributesAndChildren(_todo, _current);
       return true;
     }
   }
