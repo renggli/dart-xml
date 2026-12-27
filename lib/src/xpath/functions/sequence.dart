@@ -112,32 +112,6 @@ final fnReverse = XPathFunctionItem.fn1(
   (context, arg) => XPathSequence(arg.toList().reversed),
 );
 
-/// https://www.w3.org/TR/xpath-functions-31/#func-format-integer
-final fnFormatInteger = XPathFunctionItem.overloaded(
-  XmlName('fn:format-integer'),
-  {
-    2: XPathFunctionItem.fn2(XmlName('fn:format-integer'), (
-      context,
-      value,
-      picture,
-    ) {
-      final val = value.atomize().firstOrNull as XPathInteger?;
-      if (val == null) return XPathSequence.empty;
-      return XPathSequence.single(XPathString(val.stringValue));
-    }),
-    3: XPathFunctionItem.fn3(XmlName('fn:format-integer'), (
-      context,
-      value,
-      picture,
-      language,
-    ) {
-      final val = value.atomize().firstOrNull as XPathInteger?;
-      if (val == null) return XPathSequence.empty;
-      return XPathSequence.single(XPathString(val.stringValue));
-    }),
-  },
-);
-
 XPathNumeric? _coerceNumeric(XPathSequence seq) {
   final item = seq.atomize().firstOrNull;
   if (item == null) return null;

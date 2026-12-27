@@ -236,23 +236,6 @@ void main() {
     });
   });
 
-  group('fn:format-integer', () {
-    test('formats integer', () {
-      check(fnFormatInteger(context, [seq(123), seq('#')]))
-          .isXPathSequence(['123']);
-      check(fnFormatInteger(context, [seq(123), seq('#'), seq('en')]))
-          .isXPathSequence(['123']);
-    });
-
-    test('returns empty for empty sequence', () {
-      check(fnFormatInteger(context, [XPathSequence.empty, seq('#')]))
-          .isXPathSequence(isEmpty);
-      check(
-        fnFormatInteger(context, [XPathSequence.empty, seq('#'), seq('en')]),
-      ).isXPathSequence(isEmpty);
-    });
-  });
-
   group('fn:format-number', () {
     test('formats number', () {
       check(fnFormatNumber(context, [seq(123.45), seq('#')]))

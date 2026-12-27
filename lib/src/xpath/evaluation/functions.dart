@@ -7,6 +7,7 @@ import '../functions/context.dart' as context_func;
 import '../functions/date_time.dart' as date_time;
 import '../functions/duration.dart' as duration;
 import '../functions/error.dart' as error;
+import '../functions/format_integer.dart' as format_integer;
 import '../functions/higher_order.dart' as higher_order;
 import '../functions/json.dart' as json;
 import '../functions/map.dart' as map;
@@ -167,7 +168,7 @@ final standardFunctionDefinitions = <XPathFunctionItem>[
   number.fnRound,
   number.fnRoundHalfToEven,
   number.fnNumber,
-  sequence.fnFormatInteger,
+  format_integer.fnFormatInteger,
   sequence.fnFormatNumber,
   math.mathPi,
   math.mathExp,

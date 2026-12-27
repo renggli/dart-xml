@@ -121,6 +121,11 @@ final class XPathErrorCode {
     'String passed to fn:parse-xml is not a well-formed XML document',
   );
 
+  // Functions and Operators: Formatting
+
+  /// Invalid format picture.
+  static const FODF1310 = XPathErrorCode('FODF1310', 'Invalid format picture');
+
   // Functions and Operators: Date and Time
 
   /// Overflow/underflow in date/time operation.
@@ -480,6 +485,7 @@ final class XPathErrorCode {
     FODC0004,
     FODC0005,
     FODC0006,
+    FODF1310,
     FODT0001,
     FODT0002,
     FODT0003,
