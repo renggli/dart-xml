@@ -379,8 +379,31 @@ void main() {
       );
     });
 
+    test('falls back to decimal digits for values too large for words', () {
+      final huge = XPathInteger(BigInt.from(10).pow(36));
+      check(fnFormatInteger(context, [seq(huge), seq('w')]))
+          .isXPathSequence(['1${'0' * 36}']);
+    });
+
+    test('throws XPTY0004 on non-integer values', () {
+      check(() => fnFormatInteger(context, [seq('123'), seq('1')]))
+          .throws<XPathEvaluationException>()
+          .which(
+            isXPathEvaluationException(errorCode: XPathErrorCode.XPTY0004),
+          );
+    });
+
     test('throws FODF1310 on invalid pictures', () {
-      for (final picture in ['', '1;x', '0#', ',0', '0,', '0,,0', '1a']) {
+      for (final picture in [
+        '',
+        '1;x',
+        '0#',
+        ',0',
+        '0,',
+        '0,,0',
+        '1a',
+        '0\u{660}',
+      ]) {
         check(
           because: 'format-integer(5, $picture)',
           () => fnFormatInteger(context, [seq(5), seq(picture)]),

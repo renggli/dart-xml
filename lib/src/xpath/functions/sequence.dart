@@ -367,13 +367,9 @@ String _formatDecimalPattern(
       separators.add((position, character));
     }
   }
-  if (mandatoryCount == 0 || familyZero == null) {
-    throw XPathEvaluationException(
-      XPathErrorCode.FODF1310,
-      'Decimal digit pattern without a mandatory digit sign: $token',
-    );
-  }
-  final zero = familyZero;
+  // The token always contains a mandatory digit sign: callers pass either
+  // a token with a decimal digit or the fallback token `1`.
+  final zero = familyZero!;
   final digits = value
       .toString()
       .padLeft(mandatoryCount, '0')
@@ -594,8 +590,8 @@ String _ordinalWords(String cardinal) {
     'nine': 'ninth',
     'twelve': 'twelfth',
   };
-  final match = RegExp(r'[a-z]+$').firstMatch(cardinal);
-  if (match == null) return cardinal;
+  // Cardinal words always end with a letter.
+  final match = RegExp(r'[a-z]+$').firstMatch(cardinal)!;
   final last = match[0]!;
   final ordinal =
       irregular[last] ??
