@@ -244,12 +244,150 @@ void main() {
           .isXPathSequence(['123']);
     });
 
-    test('returns empty for empty sequence', () {
-      check(fnFormatInteger(context, [XPathSequence.empty, seq('#')]))
-          .isXPathSequence(isEmpty);
+    test('returns zero-length string for empty sequence', () {
+      check(fnFormatInteger(context, [XPathSequence.empty, seq('1')]))
+          .isXPathSequence(['']);
       check(
-        fnFormatInteger(context, [XPathSequence.empty, seq('#'), seq('en')]),
-      ).isXPathSequence(isEmpty);
+        fnFormatInteger(context, [XPathSequence.empty, seq('1'), seq('en')]),
+      ).isXPathSequence(['']);
+    });
+
+    test('formats decimal digit patterns', () {
+      final cases = <(int, String, String)>[
+        (123, '0000', '0123'),
+        (123, '1', '123'),
+        (-5, '001', '-005'),
+        (0, '01', '00'),
+        (1234567, '#,##0', '1,234,567'),
+        (15, "0'000", "0'015"),
+        (1000000, "0'000", "1'000'000"),
+        (15, "#'##0", '15'),
+        (1000000, "#'##0", "1'000'000"),
+        (12345678, '#,##,##0', '123,45,678'),
+        (1234, '#;##0;', '1;234'),
+        (5, '\u{661}', '\u{665}'),
+        (123, '\u{660}\u{660}\u{660}', '\u{661}\u{662}\u{663}'),
+      ];
+      for (final (value, picture, expected) in cases) {
+        check(
+          because: 'format-integer($value, $picture)',
+          fnFormatInteger(context, [seq(value), seq(picture)]),
+        ).isXPathSequence([expected]);
+      }
+    });
+
+    test('formats alphabetic and roman numerals', () {
+      final cases = <(int, String, String)>[
+        (7, 'a', 'g'),
+        (26, 'a', 'z'),
+        (27, 'a', 'aa'),
+        (28, 'a', 'ab'),
+        (52, 'A', 'AZ'),
+        (53, 'a', 'ba'),
+        (0, 'a', '0'),
+        (4, 'i', 'iv'),
+        (57, 'I', 'LVII'),
+        (2024, 'I', 'MMXXIV'),
+        (3999, 'I', 'MMMCMXCIX'),
+        (4000, 'I', '4000'),
+        (0, 'I', '0'),
+        (-7, 'a', '-g'),
+      ];
+      for (final (value, picture, expected) in cases) {
+        check(
+          because: 'format-integer($value, $picture)',
+          fnFormatInteger(context, [seq(value), seq(picture)]),
+        ).isXPathSequence([expected]);
+      }
+    });
+
+    test('formats numbers as words', () {
+      final cases = <(int, String, String)>[
+        (0, 'w', 'zero'),
+        (14, 'w', 'fourteen'),
+        (21, 'w', 'twenty-one'),
+        (101, 'w', 'one hundred and one'),
+        (123, 'w', 'one hundred and twenty-three'),
+        (1001, 'w', 'one thousand and one'),
+        (1234, 'W', 'ONE THOUSAND, TWO HUNDRED AND THIRTY-FOUR'),
+        (14, 'Ww', 'Fourteen'),
+        (1000001, 'w', 'one million and one'),
+        (-5, 'w', '-five'),
+      ];
+      for (final (value, picture, expected) in cases) {
+        check(
+          because: 'format-integer($value, $picture)',
+          fnFormatInteger(context, [seq(value), seq(picture)]),
+        ).isXPathSequence([expected]);
+      }
+    });
+
+    test('formats ordinal numbers', () {
+      final cases = <(int, String, String)>[
+        (1, '1;o', '1st'),
+        (2, '1;o', '2nd'),
+        (3, '1;o', '3rd'),
+        (4, '1;o', '4th'),
+        (11, '1;o', '11th'),
+        (12, '1;o', '12th'),
+        (13, '1;o', '13th'),
+        (21, '1;o', '21st'),
+        (111, '1;o', '111th'),
+        (121, '1;o', '121st'),
+        (0, 'w;o', 'zeroth'),
+        (1, 'w;o', 'first'),
+        (2, 'w;o', 'second'),
+        (3, 'w;o', 'third'),
+        (5, 'w;o', 'fifth'),
+        (8, 'w;o', 'eighth'),
+        (9, 'w;o', 'ninth'),
+        (12, 'w;o', 'twelfth'),
+        (20, 'w;o', 'twentieth'),
+        (21, 'Ww;o', 'Twenty-First'),
+        (100, 'w;o', 'one hundredth'),
+        (101, 'w;o', 'one hundred and first'),
+      ];
+      for (final (value, picture, expected) in cases) {
+        check(
+          because: 'format-integer($value, $picture)',
+          fnFormatInteger(context, [seq(value), seq(picture), seq('en')]),
+        ).isXPathSequence([expected]);
+      }
+    });
+
+    test('falls back to decimal digits for unsupported tokens', () {
+      check(fnFormatInteger(context, [seq(123), seq('x')]))
+          .isXPathSequence(['123']);
+      check(fnFormatInteger(context, [seq(123), seq('w'), seq('de')]))
+          .isXPathSequence(['one hundred and twenty-three']);
+    });
+
+    test('coerces untypedAtomic to integer', () {
+      check(
+        fnFormatInteger(context, [
+          const XPathSequence.single(XPathUntypedAtomic(' 42 ')),
+          seq('000'),
+        ]),
+      ).isXPathSequence(['042']);
+      check(
+        () => fnFormatInteger(context, [
+          const XPathSequence.single(XPathUntypedAtomic('abc')),
+          seq('1'),
+        ]),
+      ).throws<XPathEvaluationException>().which(
+        isXPathEvaluationException(errorCode: XPathErrorCode.FORG0001),
+      );
+    });
+
+    test('throws FODF1310 on invalid pictures', () {
+      for (final picture in ['', '1;x', '0#', ',0', '0,', '0,,0', '1a']) {
+        check(
+          because: 'format-integer(5, $picture)',
+          () => fnFormatInteger(context, [seq(5), seq(picture)]),
+        ).throws<XPathEvaluationException>().which(
+          isXPathEvaluationException(errorCode: XPathErrorCode.FODF1310),
+        );
+      }
     });
   });
 
