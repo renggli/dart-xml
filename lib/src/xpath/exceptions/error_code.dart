@@ -123,6 +123,9 @@ final class XPathErrorCode {
 
   // Functions and Operators: Formatting
 
+  /// Unknown decimal format.
+  static const FODF1280 = XPathErrorCode('FODF1280', 'Unknown decimal format');
+
   /// Invalid format picture.
   static const FODF1310 = XPathErrorCode('FODF1310', 'Invalid format picture');
 
@@ -485,6 +488,7 @@ final class XPathErrorCode {
     FODC0004,
     FODC0005,
     FODC0006,
+    FODF1280,
     FODF1310,
     FODT0001,
     FODT0002,
