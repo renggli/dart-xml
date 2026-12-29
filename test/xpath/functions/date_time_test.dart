@@ -518,6 +518,7 @@ void main() {
       ('n', '[H]:[m][Z]', '0:00'),
       ('d', '[Y9;999]', '2;002'),
       ('d', '[Y๐๑]', '๐๒'),
+      ('d', '[CN]', 'ISO'),
       ('d', '[Yw,2-2]', 'two thousand and two'),
       ('d', '[Y๐,4]', '๒๐๐๒'),
       ('d', '[Y1ot]', '2002nd'),
@@ -541,6 +542,7 @@ void main() {
         ('[]', XPathErrorCode.FOFD1340),
         ('[q]', XPathErrorCode.FOFD1340),
         ('[Y,3-2]', XPathErrorCode.FOFD1340),
+        ('[Y,x]', XPathErrorCode.FOFD1340),
         ('[Y0#]', XPathErrorCode.FOFD1340),
         ('[H]', XPathErrorCode.FOFD1350),
       ]) {
