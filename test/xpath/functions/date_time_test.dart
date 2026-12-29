@@ -523,6 +523,7 @@ void main() {
       ('d', '[Y๐,4]', '๒๐๐๒'),
       ('d', '[Y1ot]', '2002nd'),
       ('t', '[f๐๐๑]', '๕๐๐'),
+      ('t', '[fi]', '5'),
       ('t', '[Z๐๑:๐๑]', '+๐๕:๓๐'),
     ]) {
       test(picture, () {
@@ -550,7 +551,7 @@ void main() {
             .throws<XPathEvaluationException>()
             .which(isXPathEvaluationException(errorCode: code));
       }
-      for (final picture in ['[f#]', '[fa]', '[Za]', '[z#0]']) {
+      for (final picture in ['[f#]', '[f1x]', '[Za]', '[z#0]']) {
         check(() => fnFormatTime(context, [seq(values['t']), seq(picture)]))
             .throws<XPathEvaluationException>()
             .which(

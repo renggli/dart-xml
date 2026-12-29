@@ -151,6 +151,8 @@ String _formatMarker(XPathDateTime value, String marker, String picture) {
       );
     case 'f':
       require(value.second);
+      // A presentation without digits is not supported and falls back to `1`.
+      if (!_digitSignPattern.hasMatch(presentation)) presentation = '1';
       if (!_fractionPattern.hasMatch(presentation)) throw _invalid(picture);
       final micros = value.millisecond * 1000 + value.microsecond;
       var digits = micros.toString().padLeft(6, '0');
