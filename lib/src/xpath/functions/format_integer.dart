@@ -46,7 +46,7 @@ XPathSequence _evalFormatInteger(
   if (item == null) {
     // The picture is validated even for an empty value, so an invalid
     // picture raises FODF1310 instead of returning a zero-length string.
-    _formatInteger(BigInt.zero, pictureString);
+    formatIntegerPicture(BigInt.zero, pictureString);
     // An empty value formats as a zero-length string, not an empty sequence.
     return const XPathSequence.single(XPathString(''));
   }
@@ -69,7 +69,7 @@ XPathSequence _evalFormatInteger(
     );
   }
   return XPathSequence.single(
-    XPathString(_formatInteger(integer, pictureString)),
+    XPathString(formatIntegerPicture(integer, pictureString)),
   );
 }
 
@@ -105,7 +105,8 @@ final _formatModifierPattern = RegExp(r'^([co](\([\s\S]+\))?)?[at]?$');
 final _decimalDigitPattern = RegExp(r'^\p{Nd}$', unicode: true);
 final _letterOrNumberPattern = RegExp(r'^[\p{L}\p{N}]$', unicode: true);
 
-String _formatInteger(BigInt value, String picture) {
+/// Formats [value] as described by an `fn:format-integer` [picture].
+String formatIntegerPicture(BigInt value, String picture) {
   final separatorIndex = picture.lastIndexOf(';');
   final token = separatorIndex < 0
       ? picture
@@ -243,7 +244,8 @@ const _digitFamilyZeroes = <int>[
   0x1FBF0,
 ];
 
-int? _digitFamilyZero(int rune) {
+/// The zero of the decimal digit family of [rune], or `null` if not a digit.
+int? digitFamilyZero(int rune) {
   for (final zero in _digitFamilyZeroes) {
     if (rune >= zero && rune < zero + 10) return zero;
   }
@@ -272,7 +274,7 @@ String _formatDecimalPattern(
       }
       digitSignCount++;
     } else if (_isDecimalDigit(rune)) {
-      final zero = _digitFamilyZero(rune);
+      final zero = digitFamilyZero(rune);
       if (zero == null || (familyZero != null && familyZero != zero)) {
         throw XPathEvaluationException(
           XPathErrorCode.FODF1310,

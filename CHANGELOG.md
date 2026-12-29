@@ -15,6 +15,7 @@
   - Exposed public `XPathType` constants and `XPathType.tryParse`, and deprecated `XPathBoolean.from`/`fromBool`.
   - Implemented `fn:format-integer` picture strings (decimal digit patterns with grouping, alphabetic and roman numerals, English cardinal and ordinal words, and `FODF1310` on invalid pictures), which previously ignored the picture.
   - Implemented `fn:format-number` picture strings (grouping, percent and per-mille, exponents, negative sub-pictures, and `FODF1310` on invalid pictures) for the default decimal format, which previously ignored the picture. An empty value now gives `NaN`, and an unknown decimal format name raises `FODF1280`.
+  - Implemented `fn:format-date`, `fn:format-time`, and `fn:format-dateTime` pictures (English names, ISO calendar), which previously ignored the picture.
   - Fixed URI escaping (`fn:encode-for-uri`, `fn:iri-to-uri`, `fn:escape-html-uri`) and stable whole-key `fn:sort`/`array:sort` (thanks to [sikhunit10](https://github.com/sikhunit10)), `fn:distinct-values` `NaN` deduplication and `xs:double` `Infinity` parsing (thanks to [Vermasaiyam](https://github.com/Vermasaiyam)), plus edge cases across paths, temporals, regex, serialization, and node functions, improving W3C QT3 compliance to 93.4% (21,026 / 22,514).
 - Documentation & skills:
   - Updated `README.md`, `example/xml_xpath.dart`, and agent skills for `XmlBaseBuilder`, `XmlNodeBuilder`, `XmlEventBuilder`, and recent DOM/streaming/XPath APIs.

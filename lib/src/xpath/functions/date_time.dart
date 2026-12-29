@@ -5,10 +5,10 @@ import '../exceptions/evaluation_exception.dart';
 import '../xdm/atomic/date_time.dart';
 import '../xdm/atomic/duration.dart';
 import '../xdm/atomic/numeric.dart';
-import '../xdm/atomic/string.dart';
 import '../xdm/function_item.dart';
 import '../xdm/sequence.dart';
 import '../xdm/types.dart';
+import 'format_date_time.dart';
 
 /// https://www.w3.org/TR/xpath-functions-31/#func-dateTime
 final fnDateTime = XPathFunctionItem.fn2(XmlName('fn:dateTime'), (
@@ -292,56 +292,44 @@ final fnFormatDateTime = XPathFunctionItem.overloaded(
   {
     2: XPathFunctionItem.fn2(
       XmlName('fn:format-dateTime'),
-      (context, val, pic) =>
-          _evalFormatDateTime(val.atomize().firstOrNull as XPathDateTime?),
+      (context, val, pic) => formatDateTime(val, pic, xsDateTime),
     ),
     3: XPathFunctionItem.fn3(
       XmlName('fn:format-dateTime'),
-      (context, val, pic, lang) =>
-          _evalFormatDateTime(val.atomize().firstOrNull as XPathDateTime?),
+      (context, val, pic, lang) => formatDateTime(val, pic, xsDateTime),
     ),
     4: XPathFunctionItem.fnN(
       XmlName('fn:format-dateTime'),
       4,
-      (context, args) =>
-          _evalFormatDateTime(args[0].atomize().firstOrNull as XPathDateTime?),
+      (context, args) => formatDateTime(args[0], args[1], xsDateTime),
     ),
     5: XPathFunctionItem.fnN(
       XmlName('fn:format-dateTime'),
       5,
-      (context, args) =>
-          _evalFormatDateTime(args[0].atomize().firstOrNull as XPathDateTime?),
+      (context, args) => formatDateTime(args[0], args[1], xsDateTime),
     ),
   },
 );
-
-XPathSequence _evalFormatDateTime(XPathDateTime? value) => value != null
-    ? XPathSequence.single(XPathString(value.stringValue))
-    : XPathSequence.empty;
 
 /// https://www.w3.org/TR/xpath-functions-31/#func-format-date
 final fnFormatDate = XPathFunctionItem.overloaded(XmlName('fn:format-date'), {
   2: XPathFunctionItem.fn2(
     XmlName('fn:format-date'),
-    (context, val, pic) =>
-        _evalFormatDateTime(val.atomize().firstOrNull as XPathDateTime?),
+    (context, val, pic) => formatDateTime(val, pic, xsDate),
   ),
   3: XPathFunctionItem.fn3(
     XmlName('fn:format-date'),
-    (context, val, pic, lang) =>
-        _evalFormatDateTime(val.atomize().firstOrNull as XPathDateTime?),
+    (context, val, pic, lang) => formatDateTime(val, pic, xsDate),
   ),
   4: XPathFunctionItem.fnN(
     XmlName('fn:format-date'),
     4,
-    (context, args) =>
-        _evalFormatDateTime(args[0].atomize().firstOrNull as XPathDateTime?),
+    (context, args) => formatDateTime(args[0], args[1], xsDate),
   ),
   5: XPathFunctionItem.fnN(
     XmlName('fn:format-date'),
     5,
-    (context, args) =>
-        _evalFormatDateTime(args[0].atomize().firstOrNull as XPathDateTime?),
+    (context, args) => formatDateTime(args[0], args[1], xsDate),
   ),
 });
 
@@ -349,25 +337,21 @@ final fnFormatDate = XPathFunctionItem.overloaded(XmlName('fn:format-date'), {
 final fnFormatTime = XPathFunctionItem.overloaded(XmlName('fn:format-time'), {
   2: XPathFunctionItem.fn2(
     XmlName('fn:format-time'),
-    (context, val, pic) =>
-        _evalFormatDateTime(val.atomize().firstOrNull as XPathDateTime?),
+    (context, val, pic) => formatDateTime(val, pic, xsTime),
   ),
   3: XPathFunctionItem.fn3(
     XmlName('fn:format-time'),
-    (context, val, pic, lang) =>
-        _evalFormatDateTime(val.atomize().firstOrNull as XPathDateTime?),
+    (context, val, pic, lang) => formatDateTime(val, pic, xsTime),
   ),
   4: XPathFunctionItem.fnN(
     XmlName('fn:format-time'),
     4,
-    (context, args) =>
-        _evalFormatDateTime(args[0].atomize().firstOrNull as XPathDateTime?),
+    (context, args) => formatDateTime(args[0], args[1], xsTime),
   ),
   5: XPathFunctionItem.fnN(
     XmlName('fn:format-time'),
     5,
-    (context, args) =>
-        _evalFormatDateTime(args[0].atomize().firstOrNull as XPathDateTime?),
+    (context, args) => formatDateTime(args[0], args[1], xsTime),
   ),
 });
 
