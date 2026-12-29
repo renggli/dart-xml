@@ -28,11 +28,12 @@ XPathSequence _evalFormatNumber(
   XPathSequence? decimalFormatName,
 ) {
   final number = _numericArgument(value);
-  final pictureString = _stringArgument(picture, 'picture')!;
-  final formatName = decimalFormatName == null
-      ? null
-      : _stringArgument(decimalFormatName, 'decimal-format-name', true);
-  if (formatName != null) {
+  final pictureString = _stringArgument(picture, 'picture');
+  if (decimalFormatName != null && decimalFormatName.atomize().isNotEmpty) {
+    final formatName = _stringArgument(
+      decimalFormatName,
+      'decimal-format-name',
+    );
     // The static context has no named decimal formats, only the default one.
     throw XPathEvaluationException(
       XPathErrorCode.FODF1280,
@@ -69,13 +70,8 @@ XPathNumeric _numericArgument(XPathSequence arg) {
   );
 }
 
-String? _stringArgument(
-  XPathSequence arg,
-  String name, [
-  bool optional = false,
-]) {
+String _stringArgument(XPathSequence arg, String name) {
   final items = arg.atomize().toList();
-  if (optional && items.isEmpty) return null;
   if (items.length == 1) {
     final item = items.first;
     if (item is XPathString || item is XPathUntypedAtomic) {
