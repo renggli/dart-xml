@@ -130,32 +130,6 @@ XPathNumeric? _coerceNumeric(XPathSequence seq) {
   );
 }
 
-/// https://www.w3.org/TR/xpath-functions-31/#func-format-number
-final fnFormatNumber = XPathFunctionItem.overloaded(
-  XmlName('fn:format-number'),
-  {
-    2: XPathFunctionItem.fn2(XmlName('fn:format-number'), (
-      context,
-      value,
-      picture,
-    ) {
-      final val = _coerceNumeric(value);
-      if (val == null) return XPathSequence.empty;
-      return XPathSequence.single(XPathString(val.stringValue));
-    }),
-    3: XPathFunctionItem.fn3(XmlName('fn:format-number'), (
-      context,
-      value,
-      picture,
-      decimalFormatName,
-    ) {
-      final val = _coerceNumeric(value);
-      if (val == null) return XPathSequence.empty;
-      return XPathSequence.single(XPathString(val.stringValue));
-    }),
-  },
-);
-
 /// https://www.w3.org/TR/xpath-functions-31/#func-subsequence
 final fnSubsequence = XPathFunctionItem.overloaded(XmlName('fn:subsequence'), {
   2: XPathFunctionItem.fn2(

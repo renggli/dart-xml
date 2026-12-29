@@ -236,53 +236,6 @@ void main() {
     });
   });
 
-  group('fn:format-number', () {
-    test('formats number', () {
-      check(fnFormatNumber(context, [seq(123.45), seq('#')]))
-          .isXPathSequence(['123.45']);
-      check(fnFormatNumber(context, [seq(123.45), seq('#'), seq('df')]))
-          .isXPathSequence(['123.45']);
-    });
-
-    test('returns empty for empty sequence', () {
-      check(fnFormatNumber(context, [XPathSequence.empty, seq('#')]))
-          .isXPathSequence(isEmpty);
-      check(fnFormatNumber(context, [XPathSequence.empty, seq('#'), seq('df')]))
-          .isXPathSequence(isEmpty);
-    });
-
-    test('coerces untypedAtomic to number', () {
-      check(
-        fnFormatNumber(context, [
-          const XPathSequence.single(XPathUntypedAtomic('456.78')),
-          seq('#'),
-        ]),
-      ).isXPathSequence(['456.78']);
-    });
-
-    test('throws FORG0001 on invalid untypedAtomic number', () {
-      check(
-        () => fnFormatNumber(context, [
-          const XPathSequence.single(XPathUntypedAtomic('abc')),
-          seq('#'),
-        ]),
-      ).throws<XPathEvaluationException>().which(
-        isXPathEvaluationException(errorCode: XPathErrorCode.FORG0001),
-      );
-    });
-
-    test('throws XPTY0004 on non-numeric type', () {
-      check(
-        () => fnFormatNumber(context, [
-          const XPathSequence.single(XPathDateTime.date(2020, 1, 1)),
-          seq('#'),
-        ]),
-      ).throws<XPathEvaluationException>().which(
-        isXPathEvaluationException(errorCode: XPathErrorCode.XPTY0004),
-      );
-    });
-  });
-
   group('fn:zero-or-one', () {
     test('returns empty for empty sequence', () {
       check(fnZeroOrOne(context, [XPathSequence.empty]))

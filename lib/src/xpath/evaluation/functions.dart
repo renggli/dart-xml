@@ -8,6 +8,7 @@ import '../functions/date_time.dart' as date_time;
 import '../functions/duration.dart' as duration;
 import '../functions/error.dart' as error;
 import '../functions/format_integer.dart' as format_integer;
+import '../functions/format_number.dart' as format_number;
 import '../functions/higher_order.dart' as higher_order;
 import '../functions/json.dart' as json;
 import '../functions/map.dart' as map;
@@ -169,7 +170,7 @@ final standardFunctionDefinitions = <XPathFunctionItem>[
   number.fnRoundHalfToEven,
   number.fnNumber,
   format_integer.fnFormatInteger,
-  sequence.fnFormatNumber,
+  format_number.fnFormatNumber,
   math.mathPi,
   math.mathExp,
   math.mathExp10,
