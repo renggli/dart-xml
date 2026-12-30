@@ -1,6 +1,7 @@
 import '../evaluation/context.dart';
 import '../exceptions/error_code.dart';
 import '../exceptions/evaluation_exception.dart';
+import '../xdm/atomic/string.dart';
 import '../xdm/function_item.dart';
 import '../xdm/item.dart';
 import '../xdm/sequence.dart';
@@ -57,4 +58,39 @@ XPathFunctionItem requireFunction(XPathSequence seq, String fnName) {
     );
   }
   return seq.first as XPathFunctionItem;
+}
+
+/// Returns the single `xs:string` value of the [argName] argument for [fnName],
+/// accepting `xs:untypedAtomic` as function conversion does, or throws `XPTY0004`.
+String requireStringArg(XPathSequence arg, String fnName, String argName) {
+  final items = arg.atomize().toList();
+  if (items.length == 1) {
+    final item = items.first;
+    if (item is XPathString || item is XPathUntypedAtomic) {
+      return item.stringValue;
+    }
+  }
+  throw XPathEvaluationException(
+    XPathErrorCode.XPTY0004,
+    'Expected a single xs:string $argName argument for $fnName, got $arg',
+  );
+}
+
+/// Returns the optional `xs:string` value of the [argName] argument for [fnName],
+/// accepting `xs:untypedAtomic` as function conversion does, or `null` when [arg]
+/// is `null` or empty. Throws `XPTY0004` on invalid cardinality or type.
+String? optionalStringArg(XPathSequence? arg, String fnName, String argName) {
+  if (arg == null) return null;
+  final items = arg.atomize().toList();
+  if (items.isEmpty) return null;
+  if (items.length == 1) {
+    final item = items.first;
+    if (item is XPathString || item is XPathUntypedAtomic) {
+      return item.stringValue;
+    }
+  }
+  throw XPathEvaluationException(
+    XPathErrorCode.XPTY0004,
+    'Expected an optional xs:string $argName argument for $fnName, got $arg',
+  );
 }

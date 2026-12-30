@@ -5,6 +5,8 @@ import '../xdm/atomic/numeric.dart';
 import '../xdm/atomic/string.dart';
 import '../xdm/function_item.dart';
 import '../xdm/sequence.dart';
+import 'arguments.dart';
+import 'format_utils.dart';
 
 /// https://www.w3.org/TR/xpath-functions-31/#func-format-integer
 final fnFormatInteger = XPathFunctionItem.overloaded(
@@ -30,10 +32,12 @@ XPathSequence _evalFormatInteger(
   XPathSequence picture,
   XPathSequence? language,
 ) {
-  final pictureString = _requireStringArgument(picture, 'picture');
-  if (language != null) {
-    _requireStringArgument(language, 'language', optional: true);
-  }
+  final pictureString = requireStringArg(
+    picture,
+    'fn:format-integer',
+    'picture',
+  );
+  optionalStringArg(language, 'fn:format-integer', 'language');
   final items = value.atomize().toList();
   if (items.length > 1) {
     throw XPathEvaluationException(
@@ -73,36 +77,7 @@ XPathSequence _evalFormatInteger(
   );
 }
 
-/// Returns the single `xs:string` value of the [name] argument, accepting
-/// `xs:untypedAtomic` as function conversion does, or throws `XPTY0004`.
-/// An empty sequence is only accepted when [optional] is true.
-String _requireStringArgument(
-  XPathSequence arg,
-  String name, {
-  bool optional = false,
-}) {
-  final items = arg.atomize().toList();
-  if (optional && items.isEmpty) return '';
-  if (items.length != 1) {
-    throw XPathEvaluationException(
-      XPathErrorCode.XPTY0004,
-      'Expected a single xs:string $name argument for fn:format-integer, '
-      'got ${items.length}',
-    );
-  }
-  final item = items.first;
-  if (item is XPathString || item is XPathUntypedAtomic) {
-    return item.stringValue;
-  }
-  throw XPathEvaluationException(
-    XPathErrorCode.XPTY0004,
-    'Expected xs:string $name argument for fn:format-integer, '
-    'got ${item.type}',
-  );
-}
-
 final _formatModifierPattern = RegExp(r'^([co](\([\s\S]+\))?)?[at]?$');
-final _decimalDigitPattern = RegExp(r'^\p{Nd}$', unicode: true);
 final _letterOrNumberPattern = RegExp(r'^[\p{L}\p{N}]$', unicode: true);
 
 /// Formats [value] as described by an `fn:format-integer` [picture].
@@ -162,94 +137,11 @@ String formatIntegerPicture(BigInt value, String picture) {
       // any other unsupported numbering sequence falls back to `1`.
       result = _formatDecimalPattern(
         absolute,
-        token.runes.any(_isDecimalDigit) ? token : '1',
+        token.runes.any(isDecimalDigit) ? token : '1',
         ordinal: ordinal,
       );
   }
   return negative ? '-$result' : result;
-}
-
-bool _isDecimalDigit(int rune) =>
-    _decimalDigitPattern.hasMatch(String.fromCharCode(rune));
-
-/// The code point of the digit zero for every Unicode decimal digit family.
-const _digitFamilyZeroes = <int>[
-  0x0030,
-  0x0660,
-  0x06F0,
-  0x07C0,
-  0x0966,
-  0x09E6,
-  0x0A66,
-  0x0AE6,
-  0x0B66,
-  0x0BE6,
-  0x0C66,
-  0x0CE6,
-  0x0D66,
-  0x0DE6,
-  0x0E50,
-  0x0ED0,
-  0x0F20,
-  0x1040,
-  0x1090,
-  0x17E0,
-  0x1810,
-  0x1946,
-  0x19D0,
-  0x1A80,
-  0x1A90,
-  0x1B50,
-  0x1BB0,
-  0x1C40,
-  0x1C50,
-  0xA620,
-  0xA8D0,
-  0xA900,
-  0xA9D0,
-  0xA9F0,
-  0xAA50,
-  0xABF0,
-  0xFF10,
-  0x104A0,
-  0x10D30,
-  0x11066,
-  0x110F0,
-  0x11136,
-  0x111D0,
-  0x112F0,
-  0x11450,
-  0x114D0,
-  0x11650,
-  0x116C0,
-  0x11730,
-  0x118E0,
-  0x11950,
-  0x11C50,
-  0x11D50,
-  0x11DA0,
-  0x11F50,
-  0x16A60,
-  0x16AC0,
-  0x16B50,
-  0x1D7CE,
-  0x1D7D8,
-  0x1D7E2,
-  0x1D7EC,
-  0x1D7F6,
-  0x1E140,
-  0x1E2F0,
-  0x1E4F0,
-  0x1E950,
-  0x1FBF0,
-];
-
-/// The zero of the decimal digit family of [rune], or `null` if not a digit.
-int? digitFamilyZero(int rune) {
-  for (final zero in _digitFamilyZeroes) {
-    if (rune >= zero && rune < zero + 10) return zero;
-  }
-  return null;
 }
 
 String _formatDecimalPattern(
@@ -273,7 +165,7 @@ String _formatDecimalPattern(
         );
       }
       digitSignCount++;
-    } else if (_isDecimalDigit(rune)) {
+    } else if (isDecimalDigit(rune)) {
       final zero = digitFamilyZero(rune);
       if (zero == null || (familyZero != null && familyZero != zero)) {
         throw XPathEvaluationException(
@@ -299,7 +191,7 @@ String _formatDecimalPattern(
       // The position counts the digit signs to the right of the separator.
       final position = runes
           .skip(i + 1)
-          .where((rune) => rune == 0x23 || _isDecimalDigit(rune))
+          .where((rune) => rune == 0x23 || isDecimalDigit(rune))
           .length;
       if (separators.isNotEmpty && separators.last.$1 == position) {
         throw XPathEvaluationException(
@@ -313,13 +205,11 @@ String _formatDecimalPattern(
   // The token always contains a mandatory digit sign: callers pass either
   // a token with a decimal digit or the fallback token `1`.
   final zero = familyZero!;
-  final digits = value
-      .toString()
-      .padLeft(mandatoryCount, '0')
-      .split('')
-      .map((digit) => String.fromCharCode(zero + int.parse(digit)))
-      .toList();
-  final separatorAt = _groupingSeparatorAt(separators, digitSignCount);
+  final digits = localizeDigits(
+    value.toString().padLeft(mandatoryCount, '0'),
+    zero,
+  ).runes.map(String.fromCharCode).toList();
+  final separatorAt = groupingSeparatorAt(separators, digitSignCount);
   final buffer = StringBuffer();
   for (var i = 0; i < digits.length; i++) {
     final separator = separatorAt(digits.length - i);
@@ -328,39 +218,6 @@ String _formatDecimalPattern(
   }
   if (ordinal) buffer.write(_ordinalSuffix(value));
   return buffer.toString();
-}
-
-/// Returns the grouping separator to insert at a position counted from
-/// the right, extrapolating regular separators as described by the
-/// specification.
-String? Function(int position) _groupingSeparatorAt(
-  List<(int, String)> separators,
-  int digitSignCount,
-) {
-  if (separators.isEmpty) return (_) => null;
-  final character = separators.first.$2;
-  if (separators.every((separator) => separator.$2 == character)) {
-    var groupSize = separators.first.$1;
-    for (final separator in separators.skip(1)) {
-      groupSize = groupSize.gcd(separator.$1);
-    }
-    final positions = separators.map((separator) => separator.$1).toSet();
-    var regular = groupSize > 0;
-    for (
-      var position = groupSize;
-      regular && position < digitSignCount;
-      position += groupSize
-    ) {
-      regular = positions.contains(position);
-    }
-    if (regular) {
-      return (position) => position % groupSize == 0 ? character : null;
-    }
-  }
-  final template = {
-    for (final separator in separators) separator.$1: separator.$2,
-  };
-  return (position) => template[position];
 }
 
 String _ordinalSuffix(BigInt value) {

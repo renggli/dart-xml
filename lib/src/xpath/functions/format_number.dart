@@ -8,6 +8,8 @@ import '../xdm/atomic/numeric.dart';
 import '../xdm/atomic/string.dart';
 import '../xdm/function_item.dart';
 import '../xdm/sequence.dart';
+import 'arguments.dart';
+import 'format_utils.dart';
 
 /// https://www.w3.org/TR/xpath-functions-31/#func-format-number
 final fnFormatNumber = XPathFunctionItem.overloaded(
@@ -29,7 +31,11 @@ XPathSequence _evalFormatNumber(
   XPathSequence? decimalFormatName,
 ) {
   final number = _numericArgument(value);
-  final pictureString = _stringArgument(picture, 'picture');
+  final pictureString = requireStringArg(
+    picture,
+    'fn:format-number',
+    'picture',
+  );
   final format = _resolveDecimalFormat(context, decimalFormatName);
   final pictures = pictureString.split(format.patternSeparator);
   if (pictures.length > 2) {
@@ -50,8 +56,9 @@ XPathDecimalFormat _resolveDecimalFormat(
   if (decimalFormatName == null || decimalFormatName.atomize().isEmpty) {
     return context.configuration.decimalFormat;
   }
-  final trimmed = _stringArgument(
+  final trimmed = requireStringArg(
     decimalFormatName,
+    'fn:format-number',
     'decimal-format-name',
   ).trim();
   if (trimmed.isEmpty) {
@@ -106,21 +113,6 @@ XPathNumeric _numericArgument(XPathSequence arg) {
   throw XPathEvaluationException(
     XPathErrorCode.XPTY0004,
     'Expected at most one numeric value argument for fn:format-number, '
-    'got $arg',
-  );
-}
-
-String _stringArgument(XPathSequence arg, String name) {
-  final items = arg.atomize().toList();
-  if (items.length == 1) {
-    final item = items.first;
-    if (item is XPathString || item is XPathUntypedAtomic) {
-      return item.stringValue;
-    }
-  }
-  throw XPathEvaluationException(
-    XPathErrorCode.XPTY0004,
-    'Expected a single xs:string $name argument for fn:format-number, '
     'got $arg',
   );
 }
@@ -259,7 +251,11 @@ final class _SubPicture {
       prefix: String.fromCharCodes(runes.sublist(0, start)),
       suffix: String.fromCharCodes(runes.sublist(end)),
       factor: percents > 0 ? 100 : (perMilles > 0 ? 1000 : 1),
-      integerGrouping: _integerGrouping(integer, groupingSep),
+      integerGrouping: _integerGrouping(
+        integer,
+        format.groupingSeparator,
+        groupingSep,
+      ),
       fractionGrouping: _fractionGrouping(fraction, groupingSep),
       scalingFactor: scalingFactor,
       minIntegerSize: minIntegerSize,
@@ -275,8 +271,8 @@ final class _SubPicture {
   /// The multiplier of a percent or per-mille sign, or 1 without one.
   final int factor;
 
-  /// Whether a separator precedes the given number of integer digits.
-  final bool Function(int) integerGrouping;
+  /// Returns the grouping separator preceding the given number of integer digits.
+  final String? Function(int) integerGrouping;
 
   /// The number of fraction digits before each separator.
   final Set<int> fractionGrouping;
@@ -322,24 +318,21 @@ bool _hasInvalidOptionalDigit(
   return false;
 }
 
-bool Function(int) _integerGrouping(List<int> integer, int groupingSep) {
+String? Function(int) _integerGrouping(
+  List<int> integer,
+  String groupingSeparator,
+  int groupingSep,
+) {
   final groups = _splitRunes(integer, groupingSep);
-  final positions = <int>{};
+  final separators = <(int, String)>[];
+  var digitSignCount = groups.first.length;
   var position = 0;
   for (final group in groups.skip(1).toList().reversed) {
     position += group.length;
-    positions.add(position);
+    digitSignCount += group.length;
+    separators.add((position, groupingSeparator));
   }
-  // Regular grouping separators repeat to the left of the picture.
-  if (positions.isNotEmpty) {
-    final size = positions.first;
-    if (groups.first.length <= size &&
-        positions.every((position) => position % size == 0) &&
-        positions.length == positions.last ~/ size) {
-      return (position) => position % size == 0;
-    }
-  }
-  return positions.contains;
+  return groupingSeparatorAt(separators, digitSignCount);
 }
 
 Set<int> _fractionGrouping(List<int> fraction, int groupingSep) {
@@ -401,31 +394,38 @@ String _formatNumber(
       .padRight(picture.minFractionSize, '0');
 
   final zero = format.zeroDigit.runes.single;
-  String localizeDigit(String ascii) => zero == 0x30
-      ? ascii
-      : String.fromCharCode(zero + (ascii.codeUnitAt(0) - 0x30));
-
   final buffer = StringBuffer(prefix);
-  for (var i = 0; i < integer.length; i++) {
-    if (i > 0 && picture.integerGrouping(integer.length - i)) {
-      buffer.write(format.groupingSeparator);
+  void writeDigits(String ascii, String? Function(int index) separatorBefore) {
+    final localized = localizeDigits(ascii, zero);
+    var i = 0;
+    for (final rune in localized.runes) {
+      if (i > 0) {
+        final separator = separatorBefore(i);
+        if (separator != null) buffer.write(separator);
+      }
+      buffer.writeCharCode(rune);
+      i++;
     }
-    buffer.write(localizeDigit(integer[i]));
   }
-  if (fraction.isNotEmpty) buffer.write(format.decimalSeparator);
-  for (var i = 0; i < fraction.length; i++) {
-    if (picture.fractionGrouping.contains(i) && i > 0) {
-      buffer.write(format.groupingSeparator);
-    }
-    buffer.write(localizeDigit(fraction[i]));
+
+  writeDigits(
+    integer,
+    (index) => picture.integerGrouping(integer.length - index),
+  );
+  if (fraction.isNotEmpty) {
+    buffer.write(format.decimalSeparator);
+    writeDigits(
+      fraction,
+      (index) => picture.fractionGrouping.contains(index)
+          ? format.groupingSeparator
+          : null,
+    );
   }
   if (picture.minExponentSize > 0) {
     buffer.write(format.exponentSeparator);
     if (exponent < 0) buffer.write(format.minusSign);
     final expDigits = '${exponent.abs()}'.padLeft(picture.minExponentSize, '0');
-    for (var i = 0; i < expDigits.length; i++) {
-      buffer.write(localizeDigit(expDigits[i]));
-    }
+    buffer.write(localizeDigits(expDigits, zero));
   }
   buffer.write(picture.suffix);
   return buffer.toString();

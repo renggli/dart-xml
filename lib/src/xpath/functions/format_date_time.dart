@@ -4,7 +4,9 @@ import '../xdm/atomic/date_time.dart';
 import '../xdm/atomic/string.dart';
 import '../xdm/sequence.dart';
 import '../xdm/types.dart';
+import 'arguments.dart';
 import 'format_integer.dart';
+import 'format_utils.dart';
 
 /// Implements `fn:format-date`, `fn:format-time` and `fn:format-dateTime`.
 ///
@@ -35,15 +37,13 @@ XPathSequence formatDateTime(
   if (item is! XPathDateTime || !item.type.isSubtypeOf(type)) {
     throw _typeError('a $type value, got ${item.type}');
   }
-  final pictures = picture.atomize().toList();
-  if (pictures.length != 1 ||
-      (pictures.first is! XPathString &&
-          pictures.first is! XPathUntypedAtomic)) {
-    throw _typeError('a single xs:string picture');
-  }
-  return XPathSequence.single(
-    XPathString(_format(item, pictures.first.stringValue)),
-  );
+  final fnName = switch (type) {
+    xsDate => 'fn:format-date',
+    xsTime => 'fn:format-time',
+    _ => 'fn:format-dateTime',
+  };
+  final pictureString = requireStringArg(picture, fnName, 'picture');
+  return XPathSequence.single(XPathString(_format(item, pictureString)));
 }
 
 XPathEvaluationException _typeError(String expected) =>
@@ -226,9 +226,7 @@ String _toFamily(String digits, String pattern) {
   final zero = digitFamilyZero(
     _digitPattern.stringMatch(pattern)!.runes.single,
   )!;
-  return String.fromCharCodes(
-    digits.codeUnits.map((c) => c >= 0x30 && c <= 0x39 ? zero + c - 0x30 : c),
-  );
+  return localizeDigits(digits, zero);
 }
 
 const _months = [
