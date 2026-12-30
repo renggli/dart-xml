@@ -94,7 +94,7 @@ void main() {
 
     test('formats date time', () {
       check(fnFormatDateTime(context, [seq(dt), seq('[Y]-[M]-[D]')]))
-          .isXPathSequence(['2020-01-01T12:00:00Z']);
+          .isXPathSequence(['2020-1-1']);
     });
 
     test('returns empty for empty sequence', () {
@@ -107,7 +107,7 @@ void main() {
     test('formats date', () {
       const dt = XPathDateTime.date(2020, 1, 1, 0);
       check(fnFormatDate(context, [seq(dt), seq('[Y]')]))
-          .isXPathSequence(['2020-01-01Z']);
+          .isXPathSequence(['2020']);
     });
   });
 
@@ -115,7 +115,7 @@ void main() {
     test('formats time', () {
       const dt = XPathDateTime.time(10, 30, 0, 0, 0, 0);
       check(fnFormatTime(context, [seq(dt), seq('[H]:[m]')]))
-          .isXPathSequence(['10:30:00Z']);
+          .isXPathSequence(['10:30']);
     });
   });
 
@@ -432,12 +432,12 @@ void main() {
 
     test('fn:format-dateTime with 2, 3, 4, 5 arguments', () {
       check(fnFormatDateTime(context, [seq(dt), seq('[Y0001]-[M01]-[D01]')]))
-          .isXPathSequence(['2021-05-20T12:30:00Z']);
+          .isXPathSequence(['2021-05-20']);
       check(fnFormatDateTime(context, [seq(dt), seq('[Y]'), seq('en')]))
-          .isXPathSequence(['2021-05-20T12:30:00Z']);
+          .isXPathSequence(['2021']);
       check(
         fnFormatDateTime(context, [seq(dt), seq('[Y]'), seq('en'), seq('AD')]),
-      ).isXPathSequence(['2021-05-20T12:30:00Z']);
+      ).isXPathSequence(['2021']);
       check(
         fnFormatDateTime(context, [
           seq(dt),
@@ -446,7 +446,7 @@ void main() {
           seq('AD'),
           seq('US'),
         ]),
-      ).isXPathSequence(['2021-05-20T12:30:00Z']);
+      ).isXPathSequence(['2021']);
       check(fnFormatDateTime(context, [XPathSequence.empty, seq('[Y]')]))
           .isXPathSequence(isEmpty);
     });
@@ -455,9 +455,9 @@ void main() {
       check(fnFormatDate(context, [seq(d), seq('[Y0001]-[M01]-[D01]')]))
           .isXPathSequence(['2021-05-20']);
       check(fnFormatDate(context, [seq(d), seq('[Y]'), seq('en')]))
-          .isXPathSequence(['2021-05-20']);
+          .isXPathSequence(['2021']);
       check(fnFormatDate(context, [seq(d), seq('[Y]'), seq('en'), seq('AD')]))
-          .isXPathSequence(['2021-05-20']);
+          .isXPathSequence(['2021']);
       check(
         fnFormatDate(context, [
           seq(d),
@@ -466,7 +466,7 @@ void main() {
           seq('AD'),
           seq('US'),
         ]),
-      ).isXPathSequence(['2021-05-20']);
+      ).isXPathSequence(['2021']);
       check(fnFormatDate(context, [XPathSequence.empty, seq('[Y]')]))
           .isXPathSequence(isEmpty);
     });
@@ -475,9 +475,9 @@ void main() {
       check(fnFormatTime(context, [seq(t), seq('[H01]:[m01]:[s01]')]))
           .isXPathSequence(['12:30:00']);
       check(fnFormatTime(context, [seq(t), seq('[H]'), seq('en')]))
-          .isXPathSequence(['12:30:00']);
+          .isXPathSequence(['12']);
       check(fnFormatTime(context, [seq(t), seq('[H]'), seq('en'), seq('AD')]))
-          .isXPathSequence(['12:30:00']);
+          .isXPathSequence(['12']);
       check(
         fnFormatTime(context, [
           seq(t),
@@ -486,9 +486,115 @@ void main() {
           seq('AD'),
           seq('US'),
         ]),
-      ).isXPathSequence(['12:30:00']);
+      ).isXPathSequence(['12']);
       check(fnFormatTime(context, [XPathSequence.empty, seq('[H]')]))
           .isXPathSequence(isEmpty);
+    });
+  });
+
+  group('date and time pictures', () {
+    final values = {
+      'd': XPathDateTime.tryParseDate('2002-12-31')!,
+      't': XPathDateTime.tryParseTime('15:58:05.5+05:30')!,
+      'u': XPathDateTime.tryParseDate('2002-01-01Z')!,
+      'n': XPathDateTime.tryParseTime('00:00:00')!,
+    };
+    for (final (name, picture, expected) in const [
+      ('d', '[D01]/[M01]/[Y0001]', '31/12/2002'),
+      ('d', '[MNn] [D1o], [Y]', 'December 31st, 2002'),
+      ('d', '[MN,3-3] [D] [FNn,*-3]', 'DEC 31 Tue'),
+      ('d', '[d] [W] [w] [F1] [Y,2-2] [YI]', '365 1 1 2 02 MMII'),
+      ('d', '[[[Y]]] [E]', '[2002] ad'),
+      ('d', '[Dwo] [Dw] [DW]', 'thirty-first thirty-one THIRTY-ONE'),
+      ('t', '[h]:[m01] [PN]', '3:58 PM'),
+      ('t', '[H]-[m]-[s]-[f]-[f001]', '15-58-05-5-500'),
+      (
+        't',
+        '[H01][m01] [Z] [z] [ZZ] [Z0000]',
+        '1558 +05:30 GMT+05:30 +05:30 +0530',
+      ),
+      ('u', '[Z][Z0t] [ZZ]|[z0]', '+00:00Z Z|GMT+0'),
+      ('t', '[Z0]', '+5:30'),
+      ('n', '[H]:[m][Z]', '0:00'),
+      ('d', '[Y9;999]', '2;002'),
+      ('d', '[Y๐๑]', '๐๒'),
+      ('d', '[CN]', 'ISO'),
+      ('d', '[Yw,2-2]', 'two thousand and two'),
+      ('d', '[Y๐,4]', '๒๐๐๒'),
+      ('d', '[Y1ot]', '2002nd'),
+      ('t', '[f๐๐๑]', '๕๐๐'),
+      ('t', '[fi]', '5'),
+      ('t', '[Z๐๑:๐๑]', '+๐๕:๓๐'),
+    ]) {
+      test(picture, () {
+        final format = switch (name) {
+          'd' || 'u' => fnFormatDate,
+          _ => fnFormatTime,
+        };
+        check(format(context, [seq(values[name]), seq(picture)]))
+            .isXPathSequence([expected]);
+      });
+    }
+
+    test('rejects invalid pictures and missing components', () {
+      for (final (picture, code) in const [
+        ('[Y', XPathErrorCode.FOFD1340),
+        ('Y]', XPathErrorCode.FOFD1340),
+        ('[]', XPathErrorCode.FOFD1340),
+        ('[q]', XPathErrorCode.FOFD1340),
+        ('[Y,3-2]', XPathErrorCode.FOFD1340),
+        ('[Y,x]', XPathErrorCode.FOFD1340),
+        ('[Y0#]', XPathErrorCode.FOFD1340),
+        ('[H]', XPathErrorCode.FOFD1350),
+      ]) {
+        check(() => fnFormatDate(context, [seq(values['d']), seq(picture)]))
+            .throws<XPathEvaluationException>()
+            .which(isXPathEvaluationException(errorCode: code));
+      }
+      for (final picture in ['[f#]', '[f1x]', '[Za]', '[z#0]']) {
+        check(() => fnFormatTime(context, [seq(values['t']), seq(picture)]))
+            .throws<XPathEvaluationException>()
+            .which(
+              isXPathEvaluationException(errorCode: XPathErrorCode.FOFD1340),
+            );
+      }
+    });
+
+    test('rejects arguments of the wrong type or cardinality', () {
+      for (final (function, value, picture) in [
+        (fnFormatDateTime, seq(values['d']), seq('[Y]')),
+        (fnFormatDate, seq(values['t']), seq('[Y]')),
+        (fnFormatTime, seq(values['d']), seq('[H]')),
+        (fnFormatDate, seq('2002-12-31'), seq('[Y]')),
+        (fnFormatDate, XPathSequence([values['d']!, values['d']!]), seq('[Y]')),
+        (fnFormatDate, seq(values['d']), seq(1)),
+        (fnFormatDate, seq(values['d']), XPathSequence.empty),
+      ]) {
+        check(() => function(context, [value, picture]))
+            .throws<XPathEvaluationException>()
+            .which(
+              isXPathEvaluationException(errorCode: XPathErrorCode.XPTY0004),
+            );
+      }
+    });
+
+    test('casts untyped atomic values', () {
+      for (final (function, text, picture, expected) in [
+        (fnFormatDateTime, '2002-12-31T15:58:05', '[D]/[H]', '31/15'),
+        (fnFormatDate, '2002-12-31', '[D]', '31'),
+        (fnFormatTime, '15:58:05', '[H]', '15'),
+      ]) {
+        check(function(context, [seq(XPathUntypedAtomic(text)), seq(picture)]))
+            .isXPathSequence([expected]);
+      }
+      check(
+        () => fnFormatDate(context, [
+          seq(const XPathUntypedAtomic('no')),
+          seq('[Y]'),
+        ]),
+      ).throws<XPathEvaluationException>().which(
+        isXPathEvaluationException(errorCode: XPathErrorCode.FORG0001),
+      );
     });
   });
 

@@ -129,6 +129,18 @@ final class XPathErrorCode {
   /// Invalid format picture.
   static const FODF1310 = XPathErrorCode('FODF1310', 'Invalid format picture');
 
+  /// Invalid date/time format picture.
+  static const FOFD1340 = XPathErrorCode(
+    'FOFD1340',
+    'Invalid date/time format picture',
+  );
+
+  /// Date/time component not available in the value.
+  static const FOFD1350 = XPathErrorCode(
+    'FOFD1350',
+    'Date/time component not available',
+  );
+
   // Functions and Operators: Date and Time
 
   /// Overflow/underflow in date/time operation.
@@ -490,6 +502,8 @@ final class XPathErrorCode {
     FODC0006,
     FODF1280,
     FODF1310,
+    FOFD1340,
+    FOFD1350,
     FODT0001,
     FODT0002,
     FODT0003,
