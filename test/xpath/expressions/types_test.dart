@@ -32,6 +32,11 @@ void main() {
       expectEvaluate(xml, "'foo' castable as xs:integer", [false]);
     });
 
+    test('xs:numeric', () {
+      expectEvaluate(xml, "'12.5' castable as xs:numeric", [true]);
+      expectEvaluate(xml, "'12.5.7' castable as xs:numeric", [false]);
+    });
+
     test('duration to numeric is disallowed', () {
       expectEvaluate(xml, "xs:dayTimeDuration('PT1H') castable as xs:numeric", [
         false,
@@ -83,6 +88,27 @@ void main() {
       expectEvaluate(xml, '[] castable as xs:integer?', [true]);
       expectEvaluate(xml, '[] castable as xs:integer', [false]);
       check(() => xml.xpathEvaluate('[map { 1: 2 }] castable as xs:integer'))
+          .throws<XPathEvaluationException>()
+          .which(isXPathEvaluationException());
+    });
+
+    test('xs:numeric', () {
+      expectEvaluate(xml, '17 cast as xs:numeric', [17]);
+      expectEvaluate(xml, '17.2 cast as xs:numeric', [17.2]);
+      expectEvaluate(xml, "'12.5' cast as xs:numeric", [12.5]);
+      expectEvaluate(xml, 'true() cast as xs:numeric', [1.0]);
+      expectEvaluate(xml, '(17.2 cast as xs:numeric) instance of xs:decimal', [
+        true,
+      ]);
+      expectEvaluate(
+        xml,
+        '(xs:short(256) cast as xs:numeric) instance of xs:short',
+        [true],
+      );
+      expectEvaluate(xml, "('17' cast as xs:numeric) instance of xs:double", [
+        true,
+      ]);
+      check(() => xml.xpathEvaluate("'x' cast as xs:numeric"))
           .throws<XPathEvaluationException>()
           .which(isXPathEvaluationException());
     });
