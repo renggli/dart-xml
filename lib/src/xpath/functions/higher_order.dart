@@ -168,6 +168,18 @@ XPathSequence _fnApply(
 ) {
   final function = functionSeq.first as XPathFunctionItem;
   final array = arraySeq.first as XPathArray;
+  final mismatch = function is XPathOverloadedFunction
+      ? function.getForArity(array.length) == null
+      : function.isVariadic
+      ? array.length < function.arity
+      : array.length != function.arity;
+  if (mismatch) {
+    throw XPathEvaluationException(
+      XPathErrorCode.FOAP0001,
+      'Function ${function.name.qualified} expects ${function.arity} '
+      'arguments, but got ${array.length}',
+    );
+  }
   return function.call(context, array.members);
 }
 

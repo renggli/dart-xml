@@ -18,6 +18,10 @@ void main() {
     test('format without details', () {
       check(XPathErrorCode.FOAR0001.format())
           .equals('Division by zero [err:FOAR0001]');
+      check(
+        XPathErrorCode.FOTY0014.format(),
+      ).equals('The argument to fn:string() is a function item [err:FOTY0014]');
+      check(XPathErrorCode.values).contains(XPathErrorCode.FOTY0014);
     });
 
     test('format with details', () {

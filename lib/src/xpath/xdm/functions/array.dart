@@ -42,7 +42,7 @@ final class XPathArray extends XPathFunctionItem {
   XPathSequence call(XPathContext context, List<XPathSequence> arguments) {
     if (arguments.length != 1) {
       throw XPathEvaluationException(
-        XPathErrorCode.FOAP0001,
+        XPathErrorCode.XPTY0004,
         'Arrays expect exactly 1 argument, but got ${arguments.length}',
       );
     }

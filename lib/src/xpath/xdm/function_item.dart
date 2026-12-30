@@ -138,7 +138,7 @@ abstract base class XPathFunctionItem implements XPathItem {
 
   @override
   String get stringValue => throw XPathEvaluationException(
-    XPathErrorCode.FOTY0013,
+    XPathErrorCode.FOTY0014,
     'String value not defined for function item: $this',
   );
 
@@ -176,7 +176,7 @@ final class _XPathFunction0 extends XPathFunctionItem {
   XPathSequence call(XPathContext context, List<XPathSequence> arguments) {
     if (arguments.isNotEmpty) {
       throw XPathEvaluationException(
-        XPathErrorCode.FOAP0001,
+        XPathErrorCode.XPTY0004,
         'Function ${name.qualified} expects 0 arguments, but got ${arguments.length}.',
       );
     }
@@ -205,7 +205,7 @@ final class _XPathFunction1 extends XPathFunctionItem {
   XPathSequence call(XPathContext context, List<XPathSequence> arguments) {
     if (arguments.length != 1) {
       throw XPathEvaluationException(
-        XPathErrorCode.FOAP0001,
+        XPathErrorCode.XPTY0004,
         'Function ${name.qualified} expects 1 argument, but got ${arguments.length}.',
       );
     }
@@ -234,7 +234,7 @@ final class _XPathFunction2 extends XPathFunctionItem {
   XPathSequence call(XPathContext context, List<XPathSequence> arguments) {
     if (arguments.length != 2) {
       throw XPathEvaluationException(
-        XPathErrorCode.FOAP0001,
+        XPathErrorCode.XPTY0004,
         'Function ${name.qualified} expects 2 arguments, but got ${arguments.length}.',
       );
     }
@@ -263,7 +263,7 @@ final class _XPathFunction3 extends XPathFunctionItem {
   XPathSequence call(XPathContext context, List<XPathSequence> arguments) {
     if (arguments.length != 3) {
       throw XPathEvaluationException(
-        XPathErrorCode.FOAP0001,
+        XPathErrorCode.XPTY0004,
         'Function ${name.qualified} expects 3 arguments, but got ${arguments.length}.',
       );
     }
@@ -306,7 +306,7 @@ final class _XPathFunctionN extends XPathFunctionItem {
   XPathSequence call(XPathContext context, List<XPathSequence> arguments) {
     if (arguments.length != arity) {
       throw XPathEvaluationException(
-        XPathErrorCode.FOAP0001,
+        XPathErrorCode.XPTY0004,
         'Function ${name.qualified} expects $arity arguments, but got ${arguments.length}.',
       );
     }
@@ -342,7 +342,7 @@ final class XPathOverloadedFunction extends XPathFunctionItem {
       return func.call(context, arguments);
     }
     throw XPathEvaluationException(
-      XPathErrorCode.FOAP0001,
+      XPathErrorCode.XPTY0004,
       'Function ${name.qualified} does not support arity ${arguments.length}. Available arities: ${byArity.keys.toList()..sort()}.',
     );
   }
@@ -380,7 +380,7 @@ final class _XPathVariadicFunction extends XPathFunctionItem {
   XPathSequence call(XPathContext context, List<XPathSequence> arguments) {
     if (arguments.length < minArity) {
       throw XPathEvaluationException(
-        XPathErrorCode.FOAP0001,
+        XPathErrorCode.XPTY0004,
         'Function ${name.qualified} expects at least $minArity arguments, but got ${arguments.length}.',
       );
     }

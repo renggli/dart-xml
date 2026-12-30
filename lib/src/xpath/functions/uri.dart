@@ -307,7 +307,7 @@ XPathSequence _evalUnparsedText(
   final loader = context.configuration.unparsedTextLoader;
   if (loader == null) {
     throw XPathEvaluationException(
-      XPathErrorCode.FOUT1200,
+      XPathErrorCode.FOUT1170,
       'No unparsed text loader available to load $resolved',
     );
   }
@@ -325,7 +325,7 @@ XPathSequence _evalUnparsedText(
 
   if (loaded == null) {
     throw XPathEvaluationException(
-      XPathErrorCode.FOUT1200,
+      XPathErrorCode.FOUT1170,
       'Resource not found: $resolved',
     );
   }

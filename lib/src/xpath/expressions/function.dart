@@ -219,7 +219,7 @@ final class _XPathInlineFunction extends XPathFunctionItem {
   XPathSequence call(XPathContext context, List<XPathSequence> arguments) {
     if (arguments.length != parameters.length) {
       throw XPathEvaluationException(
-        XPathErrorCode.FOAP0001,
+        XPathErrorCode.XPTY0004,
         'Expected ${parameters.length} arguments, but got ${arguments.length}',
       );
     }
@@ -262,7 +262,7 @@ final class _XPathPartialFunction extends XPathFunctionItem {
       if (argument is ArgumentPlaceholderExpression) {
         if (nestedArgumentIndex >= arguments.length) {
           throw XPathEvaluationException(
-            XPathErrorCode.FOAP0001,
+            XPathErrorCode.XPTY0004,
             'Partial function application expects more arguments',
           );
         }
@@ -273,7 +273,7 @@ final class _XPathPartialFunction extends XPathFunctionItem {
     }
     if (nestedArgumentIndex < arguments.length) {
       throw XPathEvaluationException(
-        XPathErrorCode.FOAP0001,
+        XPathErrorCode.XPTY0004,
         'Partial function application expects fewer arguments',
       );
     }

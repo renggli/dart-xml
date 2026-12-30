@@ -113,7 +113,9 @@ void main() {
 
       check(
         fnApply(context, [
-          seq(add),
+          XPathSequence.single(
+            XPathFunction(name: XmlName('add'), arity: 2, function: add),
+          ),
           XPathSequence.single(toXPathItem([1, 2])),
         ]),
       ).isXPathSequence([3]);
@@ -130,6 +132,45 @@ void main() {
           ),
         ]),
       ).isXPathSequence([1, 2, 3]);
+    });
+
+    test('throws FOAP0001 on wrong arity for fixed, variadic, overloaded', () {
+      for (final expr in [
+        'apply(false#0, [0])',
+        'apply(upper-case#1, ["a", "b"])',
+        'apply(concat#2, ["a"])',
+        'apply(substring#2, ["a"])',
+      ]) {
+        check(
+          because: expr,
+          () => document.xpathEvaluate(expr),
+        ).throws<XPathEvaluationException>().which(
+          isXPathEvaluationException(errorCode: XPathErrorCode.FOAP0001),
+        );
+      }
+      check(document.xpathEvaluate('apply(concat#2, ["a", "b"])'))
+          .isXPathSequence(['ab']);
+      check(document.xpathEvaluate('apply(substring#2, ["abc", 2])'))
+          .isXPathSequence(['bc']);
+    });
+
+    test('throws XPTY0004 on arity mismatch outside fn:apply', () {
+      for (final expr in [
+        'for-each(("a", "b"), starts-with#2)',
+        'for-each-pair((1), (2), map{1: "one"})',
+        'for-each-pair((1), (2), [1])',
+        'for-each-pair((1), (2), true#0)',
+        'let \$f := function(\$x, \$y) { \$x } return \$f(1)',
+        'let \$f := substring-before(?, ?) return \$f("abc")',
+        'let \$f := substring-before(?, "b") return \$f("abc", "extra")',
+      ]) {
+        check(
+          because: expr,
+          () => document.xpathEvaluate(expr),
+        ).throws<XPathEvaluationException>().which(
+          isXPathEvaluationException(errorCode: XPathErrorCode.XPTY0004),
+        );
+      }
     });
   });
 

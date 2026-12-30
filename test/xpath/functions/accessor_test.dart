@@ -136,6 +136,16 @@ void main() {
             isXPathEvaluationException(errorCode: XPathErrorCode.XPTY0004),
           );
     });
+
+    test('throws FOTY0014 on function item, map, and array', () {
+      for (final expr in ['string(string#1)', 'string(map{})', 'string([1])']) {
+        check(() => document.xpathEvaluate(expr))
+            .throws<XPathEvaluationException>()
+            .which(
+              isXPathEvaluationException(errorCode: XPathErrorCode.FOTY0014),
+            );
+      }
+    });
   });
 
   group('fn:data', () {

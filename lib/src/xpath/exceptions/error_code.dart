@@ -275,6 +275,12 @@ final class XPathErrorCode {
     'The argument to fn:data() contains a function item',
   );
 
+  /// The argument to `fn:string()` is a function item.
+  static const FOTY0014 = XPathErrorCode(
+    'FOTY0014',
+    'The argument to fn:string() is a function item',
+  );
+
   /// An argument to `fn:deep-equal()` contains a function item.
   static const FOTY0015 = XPathErrorCode(
     'FOTY0015',
@@ -528,6 +534,7 @@ final class XPathErrorCode {
     FORX0004,
     FOTY0012,
     FOTY0013,
+    FOTY0014,
     FOTY0015,
     FOUT1170,
     FOUT1190,

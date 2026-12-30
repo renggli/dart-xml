@@ -560,6 +560,25 @@ void main() {
         check(
           () => fnUnparsedText(emptyContext, [seq('http://example.com/file')]),
         ).throws<XPathEvaluationException>().which(
+          isXPathEvaluationException(errorCode: XPathErrorCode.FOUT1170),
+        );
+        final missingContext = XPathConfiguration.raw(
+          unparsedTextLoader: (uri, encoding) => null,
+        ).context(XPathSequence.empty);
+        check(
+          () =>
+              fnUnparsedText(missingContext, [seq('http://example.com/file')]),
+        ).throws<XPathEvaluationException>().which(
+          isXPathEvaluationException(errorCode: XPathErrorCode.FOUT1170),
+        );
+        final failingContext = XPathConfiguration.raw(
+          unparsedTextLoader: (uri, encoding) =>
+              throw const FormatException('Invalid UTF-8'),
+        ).context(XPathSequence.empty);
+        check(
+          () =>
+              fnUnparsedText(failingContext, [seq('http://example.com/file')]),
+        ).throws<XPathEvaluationException>().which(
           isXPathEvaluationException(errorCode: XPathErrorCode.FOUT1200),
         );
       },
