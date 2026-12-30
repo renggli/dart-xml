@@ -211,14 +211,62 @@ class TestEnvironment {
 
   late final Map<String, List<XmlNode>> collections = _getCollections();
 
+  late final Map<String, String> namespaceUris = _getNamespaceUris();
+
+  late final (XPathDecimalFormat?, Map<XmlName, XPathDecimalFormat>)
+  _decimalFormatData = _getDecimalFormats();
+
   XPathContext get context => XPathConfiguration(
+    namespaceUris: namespaceUris,
     documents: documents,
     collections: collections,
     variables: variables,
     environment: Platform.environment,
     baseUri: baseUri,
+    decimalFormat: _decimalFormatData.$1,
+    decimalFormats: _decimalFormatData.$2,
     unparsedTextLoader: _unparsedTextLoader,
   ).context(source ?? XPathSequence.empty);
+
+  Map<String, String> _getNamespaceUris() => {
+    for (final el in element.findElements('namespace'))
+      if ((el.getAttribute('prefix') ?? '').isNotEmpty &&
+          el.getAttribute('uri') != null)
+        el.getAttribute('prefix')!: el.getAttribute('uri')!,
+  };
+
+  (XPathDecimalFormat?, Map<XmlName, XPathDecimalFormat>) _getDecimalFormats() {
+    XPathDecimalFormat? defaultFormat;
+    final namedFormats = <XmlName, XPathDecimalFormat>{};
+    for (final el in element.findElements('decimal-format')) {
+      final format = XPathDecimalFormat(
+        decimalSeparator: el.getAttribute('decimal-separator') ?? '.',
+        groupingSeparator: el.getAttribute('grouping-separator') ?? ',',
+        exponentSeparator: el.getAttribute('exponent-separator') ?? 'e',
+        infinity: el.getAttribute('infinity') ?? 'Infinity',
+        minusSign: el.getAttribute('minus-sign') ?? '-',
+        nan: el.getAttribute('NaN') ?? 'NaN',
+        percent: el.getAttribute('percent') ?? '%',
+        perMille: el.getAttribute('per-mille') ?? '\u2030',
+        zeroDigit: el.getAttribute('zero-digit') ?? '0',
+        digit: el.getAttribute('digit') ?? '#',
+        patternSeparator: el.getAttribute('pattern-separator') ?? ';',
+      );
+      final name = el.getAttribute('name');
+      if (name == null || name.isEmpty) {
+        defaultFormat = format;
+      } else {
+        final localNamespaces = {
+          ...namespaceUris,
+          for (final attr in el.attributes)
+            if (attr.name.prefix == 'xmlns') attr.name.local: attr.value,
+        };
+        namedFormats[XmlName.parse(name, namespaceUris: localNamespaces)] =
+            format;
+      }
+    }
+    return (defaultFormat, namedFormats);
+  }
 
   Map<String, List<XmlNode>> _getCollections() {
     final results = <String, List<XmlNode>>{};

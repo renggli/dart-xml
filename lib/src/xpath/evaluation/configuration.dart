@@ -5,6 +5,7 @@ import '../exceptions/evaluation_exception.dart';
 import '../xdm/function_item.dart';
 import '../xdm/sequence.dart';
 import 'context.dart';
+import 'decimal_format.dart';
 import 'functions.dart';
 import 'namespaces.dart';
 
@@ -29,6 +30,8 @@ final class XPathConfiguration {
     Map<String, List<XmlNode>>? collections,
     Map<String, String>? environment,
     String? baseUri,
+    XPathDecimalFormat? decimalFormat,
+    Map<XmlName, XPathDecimalFormat>? decimalFormats,
     XPathUnparsedTextLoader? unparsedTextLoader,
     XPathTraceCallback? onTraceCallback,
   }) => _standard.copy(
@@ -40,6 +43,8 @@ final class XPathConfiguration {
     collections: collections,
     environment: environment,
     baseUri: baseUri,
+    decimalFormat: decimalFormat,
+    decimalFormats: decimalFormats,
     unparsedTextLoader: unparsedTextLoader,
     onTraceCallback: onTraceCallback,
   );
@@ -58,6 +63,8 @@ final class XPathConfiguration {
     this.collections = const {},
     this.environment = const {},
     this.baseUri,
+    this.decimalFormat = XPathDecimalFormat.standard,
+    this.decimalFormats = const {},
     this.unparsedTextLoader,
     this.onTraceCallback,
   });
@@ -85,6 +92,12 @@ final class XPathConfiguration {
 
   /// Static base URI.
   final String? baseUri;
+
+  /// Default decimal format for `fn:format-number`.
+  final XPathDecimalFormat decimalFormat;
+
+  /// Named decimal formats for `fn:format-number`.
+  final Map<XmlName, XPathDecimalFormat> decimalFormats;
 
   /// Unparsed text loader.
   final XPathUnparsedTextLoader? unparsedTextLoader;
@@ -161,6 +174,8 @@ final class XPathConfiguration {
     Map<String, List<XmlNode>>? collections,
     Map<String, String>? environment,
     String? baseUri,
+    XPathDecimalFormat? decimalFormat,
+    Map<XmlName, XPathDecimalFormat>? decimalFormats,
     XPathUnparsedTextLoader? unparsedTextLoader,
     XPathTraceCallback? onTraceCallback,
   }) {
@@ -179,6 +194,8 @@ final class XPathConfiguration {
       collections: this.collections.extend(collections),
       environment: this.environment.extend(environment),
       baseUri: baseUri ?? this.baseUri,
+      decimalFormat: decimalFormat ?? this.decimalFormat,
+      decimalFormats: this.decimalFormats.extend(decimalFormats),
       unparsedTextLoader: unparsedTextLoader ?? this.unparsedTextLoader,
       onTraceCallback: onTraceCallback ?? this.onTraceCallback,
     );

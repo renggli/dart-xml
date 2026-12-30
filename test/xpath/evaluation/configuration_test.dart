@@ -49,10 +49,14 @@ void main() {
       check(context.documents).equals(standard.documents);
       check(context.environment).equals(standard.environment);
       check(context.baseUri).equals(standard.baseUri);
+      check(context.decimalFormat).equals(standard.decimalFormat);
+      check(context.decimalFormats).equals(standard.decimalFormats);
       check(context.unparsedTextLoader).equals(standard.unparsedTextLoader);
       check(context.onTraceCallback).equals(standard.onTraceCallback);
     });
     test('custom', () {
+      const df1 = XPathDecimalFormat(decimalSeparator: ',');
+      final dfName1 = XmlName('df1');
       final context = XPathConfiguration(
         variables: const {'var': 42},
         functions: {name1: fun1},
@@ -61,6 +65,8 @@ void main() {
         documents: {'doc': document},
         environment: {'env': 'value'},
         baseUri: 'baseUri',
+        decimalFormat: df1,
+        decimalFormats: {dfName1: df1},
         unparsedTextLoader: textLoader1,
         onTraceCallback: trace1,
       );
@@ -77,6 +83,8 @@ void main() {
       check(context.environment)
           .deepEquals({...standard.environment, 'env': 'value'});
       check(context.baseUri).equals('baseUri');
+      check(context.decimalFormat).equals(df1);
+      check(context.decimalFormats).deepEquals({dfName1: df1});
       check(context.unparsedTextLoader).equals(textLoader1);
       check(context.onTraceCallback).equals(trace1);
     });
@@ -96,6 +104,8 @@ void main() {
       check(() => context.functions[name1] = fun1).throws<UnsupportedError>();
     });
     test('raw', () {
+      const df1 = XPathDecimalFormat(decimalSeparator: ',');
+      final dfName1 = XmlName('df1');
       final context = XPathConfiguration.raw(
         variables: {'var': XPathSequence.fromObject(42)},
         functions: {name1: fun1},
@@ -104,6 +114,8 @@ void main() {
         documents: {'doc': document},
         environment: {'env': 'value'},
         baseUri: 'baseUri',
+        decimalFormat: df1,
+        decimalFormats: {dfName1: df1},
         unparsedTextLoader: textLoader1,
         onTraceCallback: trace1,
       );
@@ -115,6 +127,8 @@ void main() {
       check(context.documents).deepEquals({'doc': document});
       check(context.environment).deepEquals({'env': 'value'});
       check(context.baseUri).equals('baseUri');
+      check(context.decimalFormat).equals(df1);
+      check(context.decimalFormats).deepEquals({dfName1: df1});
       check(context.unparsedTextLoader).equals(textLoader1);
       check(context.onTraceCallback).equals(trace1);
     });
@@ -176,6 +190,10 @@ void main() {
     });
   });
   group('copy', () {
+    const df1 = XPathDecimalFormat(decimalSeparator: ',');
+    const df2 = XPathDecimalFormat(decimalSeparator: '|');
+    final dfName1 = XmlName('df1');
+    final dfName2 = XmlName('df2');
     final base = XPathConfiguration.raw(
       variables: {'var1': XPathSequence.fromObject(41)},
       functions: {name1: fun1},
@@ -184,6 +202,8 @@ void main() {
       documents: {'doc1': document},
       environment: {'env1': 'value1'},
       baseUri: 'baseUri1',
+      decimalFormat: df1,
+      decimalFormats: {dfName1: df1},
       unparsedTextLoader: textLoader1,
       onTraceCallback: trace1,
     );
@@ -196,6 +216,8 @@ void main() {
       check(copy.documents).deepEquals({'doc1': document});
       check(copy.environment).deepEquals({'env1': 'value1'});
       check(copy.baseUri).equals('baseUri1');
+      check(copy.decimalFormat).equals(df1);
+      check(copy.decimalFormats).deepEquals({dfName1: df1});
       check(copy.unparsedTextLoader).equals(textLoader1);
       check(copy.onTraceCallback).equals(trace1);
     });
@@ -208,6 +230,8 @@ void main() {
         documents: {'doc2': document},
         environment: {'env2': 'value2'},
         baseUri: 'baseUri2',
+        decimalFormat: df2,
+        decimalFormats: {dfName2: df2},
         unparsedTextLoader: textLoader2,
         onTraceCallback: trace2,
       );
@@ -221,6 +245,8 @@ void main() {
       check(copy.documents).deepEquals({'doc1': document, 'doc2': document});
       check(copy.environment).deepEquals({'env1': 'value1', 'env2': 'value2'});
       check(copy.baseUri).equals('baseUri2');
+      check(copy.decimalFormat).equals(df2);
+      check(copy.decimalFormats).deepEquals({dfName1: df1, dfName2: df2});
       check(copy.unparsedTextLoader).equals(textLoader2);
       check(copy.onTraceCallback).equals(trace2);
     });

@@ -142,9 +142,96 @@ void main() {
   });
 
   test('throws FODF1280 on unknown decimal format names', () {
-    check(() => fnFormatNumber(context, [seq(1), seq('0'), seq('df')]))
+    for (final name in ['', '   ', 'df', 'unbound:df', 'Q{invalid']) {
+      check(
+        because: name,
+        () => fnFormatNumber(context, [seq(1), seq('0'), seq(name)]),
+      ).throws<XPathEvaluationException>().which(
+        isXPathEvaluationException(errorCode: XPathErrorCode.FODF1280),
+      );
+    }
+  });
+
+  test('formats with custom default and named decimal formats', () {
+    final customContext = XPathConfiguration.raw(
+      namespaceUris: const {'a': 'http://a.ns/'},
+      decimalFormat: const XPathDecimalFormat(
+        decimalSeparator: ',',
+        groupingSeparator: '.',
+        exponentSeparator: 'E',
+        infinity: 'INF',
+        minusSign: '_',
+        nan: 'not-a-number',
+        percent: 'c',
+        perMille: 'm',
+        zeroDigit: '\u0660',
+        digit: '!',
+        patternSeparator: r'\',
+      ),
+      decimalFormats: {
+        XmlName('euro'): const XPathDecimalFormat(
+          decimalSeparator: ',',
+          groupingSeparator: ' ',
+        ),
+        XmlName.parse(
+          'a:test',
+          namespaceUris: const {'a': 'http://a.ns/'},
+        ): const XPathDecimalFormat(
+          decimalSeparator: '\u{1ADB0}',
+          groupingSeparator: '\u{1ADB1}',
+          zeroDigit: '\u{104A0}',
+        ),
+      },
+    ).context(document);
+
+    check(
+      fnFormatNumber(customContext, [
+        seq(1234.5),
+        seq('!.!!\u0660,\u0660\u0660'),
+      ]),
+    ).isXPathSequence(['\u0661.\u0662\u0663\u0664,\u0665\u0660']);
+    check(fnFormatNumber(customContext, [seq(-5), seq('\u0660')]))
+        .isXPathSequence(['_\u0665']);
+    check(fnFormatNumber(customContext, [seq(double.nan), seq('\u0660')]))
+        .isXPathSequence(['not-a-number']);
+    check(fnFormatNumber(customContext, [seq(double.infinity), seq('\u0660')]))
+        .isXPathSequence(['INF']);
+    check(fnFormatNumber(customContext, [seq(0.4857), seq('!!!,!!!c')]))
+        .isXPathSequence(['\u0664\u0668,\u0665\u0667c']);
+    check(fnFormatNumber(customContext, [seq(0.4857), seq('!!!,!!!m')]))
+        .isXPathSequence(['\u0664\u0668\u0665,\u0667m']);
+    check(fnFormatNumber(customContext, [seq(12.34), seq('\u0660E\u0660')]))
+        .isXPathSequence(['\u0661E\u0661']);
+    check(fnFormatNumber(customContext, [seq(-12), seq('\u0660\\(\u0660)')]))
+        .isXPathSequence(['(\u0661\u0662)']);
+    check(
+      fnFormatNumber(customContext, [
+        seq(1234.5),
+        seq('# ##0,00'),
+        seq(' euro '),
+      ]),
+    ).isXPathSequence(['1 234,50']);
+    check(
+      fnFormatNumber(customContext, [
+        seq(1234.5),
+        seq('\u{104A0}\u{1ADB1}\u{104A0}\u{104A0}\u{104A0}\u{1ADB0}\u{104A0}'),
+        seq('Q{http://a.ns/}test'),
+      ]),
+    ).isXPathSequence([
+      '\u{104A1}\u{1ADB1}\u{104A2}\u{104A3}\u{104A4}\u{1ADB0}\u{104A5}',
+    ]);
+    check(
+      fnFormatNumber(customContext, [
+        seq(1234.5),
+        seq('\u{104A0}\u{1ADB0}\u{104A0}'),
+        seq('a:test'),
+      ]),
+    ).isXPathSequence([
+      '\u{104A1}\u{104A2}\u{104A3}\u{104A4}\u{1ADB0}\u{104A5}',
+    ]);
+    check(() => fnFormatNumber(customContext, [seq(1), seq('0.0')]))
         .throws<XPathEvaluationException>()
-        .which(isXPathEvaluationException(errorCode: XPathErrorCode.FODF1280));
+        .which(isXPathEvaluationException(errorCode: XPathErrorCode.FODF1310));
   });
 
   test('throws FODF1310 on invalid pictures', () {

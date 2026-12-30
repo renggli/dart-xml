@@ -11,6 +11,7 @@ import 'src/xpath/xdm/sequence.dart';
 export 'src/xpath/evaluation/configuration.dart'
     show XPathConfiguration, XPathTraceCallback, XPathUnparsedTextLoader;
 export 'src/xpath/evaluation/context.dart' show XPathContext;
+export 'src/xpath/evaluation/decimal_format.dart' show XPathDecimalFormat;
 export 'src/xpath/exceptions/error_code.dart' show XPathErrorCode;
 export 'src/xpath/exceptions/evaluation_exception.dart'
     show XPathEvaluationException;

@@ -1,4 +1,7 @@
+import '../../xml/exceptions/parser_exception.dart';
 import '../../xml/utils/name.dart';
+import '../evaluation/context.dart';
+import '../evaluation/decimal_format.dart';
 import '../exceptions/error_code.dart';
 import '../exceptions/evaluation_exception.dart';
 import '../xdm/atomic/numeric.dart';
@@ -12,40 +15,77 @@ final fnFormatNumber = XPathFunctionItem.overloaded(
   {
     2: XPathFunctionItem.fn2(
       XmlName('fn:format-number'),
-      (context, value, picture) => _evalFormatNumber(value, picture, null),
+      (context, value, picture) =>
+          _evalFormatNumber(context, value, picture, null),
     ),
-    3: XPathFunctionItem.fn3(
-      XmlName('fn:format-number'),
-      (context, value, picture, decimalFormatName) =>
-          _evalFormatNumber(value, picture, decimalFormatName),
-    ),
+    3: XPathFunctionItem.fn3(XmlName('fn:format-number'), _evalFormatNumber),
   },
 );
 
 XPathSequence _evalFormatNumber(
+  XPathContext context,
   XPathSequence value,
   XPathSequence picture,
   XPathSequence? decimalFormatName,
 ) {
   final number = _numericArgument(value);
   final pictureString = _stringArgument(picture, 'picture');
-  if (decimalFormatName != null && decimalFormatName.atomize().isNotEmpty) {
-    final formatName = _stringArgument(
-      decimalFormatName,
-      'decimal-format-name',
-    );
-    // The static context has no named decimal formats, only the default one.
-    throw XPathEvaluationException(
-      XPathErrorCode.FODF1280,
-      'Unknown decimal format: $formatName',
-    );
-  }
-  final pictures = pictureString.split(_patternSeparator);
+  final format = _resolveDecimalFormat(context, decimalFormatName);
+  final pictures = pictureString.split(format.patternSeparator);
   if (pictures.length > 2) {
     throw _invalidPicture(pictureString, 'more than one pattern separator');
   }
-  final subPictures = pictures.map(_SubPicture.parse).toList();
-  return XPathSequence.single(XPathString(_formatNumber(number, subPictures)));
+  final subPictures = [
+    for (final part in pictures) _SubPicture.parse(part, format),
+  ];
+  return XPathSequence.single(
+    XPathString(_formatNumber(number, subPictures, format)),
+  );
+}
+
+XPathDecimalFormat _resolveDecimalFormat(
+  XPathContext context,
+  XPathSequence? decimalFormatName,
+) {
+  if (decimalFormatName == null || decimalFormatName.atomize().isEmpty) {
+    return context.configuration.decimalFormat;
+  }
+  final trimmed = _stringArgument(
+    decimalFormatName,
+    'decimal-format-name',
+  ).trim();
+  if (trimmed.isEmpty) {
+    throw XPathEvaluationException(
+      XPathErrorCode.FODF1280,
+      'Unknown decimal format: ',
+    );
+  }
+  final XmlName parsed;
+  try {
+    parsed = XmlName.parse(
+      trimmed,
+      namespaceUris: context.configuration.namespaceUris,
+    );
+  } on XmlParserException {
+    throw XPathEvaluationException(
+      XPathErrorCode.FODF1280,
+      'Unknown decimal format: $trimmed',
+    );
+  }
+  if (parsed.prefix != null && parsed.namespaceUri == null) {
+    throw XPathEvaluationException(
+      XPathErrorCode.FODF1280,
+      'Unknown decimal format: $trimmed',
+    );
+  }
+  final format = context.configuration.decimalFormats[parsed];
+  if (format == null) {
+    throw XPathEvaluationException(
+      XPathErrorCode.FODF1280,
+      'Unknown decimal format: $trimmed',
+    );
+  }
+  return format;
 }
 
 XPathNumeric _numericArgument(XPathSequence arg) {
@@ -88,25 +128,33 @@ String _stringArgument(XPathSequence arg, String name) {
 XPathEvaluationException _invalidPicture(String picture, String reason) =>
     XPathEvaluationException(XPathErrorCode.FODF1310, '$reason: $picture');
 
-// The properties of the default decimal format.
-const _decimalSeparator = '.';
-const _groupingSeparator = ',';
-const _exponentSeparator = 'e';
-const _infinity = 'Infinity';
-const _minusSign = '-';
-const _notANumber = 'NaN';
-const _percent = '%';
-const _perMille = '\u2030';
-const _optionalDigit = '#';
-const _patternSeparator = ';';
-
-final _activePattern = RegExp('[0-9#.,]');
-final _digitSignPattern = RegExp('[0-9#]');
-final _digitPattern = RegExp('[0-9]');
-final _exponentPattern = RegExp(r'(?<=[0-9#.,][^0-9#.,]*)e(?=.*[0-9#.,])');
 final _ten = BigInt.from(10);
 
-int _count(Pattern pattern, String input) => pattern.allMatches(input).length;
+int _countRune(List<int> runes, int target) {
+  var count = 0;
+  for (final rune in runes) {
+    if (rune == target) count++;
+  }
+  return count;
+}
+
+List<int> _indicesOf(List<int> runes, int target) => [
+  for (var i = 0; i < runes.length; i++)
+    if (runes[i] == target) i,
+];
+
+List<List<int>> _splitRunes(List<int> runes, int separator) {
+  final parts = <List<int>>[];
+  var start = 0;
+  for (var i = 0; i < runes.length; i++) {
+    if (runes[i] == separator) {
+      parts.add(runes.sublist(start, i));
+      start = i + 1;
+    }
+  }
+  parts.add(runes.sublist(start));
+  return parts;
+}
 
 /// The variables derived from the analysis of a sub-picture, see
 /// https://www.w3.org/TR/xpath-functions-31/#analyzing-picture-string
@@ -124,57 +172,75 @@ final class _SubPicture {
     required this.minExponentSize,
   });
 
-  factory parse(String picture) {
+  factory parse(String picture, XPathDecimalFormat format) {
     Never fail(String reason) => throw _invalidPicture(picture, reason);
 
-    final start = picture.indexOf(_activePattern);
+    final zero = format.zeroDigit.runes.single;
+    final digit = format.digit.runes.single;
+    final decimalSep = format.decimalSeparator.runes.single;
+    final groupingSep = format.groupingSeparator.runes.single;
+    final exponentSep = format.exponentSeparator.runes.single;
+    final percent = format.percent.runes.single;
+    final perMille = format.perMille.runes.single;
+
+    bool isDigit(int cp) => cp >= zero && cp <= zero + 9;
+    bool isDigitSign(int cp) => isDigit(cp) || cp == digit;
+    bool isActive(int cp) =>
+        isDigitSign(cp) || cp == decimalSep || cp == groupingSep;
+
+    final runes = picture.runes.toList();
+    final start = runes.indexWhere(isActive);
     if (start < 0) fail('No digit');
-    final end = picture.lastIndexOf(_activePattern) + 1;
-    final active = picture.substring(start, end);
+    final end = runes.lastIndexWhere(isActive) + 1;
+    final active = runes.sublist(start, end);
 
     // Splits the part between the prefix and the suffix.
-    final exponents = _exponentPattern.allMatches(active).toList();
+    final exponents = [
+      for (var i = 1; i < active.length - 1; i++)
+        if (active[i] == exponentSep) i,
+    ];
     if (exponents.length > 1) fail('More than one exponent separator');
     final mantissa = exponents.isEmpty
         ? active
-        : active.substring(0, exponents.first.start);
+        : active.sublist(0, exponents.first);
     final exponent = exponents.isEmpty
-        ? ''
-        : active.substring(exponents.first.end);
-    final parts = mantissa.split(_decimalSeparator);
-    if (parts.length > 2) fail('More than one decimal separator');
-    final integer = parts.first;
-    final fraction = parts.length > 1 ? parts.last : '';
+        ? const <int>[]
+        : active.sublist(exponents.first + 1);
+    final decimalIndices = _indicesOf(mantissa, decimalSep);
+    if (decimalIndices.length > 1) fail('More than one decimal separator');
+    final integer = decimalIndices.isEmpty
+        ? mantissa
+        : mantissa.sublist(0, decimalIndices.first);
+    final fraction = decimalIndices.isEmpty
+        ? const <int>[]
+        : mantissa.sublist(decimalIndices.first + 1);
 
     // Validates the picture.
-    final percents = _count(_percent, picture);
-    final perMilles = _count(_perMille, picture);
+    final percents = _countRune(runes, percent);
+    final perMilles = _countRune(runes, perMille);
     if (percents + perMilles > 1) fail('More than one percent or per-mille');
-    if (!mantissa.contains(_digitSignPattern)) fail('No digit');
+    if (!mantissa.any(isDigitSign)) fail('No digit');
     if (exponents.isNotEmpty) {
       if (percents + perMilles > 0) fail('Exponent with percent or per-mille');
-      if (_count(_digitPattern, exponent) != exponent.length) {
-        fail('Invalid exponent');
-      }
+      if (!exponent.every(isDigit)) fail('Invalid exponent');
     }
-    if (_count(_activePattern, integer + fraction) !=
-        integer.length + fraction.length) {
+    if (!integer.every(isActive) || !fraction.every(isActive)) {
       fail('Invalid character between digits');
     }
-    if (integer.contains(RegExp(',,|,\$')) ||
-        fraction.contains(RegExp('^,|,,'))) {
+    if (_hasInvalidGrouping(integer, groupingSep, isInteger: true) ||
+        _hasInvalidGrouping(fraction, groupingSep, isInteger: false)) {
       fail('Invalid grouping separator');
     }
-    if (integer.contains(RegExp('[0-9].*#')) ||
-        fraction.contains(RegExp('#.*[0-9]'))) {
+    if (_hasInvalidOptionalDigit(integer, digit, isDigit, isInteger: true) ||
+        _hasInvalidOptionalDigit(fraction, digit, isDigit, isInteger: false)) {
       fail('Invalid optional digit');
     }
 
     // Derives the sizes.
-    final scalingFactor = _count(_digitPattern, integer);
+    final scalingFactor = integer.where(isDigit).length;
     var minIntegerSize = scalingFactor;
-    var minFractionSize = _count(_digitPattern, fraction);
-    var maxFractionSize = _count(_digitSignPattern, fraction);
+    var minFractionSize = fraction.where(isDigit).length;
+    var maxFractionSize = fraction.where(isDigitSign).length;
     if (minIntegerSize == 0 && maxFractionSize == 0) {
       if (exponents.isNotEmpty) {
         minFractionSize = maxFractionSize = 1;
@@ -184,17 +250,17 @@ final class _SubPicture {
     }
     if (exponents.isNotEmpty &&
         minIntegerSize == 0 &&
-        integer.contains(_optionalDigit)) {
+        integer.contains(digit)) {
       minIntegerSize = 1;
     }
     if (minIntegerSize == 0 && minFractionSize == 0) minFractionSize = 1;
 
     return _SubPicture(
-      prefix: picture.substring(0, start),
-      suffix: picture.substring(end),
+      prefix: String.fromCharCodes(runes.sublist(0, start)),
+      suffix: String.fromCharCodes(runes.sublist(end)),
       factor: percents > 0 ? 100 : (perMilles > 0 ? 1000 : 1),
-      integerGrouping: _integerGrouping(integer),
-      fractionGrouping: _fractionGrouping(fraction),
+      integerGrouping: _integerGrouping(integer, groupingSep),
+      fractionGrouping: _fractionGrouping(fraction, groupingSep),
       scalingFactor: scalingFactor,
       minIntegerSize: minIntegerSize,
       minFractionSize: minFractionSize,
@@ -224,8 +290,40 @@ final class _SubPicture {
   final int minExponentSize;
 }
 
-bool Function(int) _integerGrouping(String integer) {
-  final groups = integer.split(_groupingSeparator);
+bool _hasInvalidGrouping(
+  List<int> runes,
+  int groupingSep, {
+  required bool isInteger,
+}) {
+  if (runes.isEmpty) return false;
+  if (isInteger ? runes.last == groupingSep : runes.first == groupingSep) {
+    return true;
+  }
+  for (var i = 1; i < runes.length; i++) {
+    if (runes[i] == groupingSep && runes[i - 1] == groupingSep) return true;
+  }
+  return false;
+}
+
+bool _hasInvalidOptionalDigit(
+  List<int> runes,
+  int optionalDigit,
+  bool Function(int) isDigit, {
+  required bool isInteger,
+}) {
+  var seen = false;
+  for (final rune in runes) {
+    if (isInteger ? isDigit(rune) : rune == optionalDigit) {
+      seen = true;
+    } else if (seen && (isInteger ? rune == optionalDigit : isDigit(rune))) {
+      return true;
+    }
+  }
+  return false;
+}
+
+bool Function(int) _integerGrouping(List<int> integer, int groupingSep) {
+  final groups = _splitRunes(integer, groupingSep);
   final positions = <int>{};
   var position = 0;
   for (final group in groups.skip(1).toList().reversed) {
@@ -244,10 +342,10 @@ bool Function(int) _integerGrouping(String integer) {
   return positions.contains;
 }
 
-Set<int> _fractionGrouping(String fraction) {
+Set<int> _fractionGrouping(List<int> fraction, int groupingSep) {
   final positions = <int>{};
   var position = 0;
-  for (final group in fraction.split(_groupingSeparator)) {
+  for (final group in _splitRunes(fraction, groupingSep)) {
     position += group.length;
     positions.add(position);
   }
@@ -255,8 +353,12 @@ Set<int> _fractionGrouping(String fraction) {
 }
 
 /// https://www.w3.org/TR/xpath-functions-31/#formatting-the-number
-String _formatNumber(XPathNumeric number, List<_SubPicture> pictures) {
-  if (number is XPathDouble && number.value.isNaN) return _notANumber;
+String _formatNumber(
+  XPathNumeric number,
+  List<_SubPicture> pictures,
+  XPathDecimalFormat format,
+) {
+  if (number is XPathDouble && number.value.isNaN) return format.nan;
   final negative = switch (number) {
     XPathInteger(:final value) => value.isNegative,
     XPathDecimal(:final unscaledValue) => unscaledValue.isNegative,
@@ -264,13 +366,13 @@ String _formatNumber(XPathNumeric number, List<_SubPicture> pictures) {
   };
   final picture = negative ? pictures.last : pictures.first;
   final prefix = negative && pictures.length == 1
-      ? '$_minusSign${picture.prefix}'
+      ? '${format.minusSign}${picture.prefix}'
       : picture.prefix;
   final adjusted = picture.factor == 1
       ? number
       : number * XPathInteger.fromInt(picture.factor);
   if (adjusted is XPathDouble && adjusted.value.isInfinite) {
-    return '$prefix$_infinity${picture.suffix}';
+    return '$prefix${format.infinity}${picture.suffix}';
   }
 
   final decimal = XPathDecimal.parse(adjusted.stringValue);
@@ -298,24 +400,32 @@ String _formatNumber(XPathNumeric number, List<_SubPicture> pictures) {
       .replaceFirst(RegExp(r'0+$'), '')
       .padRight(picture.minFractionSize, '0');
 
+  final zero = format.zeroDigit.runes.single;
+  String localizeDigit(String ascii) => zero == 0x30
+      ? ascii
+      : String.fromCharCode(zero + (ascii.codeUnitAt(0) - 0x30));
+
   final buffer = StringBuffer(prefix);
   for (var i = 0; i < integer.length; i++) {
     if (i > 0 && picture.integerGrouping(integer.length - i)) {
-      buffer.write(_groupingSeparator);
+      buffer.write(format.groupingSeparator);
     }
-    buffer.write(integer[i]);
+    buffer.write(localizeDigit(integer[i]));
   }
-  if (fraction.isNotEmpty) buffer.write(_decimalSeparator);
+  if (fraction.isNotEmpty) buffer.write(format.decimalSeparator);
   for (var i = 0; i < fraction.length; i++) {
     if (picture.fractionGrouping.contains(i) && i > 0) {
-      buffer.write(_groupingSeparator);
+      buffer.write(format.groupingSeparator);
     }
-    buffer.write(fraction[i]);
+    buffer.write(localizeDigit(fraction[i]));
   }
   if (picture.minExponentSize > 0) {
-    buffer.write(_exponentSeparator);
-    if (exponent < 0) buffer.write(_minusSign);
-    buffer.write('${exponent.abs()}'.padLeft(picture.minExponentSize, '0'));
+    buffer.write(format.exponentSeparator);
+    if (exponent < 0) buffer.write(format.minusSign);
+    final expDigits = '${exponent.abs()}'.padLeft(picture.minExponentSize, '0');
+    for (var i = 0; i < expDigits.length; i++) {
+      buffer.write(localizeDigit(expDigits[i]));
+    }
   }
   buffer.write(picture.suffix);
   return buffer.toString();
