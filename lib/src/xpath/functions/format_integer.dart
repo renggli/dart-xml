@@ -285,10 +285,10 @@ final _integerPictureCache = XmlCache<String, _IntegerPicture>((picture) {
   return result.value;
 }, 64);
 
-final _integerTokenCache = XmlCache<String, _IntegerToken?>((token) {
-  final result = _integerTokenParser.parse(token);
-  return result is Failure ? null : result.value;
-}, 64);
+final _integerTokenCache = XmlCache<String, Result<_IntegerToken>>(
+  _integerTokenParser.parse,
+  64,
+);
 
 /// Formats [value] as described by an `fn:format-integer` [picture].
 String formatIntegerPicture(BigInt value, String picture) =>
@@ -302,9 +302,12 @@ String? tryFormatIntegerToken(
   bool ordinal = false,
 }) {
   final parsed = _integerTokenCache[token];
-  if (parsed == null) return null;
+  if (parsed is Failure) return null;
   final negative = value < BigInt.zero;
-  final result = parsed.format(negative ? -value : value, ordinal: ordinal);
+  final result = parsed.value.format(
+    negative ? -value : value,
+    ordinal: ordinal,
+  );
   return negative ? '-$result' : result;
 }
 
