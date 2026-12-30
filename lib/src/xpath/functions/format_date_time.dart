@@ -1,3 +1,6 @@
+import 'package:petitparser/petitparser.dart';
+
+import '../../xml/utils/cache.dart';
 import '../exceptions/error_code.dart';
 import '../exceptions/evaluation_exception.dart';
 import '../xdm/atomic/date_time.dart';
@@ -11,12 +14,24 @@ import 'format_utils.dart';
 /// Implements `fn:format-date`, `fn:format-time` and `fn:format-dateTime`.
 ///
 /// Only English names and the ISO calendar are supported, so the language,
-/// calendar and place arguments do not change the result.
+/// calendar and place arguments are validated but do not change the result.
 XPathSequence formatDateTime(
   XPathSequence value,
   XPathSequence picture,
-  XPathType type,
-) {
+  XPathType type, {
+  XPathSequence? language,
+  XPathSequence? calendar,
+  XPathSequence? place,
+}) {
+  final fnName = switch (type) {
+    xsDate => 'fn:format-date',
+    xsTime => 'fn:format-time',
+    _ => 'fn:format-dateTime',
+  };
+  final pictureString = requireStringArg(picture, fnName, 'picture');
+  optionalStringArg(language, fnName, 'language');
+  optionalStringArg(calendar, fnName, 'calendar');
+  optionalStringArg(place, fnName, 'place');
   final items = value.atomize().toList();
   if (items.isEmpty) return XPathSequence.empty;
   if (items.length > 1) throw _typeError('a single $type value');
@@ -37,12 +52,6 @@ XPathSequence formatDateTime(
   if (item is! XPathDateTime || !item.type.isSubtypeOf(type)) {
     throw _typeError('a $type value, got ${item.type}');
   }
-  final fnName = switch (type) {
-    xsDate => 'fn:format-date',
-    xsTime => 'fn:format-time',
-    _ => 'fn:format-dateTime',
-  };
-  final pictureString = requireStringArg(picture, fnName, 'picture');
   return XPathSequence.single(XPathString(_format(item, pictureString)));
 }
 
@@ -54,53 +63,195 @@ XPathEvaluationException _invalid(String picture) => XPathEvaluationException(
   'Invalid date/time picture: $picture',
 );
 
-// A literal `[[` or `]]`, a variable marker, or an unmatched bracket.
-final _markerPattern = RegExp(r'\[\[|\]\]|\[([^\[\]]*)\]|[\[\]]');
+sealed class _PictureToken {
+  const new();
+}
 
-String _format(XPathDateTime value, String picture) =>
-    picture.replaceAllMapped(_markerPattern, (match) {
-      final text = match[0]!;
-      if (text == '[[') return '[';
-      if (text == ']]') return ']';
-      final marker = match[1]?.replaceAll(RegExp(r'\s'), '');
-      if (marker == null || marker.isEmpty) throw _invalid(picture);
-      return _formatMarker(value, marker, picture);
+final class _LiteralToken extends _PictureToken {
+  const new(this.text);
+
+  final String text;
+}
+
+final class _RawMarkerToken extends _PictureToken {
+  const new(this.raw);
+
+  final String raw;
+}
+
+sealed class _DateTimePart {
+  const new();
+
+  String format(XPathDateTime value, String picture);
+}
+
+final class _LiteralPart extends _DateTimePart {
+  const new(this.text);
+
+  final String text;
+
+  @override
+  String format(XPathDateTime value, String picture) => text;
+}
+
+final class _VariableMarker extends _DateTimePart {
+  const new({
+    required this.component,
+    required this.presentation,
+    required this.ordinal,
+    required this.traditional,
+    required this.minWidth,
+    required this.maxWidth,
+  });
+
+  final String component;
+  final String presentation;
+  final bool ordinal;
+  final bool traditional;
+  final int? minWidth;
+  final int? maxWidth;
+
+  @override
+  String format(XPathDateTime value, String picture) =>
+      _formatMarker(value, this, picture);
+}
+
+final _xmlWhitespacePattern = RegExp(r'[ \t\r\n]+');
+
+final _dateTimePictureTokenParser = [
+  string('[[').map<_PictureToken>((_) => const _LiteralToken('[')),
+  string(']]').map<_PictureToken>((_) => const _LiteralToken(']')),
+  noneOf('[]')
+      .plusString()
+      .skip(before: char('['), after: char(']'))
+      .map<_PictureToken>(_RawMarkerToken.new),
+  noneOf('[]').plusString().map<_PictureToken>(_LiteralToken.new),
+].toChoiceParser().star().end();
+
+final _widthBoundParser = [
+  char('*').map<int?>((_) => null),
+  digit().plusString().map(int.parse).where((n) => n > 0),
+].toChoiceParser();
+
+final _widthModifierParser =
+    seq2(
+      _widthBoundParser,
+      seq2(char('-'), _widthBoundParser).map2((_, max) => max).optional(),
+    ).skip(before: char(',')).where((bounds) {
+      final (min, max) = bounds;
+      return min == null || max == null || min <= max;
     });
 
-final _digitPattern = RegExp(r'\p{Nd}', unicode: true);
-final _digitSignPattern = RegExp(r'[\p{Nd}#]', unicode: true);
-final _numberPattern = RegExp(r'^\p{Nd}+$', unicode: true);
-final _fractionPattern = RegExp(r'^\p{Nd}+#*$', unicode: true);
-final _timezonePattern = RegExp(
-  r'^(\p{Nd}+)(?:([^\p{L}\p{N}])(\p{Nd}+))?$',
-  unicode: true,
-);
-// An ordinal or cardinal marker, an alphabetic or traditional one, or both.
-final _modifierPattern = RegExp(r'^(.+?)([co][at]?|[at][co]?)$');
-final _widthPattern = RegExp(r'^(\*|\d+)(?:-(\*|\d+))?$');
+final _cardinalOrdinalParser = seq2(
+  anyOf('co'),
+  seq3(
+    char('('),
+    noneOf(')', unicode: true).plusString(),
+    char(')'),
+  ).optional(),
+).map2((kind, _) => kind == 'o');
 
-String _formatMarker(XPathDateTime value, String marker, String picture) {
-  final component = marker[0];
-  var presentation = marker.substring(1);
-  int? minWidth, maxWidth;
-  final comma = presentation.lastIndexOf(',');
-  if (comma >= 0) {
-    final widths = _widthPattern.firstMatch(presentation.substring(comma + 1));
-    if (widths == null) throw _invalid(picture);
-    minWidth = int.tryParse(widths[1]!);
-    maxWidth = int.tryParse(widths[2] ?? '');
-    if (minWidth == 0 ||
-        maxWidth == 0 ||
-        (minWidth != null && maxWidth != null && minWidth > maxWidth)) {
-      throw _invalid(picture);
+final _alphaTradParser = anyOf('at').map((c) => c == 't');
+
+final _secondModifierParser = [
+  seq2(_cardinalOrdinalParser, _alphaTradParser.optional()).map2(
+    (ordinal, traditional) =>
+        (ordinal: ordinal, traditional: traditional ?? false),
+  ),
+  seq2(_alphaTradParser, _cardinalOrdinalParser.optional()).map2(
+    (traditional, ordinal) =>
+        (ordinal: ordinal ?? false, traditional: traditional),
+  ),
+].toChoiceParser();
+
+final _presentationWithModifierParser = seq2(
+  any(unicode: true)
+      .plusLazy(seq2(_secondModifierParser, endOfInput()))
+      .flatten(message: 'presentation expected'),
+  _secondModifierParser,
+).end();
+
+final _componentParser = anyOf('YMDdFWwHhmsfZzPCE');
+final _widthAtEndParser = seq2(_widthModifierParser, endOfInput());
+
+final _markerBodyParser = seq2(
+  _componentParser,
+  [
+    seq2(
+      any(unicode: true)
+          .starGreedy(_widthAtEndParser)
+          .flatten(message: 'presentation expected'),
+      _widthModifierParser,
+    ),
+    seq2(noneOf(',').starString(), epsilonWith<(int?, int?)?>(null)),
+  ].toChoiceParser(),
+).end();
+
+final _digitsOnlyParser = decimalDigitParser.plus().end();
+
+final _fractionPresentationParser =
+    seq2(decimalDigitParser.plus(), char('#').starString()).end().where(
+      (parts) => _singleDigitFamily(parts.$1) != null,
+      message: 'fractional digits must share a digit family',
+    );
+
+final _timezoneNamedParser = [
+  string('Nn'),
+  anyOf('ZNn'),
+].toChoiceParser().end();
+
+final _timezoneNumericParser =
+    seq2(
+      decimalDigitParser.plus(),
+      seq2(nonAlphanumericParser, decimalDigitParser.plus()).optional(),
+    ).end().where((parts) {
+      final hourFamily = _singleDigitFamily(parts.$1);
+      if (hourFamily == null) return false;
+      final minuteDigits = parts.$2?.$2;
+      if (minuteDigits == null) return true;
+      return _singleDigitFamily(minuteDigits) == hourFamily;
+    }, message: 'timezone digits must share a digit family');
+
+final _dateTimePictureCache = XmlCache<String, List<_DateTimePart>>(
+  _parseDateTimePicture,
+  64,
+);
+
+List<_DateTimePart> _parseDateTimePicture(String picture) {
+  final tokens = _dateTimePictureTokenParser.parse(picture);
+  if (tokens is Failure) throw _invalid(picture);
+  final parts = <_DateTimePart>[];
+  for (final token in tokens.value) {
+    switch (token) {
+      case _LiteralToken(:final text):
+        parts.add(_LiteralPart(text));
+      case _RawMarkerToken(:final raw):
+        parts.add(_parseMarker(raw, picture));
     }
-    presentation = presentation.substring(0, comma);
   }
-  // The second presentation modifier: ordinal, cardinal, or traditional.
+  return parts;
+}
+
+_VariableMarker _parseMarker(String raw, String picture) {
+  final marker = raw.replaceAll(_xmlWhitespacePattern, '');
+  if (marker.isEmpty) throw _invalid(picture);
+  final parsed = _markerBodyParser.parse(marker);
+  if (parsed is Failure) throw _invalid(picture);
+  final (component, (rawPresentation, widths)) = parsed.value;
+  var presentation = rawPresentation;
   var ordinal = false;
-  if (_modifierPattern.firstMatch(presentation) case final match?) {
-    presentation = match[1]!;
-    ordinal = match[2]!.contains('o');
+  var traditional = false;
+  if ((component == 'Z' || component == 'z') && presentation == 't') {
+    presentation = '';
+    traditional = true;
+  } else {
+    final withModifier = _presentationWithModifierParser.parse(presentation);
+    if (withModifier is Success<(String, ({bool ordinal, bool traditional}))>) {
+      final (base, modifier) = withModifier.value;
+      presentation = base;
+      ordinal = modifier.ordinal;
+      traditional = modifier.traditional;
+    }
   }
   if (presentation.isEmpty) {
     presentation = switch (component) {
@@ -110,6 +261,46 @@ String _formatMarker(XPathDateTime value, String marker, String picture) {
       _ => '1',
     };
   }
+  return _VariableMarker(
+    component: component,
+    presentation: presentation,
+    ordinal: ordinal,
+    traditional: traditional,
+    minWidth: widths?.$1,
+    maxWidth: widths?.$2,
+  );
+}
+
+int? _singleDigitFamily(List<String> digits) {
+  if (digits.isEmpty) return null;
+  final familyZero = digitFamilyZero(digits.first.runes.single);
+  if (familyZero == null) return null;
+  for (var i = 1; i < digits.length; i++) {
+    if (digitFamilyZero(digits[i].runes.single) != familyZero) {
+      return null;
+    }
+  }
+  return familyZero;
+}
+
+String _format(XPathDateTime value, String picture) {
+  final parts = _dateTimePictureCache[picture];
+  final buffer = StringBuffer();
+  for (final part in parts) {
+    buffer.write(part.format(value, picture));
+  }
+  return buffer.toString();
+}
+
+String _formatMarker(
+  XPathDateTime value,
+  _VariableMarker marker,
+  String picture,
+) {
+  final component = marker.component;
+  var presentation = marker.presentation;
+  final minWidth = marker.minWidth;
+  final maxWidth = marker.maxWidth;
 
   T require<T>(T? field) =>
       field ??
@@ -128,7 +319,7 @@ String _formatMarker(XPathDateTime value, String marker, String picture) {
       return _formatTimezone(
             value.timezoneOffsetMinutes,
             presentation,
-            traditional: marker.substring(1).contains('t'),
+            traditional: marker.traditional,
             gmt: component == 'z',
           ) ??
           (throw _invalid(picture));
@@ -152,13 +343,18 @@ String _formatMarker(XPathDateTime value, String marker, String picture) {
     case 'f':
       require(value.second);
       // A presentation without digits is not supported and falls back to `1`.
-      if (!_digitSignPattern.hasMatch(presentation)) presentation = '1';
-      if (!_fractionPattern.hasMatch(presentation)) throw _invalid(picture);
+      if (!presentation.runes.any((r) => r == 0x23 || isDecimalDigit(r))) {
+        presentation = '1';
+      }
+      final parsedFraction = _fractionPresentationParser.parse(presentation);
+      if (parsedFraction is Failure) throw _invalid(picture);
+      final (fractionDigits, hashes) = parsedFraction.value;
+      final familyZero = _singleDigitFamily(fractionDigits) ?? 0x30;
       final micros = value.millisecond * 1000 + value.microsecond;
       var digits = micros.toString().padLeft(6, '0');
       // A single digit does not limit the precision, several digits do.
-      final count = _digitPattern.allMatches(presentation).length;
-      final optional = '#'.allMatches(presentation).length;
+      final count = fractionDigits.length;
+      final optional = hashes.length;
       final min = minWidth ?? (count > 1 ? count : 1);
       final max = maxWidth ?? (count + optional > 1 ? count + optional : null);
       if (max != null && max < digits.length) {
@@ -167,7 +363,7 @@ String _formatMarker(XPathDateTime value, String marker, String picture) {
       while (digits.length > min && digits.endsWith('0')) {
         digits = digits.substring(0, digits.length - 1);
       }
-      return _toFamily(digits.padRight(min, '0'), presentation);
+      return localizeDigits(digits.padRight(min, '0'), familyZero);
   }
 
   var number = switch (component) {
@@ -195,38 +391,34 @@ String _formatMarker(XPathDateTime value, String marker, String picture) {
     }
     presentation = '1';
   }
-  if (component == 'Y' && _digitPattern.hasMatch(presentation)) {
+  if (component == 'Y' && presentation.runes.any(isDecimalDigit)) {
     // A width limit keeps only the lowest digits of the year.
-    final digits = _digitSignPattern.allMatches(presentation).length;
-    final width = maxWidth ?? (digits > 1 ? digits : null);
-    if (width != null && width < number.toString().length) {
-      number = int.parse(
-        number.toString().substring(number.toString().length - width),
-      );
+    final digitSigns = presentation.runes
+        .where((rune) => rune == 0x23 || isDecimalDigit(rune))
+        .length;
+    final width = maxWidth ?? (digitSigns > 1 ? digitSigns : null);
+    final text = number.toString();
+    if (width != null && width < text.length) {
+      number = int.parse(text.substring(text.length - width));
     }
   }
-  if (minWidth != null && _numberPattern.hasMatch(presentation)) {
-    presentation = presentation.padLeft(minWidth, _toFamily('0', presentation));
+  if (minWidth != null) {
+    final parsedDigits = _digitsOnlyParser.parse(presentation);
+    if (parsedDigits is Success<List<String>>) {
+      final familyZero = _singleDigitFamily(parsedDigits.value);
+      if (familyZero != null && parsedDigits.value.length < minWidth) {
+        final zeroChar = String.fromCharCode(familyZero);
+        presentation =
+            '${zeroChar * (minWidth - parsedDigits.value.length)}$presentation';
+      }
+    }
   }
-  try {
-    // The separator is always added, so a `;` in the pattern stays a grouping
-    // separator.
-    return formatIntegerPicture(
-      BigInt.from(number),
-      '$presentation;${ordinal ? 'o' : ''}',
-    );
-  } on XPathEvaluationException {
-    throw _invalid(picture);
-  }
-}
-
-/// Writes the ASCII [digits] in the digit family of the first digit of
-/// [pattern].
-String _toFamily(String digits, String pattern) {
-  final zero = digitFamilyZero(
-    _digitPattern.stringMatch(pattern)!.runes.single,
-  )!;
-  return localizeDigits(digits, zero);
+  return tryFormatIntegerToken(
+        BigInt.from(number),
+        presentation,
+        ordinal: marker.ordinal,
+      ) ??
+      (throw _invalid(picture));
 }
 
 const _months = [
@@ -289,11 +481,10 @@ String? _formatTimezone(
   required bool gmt,
 }) {
   final military = presentation == 'Z';
-  final parts = _timezonePattern.firstMatch(presentation);
+  final numeric = _timezoneNumericParser.parse(presentation);
+  final isNamed = _timezoneNamedParser.accept(presentation);
   // Timezone names are not supported and fall back to the numeric form.
-  if (parts == null && !const ['Z', 'N', 'n', 'Nn'].contains(presentation)) {
-    return null;
-  }
+  if (numeric is Failure && !isNamed) return null;
   if (offset == null) return military ? 'J' : '';
   if (military && offset % 60 == 0 && offset.abs() <= 12 * 60) {
     const zones = 'YXWVUTSRQPONZABCDEFGHIKLM';
@@ -303,20 +494,27 @@ String? _formatTimezone(
   final sign = offset < 0 ? '-' : '+';
   final hours = offset.abs() ~/ 60;
   final minutes = offset.abs() % 60;
-  final hourDigits = parts?[1] ?? '01';
-  var separator = parts == null ? ':' : parts[2];
-  final String result;
-  if (parts != null && separator == null && hourDigits.length > 2) {
-    result =
-        '${hours.toString().padLeft(hourDigits.length - 2, '0')}'
-        '${minutes.toString().padLeft(2, '0')}';
-  } else {
-    final showMinutes = separator != null || minutes != 0;
-    separator ??= ':';
-    result =
-        '${hours.toString().padLeft(hourDigits.length, '0')}'
-        '${showMinutes ? '$separator${minutes.toString().padLeft(2, '0')}' : ''}';
+  if (numeric is Success<(List<String>, (String, List<String>)?)>) {
+    final (hourDigits, minutePart) = numeric.value;
+    final familyZero = _singleDigitFamily(hourDigits) ?? 0x30;
+    final minuteDigits = minutePart?.$2;
+    var separator = minutePart?.$1;
+    final String result;
+    if (separator == null && hourDigits.length > 2) {
+      result =
+          '${hours.toString().padLeft(hourDigits.length - 2, '0')}'
+          '${minutes.toString().padLeft(2, '0')}';
+    } else {
+      final showMinutes = separator != null || minutes != 0;
+      separator ??= ':';
+      final minuteWidth = minuteDigits?.length ?? 2;
+      result =
+          '${hours.toString().padLeft(hourDigits.length, '0')}'
+          '${showMinutes ? '$separator${minutes.toString().padLeft(minuteWidth, '0')}' : ''}';
+    }
+    return '${gmt ? 'GMT' : ''}$sign${localizeDigits(result, familyZero)}';
   }
-  return '${gmt ? 'GMT' : ''}$sign'
-      '${parts == null ? result : _toFamily(result, hourDigits)}';
+  final result =
+      '${hours.toString().padLeft(2, '0')}:${minutes.toString().padLeft(2, '0')}';
+  return '${gmt ? 'GMT' : ''}$sign$result';
 }

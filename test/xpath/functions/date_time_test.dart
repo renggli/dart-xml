@@ -514,6 +514,11 @@ void main() {
         '1558 +05:30 GMT+05:30 +05:30 +0530',
       ),
       ('u', '[Z][Z0t] [ZZ]|[z0]', '+00:00Z Z|GMT+0'),
+      ('u', '[Zt]', 'Z'),
+      ('u', '[Z01o(t)]', '+00'),
+      ('d', '[D1o(st)]', '31st'),
+      ('d', '[Y#\u00A0##0]', '2\u00A0002'),
+      ('t', '[Z01:1]', '+05:30'),
       ('t', '[Z0]', '+5:30'),
       ('n', '[H]:[m][Z]', '0:00'),
       ('d', '[Y9;999]', '2;002'),
@@ -551,7 +556,16 @@ void main() {
             .throws<XPathEvaluationException>()
             .which(isXPathEvaluationException(errorCode: code));
       }
-      for (final picture in ['[f#]', '[f1x]', '[Za]', '[z#0]']) {
+      for (final picture in [
+        '[f#]',
+        '[f1x]',
+        '[f0\u0660]',
+        '[Za]',
+        '[z#0]',
+        '[Z0\u0660:01]',
+        '[Z01:\u0660\u0661]',
+        '[Z01t01]',
+      ]) {
         check(() => fnFormatTime(context, [seq(values['t']), seq(picture)]))
             .throws<XPathEvaluationException>()
             .which(
@@ -569,6 +583,7 @@ void main() {
         (fnFormatDate, XPathSequence([values['d']!, values['d']!]), seq('[Y]')),
         (fnFormatDate, seq(values['d']), seq(1)),
         (fnFormatDate, seq(values['d']), XPathSequence.empty),
+        (fnFormatDate, XPathSequence.empty, seq(1)),
       ]) {
         check(() => function(context, [value, picture]))
             .throws<XPathEvaluationException>()
@@ -576,6 +591,26 @@ void main() {
               isXPathEvaluationException(errorCode: XPathErrorCode.XPTY0004),
             );
       }
+      for (final args in [
+        [seq(values['d']), seq('[Y]'), seq(1)],
+        [seq(values['d']), seq('[Y]'), seq('en'), seq(1)],
+        [seq(values['d']), seq('[Y]'), seq('en'), seq('ISO'), seq(1)],
+      ]) {
+        check(() => fnFormatDate(context, args))
+            .throws<XPathEvaluationException>()
+            .which(
+              isXPathEvaluationException(errorCode: XPathErrorCode.XPTY0004),
+            );
+      }
+      check(
+        fnFormatDate(context, [
+          seq(values['d']),
+          seq('[Y]'),
+          XPathSequence.empty,
+          XPathSequence.empty,
+          XPathSequence.empty,
+        ]),
+      ).isXPathSequence(['2002']);
     });
 
     test('casts untyped atomic values', () {

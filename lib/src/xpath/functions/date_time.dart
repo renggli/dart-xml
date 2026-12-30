@@ -286,74 +286,55 @@ XPathSequence _evalAdjustTimeToTimezone(
       : XPathSequence.empty;
 }
 
-/// https://www.w3.org/TR/xpath-functions-31/#func-format-dateTime
-final fnFormatDateTime = XPathFunctionItem.overloaded(
-  XmlName('fn:format-dateTime'),
-  {
+XPathFunctionItem _formatDateTimeFunction(String name, XPathType type) {
+  final xmlName = XmlName(name);
+  return XPathFunctionItem.overloaded(xmlName, {
     2: XPathFunctionItem.fn2(
-      XmlName('fn:format-dateTime'),
-      (context, val, pic) => formatDateTime(val, pic, xsDateTime),
+      xmlName,
+      (context, val, pic) => formatDateTime(val, pic, type),
     ),
     3: XPathFunctionItem.fn3(
-      XmlName('fn:format-dateTime'),
-      (context, val, pic, lang) => formatDateTime(val, pic, xsDateTime),
+      xmlName,
+      (context, val, pic, lang) =>
+          formatDateTime(val, pic, type, language: lang),
     ),
     4: XPathFunctionItem.fnN(
-      XmlName('fn:format-dateTime'),
+      xmlName,
       4,
-      (context, args) => formatDateTime(args[0], args[1], xsDateTime),
+      (context, args) => formatDateTime(
+        args[0],
+        args[1],
+        type,
+        language: args[2],
+        calendar: args[3],
+      ),
     ),
     5: XPathFunctionItem.fnN(
-      XmlName('fn:format-dateTime'),
+      xmlName,
       5,
-      (context, args) => formatDateTime(args[0], args[1], xsDateTime),
+      (context, args) => formatDateTime(
+        args[0],
+        args[1],
+        type,
+        language: args[2],
+        calendar: args[3],
+        place: args[4],
+      ),
     ),
-  },
+  });
+}
+
+/// https://www.w3.org/TR/xpath-functions-31/#func-format-dateTime
+final fnFormatDateTime = _formatDateTimeFunction(
+  'fn:format-dateTime',
+  xsDateTime,
 );
 
 /// https://www.w3.org/TR/xpath-functions-31/#func-format-date
-final fnFormatDate = XPathFunctionItem.overloaded(XmlName('fn:format-date'), {
-  2: XPathFunctionItem.fn2(
-    XmlName('fn:format-date'),
-    (context, val, pic) => formatDateTime(val, pic, xsDate),
-  ),
-  3: XPathFunctionItem.fn3(
-    XmlName('fn:format-date'),
-    (context, val, pic, lang) => formatDateTime(val, pic, xsDate),
-  ),
-  4: XPathFunctionItem.fnN(
-    XmlName('fn:format-date'),
-    4,
-    (context, args) => formatDateTime(args[0], args[1], xsDate),
-  ),
-  5: XPathFunctionItem.fnN(
-    XmlName('fn:format-date'),
-    5,
-    (context, args) => formatDateTime(args[0], args[1], xsDate),
-  ),
-});
+final fnFormatDate = _formatDateTimeFunction('fn:format-date', xsDate);
 
 /// https://www.w3.org/TR/xpath-functions-31/#func-format-time
-final fnFormatTime = XPathFunctionItem.overloaded(XmlName('fn:format-time'), {
-  2: XPathFunctionItem.fn2(
-    XmlName('fn:format-time'),
-    (context, val, pic) => formatDateTime(val, pic, xsTime),
-  ),
-  3: XPathFunctionItem.fn3(
-    XmlName('fn:format-time'),
-    (context, val, pic, lang) => formatDateTime(val, pic, xsTime),
-  ),
-  4: XPathFunctionItem.fnN(
-    XmlName('fn:format-time'),
-    4,
-    (context, args) => formatDateTime(args[0], args[1], xsTime),
-  ),
-  5: XPathFunctionItem.fnN(
-    XmlName('fn:format-time'),
-    5,
-    (context, args) => formatDateTime(args[0], args[1], xsTime),
-  ),
-});
+final fnFormatTime = _formatDateTimeFunction('fn:format-time', xsTime);
 
 /// https://www.w3.org/TR/xpath-functions-31/#func-parse-ietf-date
 final fnParseIetfDate = XPathFunctionItem.fn1(XmlName('fn:parse-ietf-date'), (
