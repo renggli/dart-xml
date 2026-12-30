@@ -1,3 +1,6 @@
+import 'package:petitparser/petitparser.dart';
+
+import '../../xml/utils/cache.dart';
 import '../../xml/utils/name.dart';
 import '../exceptions/error_code.dart';
 import '../exceptions/evaluation_exception.dart';
@@ -77,147 +80,232 @@ XPathSequence _evalFormatInteger(
   );
 }
 
-final _formatModifierPattern = RegExp(r'^([co](\([\s\S]+\))?)?[at]?$');
-final _letterOrNumberPattern = RegExp(r'^[\p{L}\p{N}]$', unicode: true);
+sealed class _IntegerToken {
+  const new();
 
-/// Formats [value] as described by an `fn:format-integer` [picture].
-String formatIntegerPicture(BigInt value, String picture) {
-  final separatorIndex = picture.lastIndexOf(';');
-  final token = separatorIndex < 0
-      ? picture
-      : picture.substring(0, separatorIndex);
-  final modifier = separatorIndex < 0
-      ? ''
-      : picture.substring(separatorIndex + 1);
-  if (token.isEmpty || !_formatModifierPattern.hasMatch(modifier)) {
+  String format(BigInt value, {required bool ordinal});
+}
+
+final class _AlphabeticToken extends _IntegerToken {
+  const new({required this.upperCase});
+
+  final bool upperCase;
+
+  @override
+  String format(BigInt value, {required bool ordinal}) =>
+      _formatAlphabetic(value, upperCase: upperCase) ??
+      _defaultDecimalToken.format(value, ordinal: ordinal);
+}
+
+final class _RomanToken extends _IntegerToken {
+  const new({required this.upperCase});
+
+  final bool upperCase;
+
+  @override
+  String format(BigInt value, {required bool ordinal}) =>
+      _formatRoman(value, upperCase: upperCase) ??
+      _defaultDecimalToken.format(value, ordinal: ordinal);
+}
+
+enum _WordCase { lower, upper, title }
+
+final class _WordsToken extends _IntegerToken {
+  const new(this.wordCase);
+
+  final _WordCase wordCase;
+
+  @override
+  String format(BigInt value, {required bool ordinal}) {
+    final words = _formatWords(value, ordinal: ordinal);
+    if (words == null) {
+      return _defaultDecimalToken.format(value, ordinal: ordinal);
+    }
+    return switch (wordCase) {
+      _WordCase.lower => words,
+      _WordCase.upper => words.toUpperCase(),
+      _WordCase.title => words.replaceAllMapped(
+        _wordPattern,
+        (match) => '${match[0]![0].toUpperCase()}${match[0]!.substring(1)}',
+      ),
+    };
+  }
+}
+
+final class _DecimalToken extends _IntegerToken {
+  const new({
+    required this.familyZero,
+    required this.mandatoryCount,
+    required this.separatorAt,
+  });
+
+  final int familyZero;
+  final int mandatoryCount;
+  final String? Function(int position) separatorAt;
+
+  @override
+  String format(BigInt value, {required bool ordinal}) {
+    final digits = localizeDigits(
+      value.toString().padLeft(mandatoryCount, '0'),
+      familyZero,
+    ).runes.map(String.fromCharCode).toList();
+    final buffer = StringBuffer();
+    for (var i = 0; i < digits.length; i++) {
+      final separator = separatorAt(digits.length - i);
+      if (separator != null && i > 0) buffer.write(separator);
+      buffer.write(digits[i]);
+    }
+    if (ordinal) buffer.write(_ordinalSuffix(value));
+    return buffer.toString();
+  }
+}
+
+String? _noSeparator(int position) => null;
+
+const _defaultDecimalToken = _DecimalToken(
+  familyZero: 0x30,
+  mandatoryCount: 1,
+  separatorAt: _noSeparator,
+);
+
+final class _IntegerPicture {
+  const new(this.token, {required this.ordinal});
+
+  final _IntegerToken token;
+  final bool ordinal;
+
+  String format(BigInt value) {
+    final negative = value < BigInt.zero;
+    final result = token.format(negative ? -value : value, ordinal: ordinal);
+    return negative ? '-$result' : result;
+  }
+}
+
+final _wordPattern = RegExp(r'[a-z]+');
+final _trailingWordPattern = RegExp(r'[a-z]+$');
+
+final _ordinalOrCardinalParser = seq2(
+  anyOf('co'),
+  seq3(
+    char('('),
+    noneOf(')', unicode: true).plusString(),
+    char(')'),
+  ).optional(),
+).map2((kind, _) => kind == 'o');
+
+final _formatModifierParser = seq2(
+  _ordinalOrCardinalParser.optionalWith(false),
+  anyOf('at').optional(),
+).map2((ordinal, _) => ordinal);
+
+final _decimalDigitPatternParser =
+    seq2(
+          seq2(char('#'), groupingSeparatorCharParser.optional()).star(),
+          decimalDigitParser.plusSeparated(
+            groupingSeparatorCharParser.optional(),
+          ),
+        )
+        .where((parts) {
+          final elements = parts.$2.elements;
+          final familyZero = digitFamilyZero(elements.first.runes.single);
+          if (familyZero == null) return false;
+          for (var i = 1; i < elements.length; i++) {
+            if (digitFamilyZero(elements[i].runes.single) != familyZero) {
+              return false;
+            }
+          }
+          return true;
+        }, message: 'mandatory digit signs must share a digit family')
+        .map2((optionalPart, mandatoryPart) {
+          final elements = mandatoryPart.elements;
+          final familyZero = digitFamilyZero(elements.first.runes.single)!;
+          final mandatoryCount = elements.length;
+          final digitSignCount = optionalPart.length + mandatoryCount;
+          final separators = <(int, String)>[
+            for (var i = 0; i < optionalPart.length; i++)
+              if (optionalPart[i].$2 case final sep?)
+                ((optionalPart.length - 1 - i) + mandatoryCount, sep),
+            for (var i = 0; i < mandatoryPart.separators.length; i++)
+              if (mandatoryPart.separators[i] case final sep?)
+                (mandatoryCount - 1 - i, sep),
+          ];
+          return _DecimalToken(
+            familyZero: familyZero,
+            mandatoryCount: mandatoryCount,
+            separatorAt: groupingSeparatorAt(separators, digitSignCount),
+          );
+        });
+
+final _tokenEndParser = [char(';'), endOfInput()].toChoiceParser().and();
+
+final _namedTokenParser = [string('Ww'), anyOf('aAiIwW')]
+    .toChoiceParser()
+    .skip(after: _tokenEndParser)
+    .map<_IntegerToken>(
+      (token) => switch (token) {
+        'a' => const _AlphabeticToken(upperCase: false),
+        'A' => const _AlphabeticToken(upperCase: true),
+        'i' => const _RomanToken(upperCase: false),
+        'I' => const _RomanToken(upperCase: true),
+        'w' => const _WordsToken(_WordCase.lower),
+        'W' => const _WordsToken(_WordCase.upper),
+        _ => const _WordsToken(_WordCase.title),
+      },
+    );
+
+final _fallbackTokenParser = any(unicode: true)
+    .skip(before: [decimalDigitParser, char(';')].toChoiceParser().not())
+    .plusString()
+    .map<_IntegerToken>((_) => _defaultDecimalToken);
+
+final _primaryTokenParser = [
+  _namedTokenParser,
+  _decimalDigitPatternParser,
+  _fallbackTokenParser,
+].toChoiceParser();
+
+final _integerPictureParser = seq2(
+  _primaryTokenParser,
+  seq2(
+    char(';'),
+    _formatModifierParser,
+  ).map2((_, ordinal) => ordinal).optionalWith(false),
+).end().map2((token, ordinal) => _IntegerPicture(token, ordinal: ordinal));
+
+final _integerTokenParser = _primaryTokenParser.end();
+
+final _integerPictureCache = XmlCache<String, _IntegerPicture>((picture) {
+  final result = _integerPictureParser.parse(picture);
+  if (result is Failure) {
     throw XPathEvaluationException(
       XPathErrorCode.FODF1310,
       'Invalid format picture: $picture',
     );
   }
-  final ordinal = modifier.startsWith('o');
-  final negative = value < BigInt.zero;
-  final absolute = negative ? -value : value;
-  final String result;
-  switch (token) {
-    case 'a':
-      result =
-          _formatAlphabetic(absolute, upperCase: false) ??
-          _formatDecimalPattern(absolute, '1', ordinal: ordinal);
-    case 'A':
-      result =
-          _formatAlphabetic(absolute, upperCase: true) ??
-          _formatDecimalPattern(absolute, '1', ordinal: ordinal);
-    case 'i':
-      result =
-          _formatRoman(absolute, upperCase: false) ??
-          _formatDecimalPattern(absolute, '1', ordinal: ordinal);
-    case 'I':
-      result =
-          _formatRoman(absolute, upperCase: true) ??
-          _formatDecimalPattern(absolute, '1', ordinal: ordinal);
-    case 'w':
-    case 'W':
-    case 'Ww':
-      final words = _formatWords(absolute, ordinal: ordinal);
-      if (words == null) {
-        result = _formatDecimalPattern(absolute, '1', ordinal: ordinal);
-      } else if (token == 'W') {
-        result = words.toUpperCase();
-      } else if (token == 'Ww') {
-        result = words.replaceAllMapped(
-          RegExp(r'[a-z]+'),
-          (match) => '${match[0]![0].toUpperCase()}${match[0]!.substring(1)}',
-        );
-      } else {
-        result = words;
-      }
-    default:
-      // A token containing a decimal digit is a decimal-digit-pattern;
-      // any other unsupported numbering sequence falls back to `1`.
-      result = _formatDecimalPattern(
-        absolute,
-        token.runes.any(isDecimalDigit) ? token : '1',
-        ordinal: ordinal,
-      );
-  }
-  return negative ? '-$result' : result;
-}
+  return result.value;
+}, 64);
 
-String _formatDecimalPattern(
+final _integerTokenCache = XmlCache<String, _IntegerToken?>((token) {
+  final result = _integerTokenParser.parse(token);
+  return result is Failure ? null : result.value;
+}, 64);
+
+/// Formats [value] as described by an `fn:format-integer` [picture].
+String formatIntegerPicture(BigInt value, String picture) =>
+    _integerPictureCache[picture].format(value);
+
+/// Formats [value] using a pre-split primary integer [token] and [ordinal]
+/// flag, or returns `null` if [token] is invalid.
+String? tryFormatIntegerToken(
   BigInt value,
   String token, {
-  required bool ordinal,
+  bool ordinal = false,
 }) {
-  final runes = token.runes.toList();
-  var mandatoryCount = 0;
-  var digitSignCount = 0;
-  int? familyZero;
-  final separators = <(int, String)>[];
-  for (var i = 0; i < runes.length; i++) {
-    final rune = runes[i];
-    final character = String.fromCharCode(rune);
-    if (character == '#') {
-      if (mandatoryCount > 0) {
-        throw XPathEvaluationException(
-          XPathErrorCode.FODF1310,
-          'Optional digit sign must precede mandatory digit signs: $token',
-        );
-      }
-      digitSignCount++;
-    } else if (isDecimalDigit(rune)) {
-      final zero = digitFamilyZero(rune);
-      if (zero == null || (familyZero != null && familyZero != zero)) {
-        throw XPathEvaluationException(
-          XPathErrorCode.FODF1310,
-          'Mandatory digit signs must share a digit family: $token',
-        );
-      }
-      familyZero = zero;
-      mandatoryCount++;
-      digitSignCount++;
-    } else if (_letterOrNumberPattern.hasMatch(character)) {
-      throw XPathEvaluationException(
-        XPathErrorCode.FODF1310,
-        'Invalid character in decimal digit pattern: $token',
-      );
-    } else {
-      if (i == 0 || i == runes.length - 1) {
-        throw XPathEvaluationException(
-          XPathErrorCode.FODF1310,
-          'Grouping separator at the start or end of the picture: $token',
-        );
-      }
-      // The position counts the digit signs to the right of the separator.
-      final position = runes
-          .skip(i + 1)
-          .where((rune) => rune == 0x23 || isDecimalDigit(rune))
-          .length;
-      if (separators.isNotEmpty && separators.last.$1 == position) {
-        throw XPathEvaluationException(
-          XPathErrorCode.FODF1310,
-          'Adjacent grouping separators in the picture: $token',
-        );
-      }
-      separators.add((position, character));
-    }
-  }
-  // The token always contains a mandatory digit sign: callers pass either
-  // a token with a decimal digit or the fallback token `1`.
-  final zero = familyZero!;
-  final digits = localizeDigits(
-    value.toString().padLeft(mandatoryCount, '0'),
-    zero,
-  ).runes.map(String.fromCharCode).toList();
-  final separatorAt = groupingSeparatorAt(separators, digitSignCount);
-  final buffer = StringBuffer();
-  for (var i = 0; i < digits.length; i++) {
-    final separator = separatorAt(digits.length - i);
-    if (separator != null && i > 0) buffer.write(separator);
-    buffer.write(digits[i]);
-  }
-  if (ordinal) buffer.write(_ordinalSuffix(value));
-  return buffer.toString();
+  final parsed = _integerTokenCache[token];
+  if (parsed == null) return null;
+  final negative = value < BigInt.zero;
+  final result = parsed.format(negative ? -value : value, ordinal: ordinal);
+  return negative ? '-$result' : result;
 }
 
 String _ordinalSuffix(BigInt value) {
@@ -391,7 +479,7 @@ String _ordinalWords(String cardinal) {
     'twelve': 'twelfth',
   };
   // Cardinal words always end with a letter.
-  final match = RegExp(r'[a-z]+$').firstMatch(cardinal)!;
+  final match = _trailingWordPattern.firstMatch(cardinal)!;
   final last = match[0]!;
   final ordinal =
       irregular[last] ??

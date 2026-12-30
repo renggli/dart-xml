@@ -39,8 +39,14 @@ void main() {
         (1000000, "#'##0", "1'000'000"),
         (12345678, '#,##,##0', '123,45,678'),
         (1234, '#;##0;', '1;234'),
+        (1234, '#;##0;o', '1;234th'),
+        (1234, '1;0', '1;2;3;4'),
+        (1234, '1;000', '1;234'),
+        (1, '1;o(st)t', '1st'),
+        (5, '1;o(st)t', '5th'),
         (5, '\u{661}', '\u{665}'),
         (123, '\u{660}\u{660}\u{660}', '\u{661}\u{662}\u{663}'),
+        (5, '\u{104A0}\u{104A0}', '\u{104A0}\u{104A5}'),
       ];
       for (final (value, picture, expected) in cases) {
         check(
@@ -132,6 +138,10 @@ void main() {
     test('falls back to decimal digits for unsupported tokens', () {
       check(fnFormatInteger(context, [seq(123), seq('x')]))
           .isXPathSequence(['123']);
+      check(fnFormatInteger(context, [seq(123), seq('aa')]))
+          .isXPathSequence(['123']);
+      check(fnFormatInteger(context, [seq(123), seq('x;o')]))
+          .isXPathSequence(['123rd']);
       check(fnFormatInteger(context, [seq(123), seq('w'), seq('de')]))
           .isXPathSequence(['one hundred and twenty-three']);
     });
@@ -170,12 +180,17 @@ void main() {
     test('throws FODF1310 on invalid pictures', () {
       for (final picture in [
         '',
+        ';',
+        ';o',
         '1;x',
+        'x;y',
         '0#',
         ',0',
         '0,',
         '0,,0',
+        '#;#',
         '1a',
+        'a1',
         '0\u{660}',
       ]) {
         check(
@@ -258,6 +273,15 @@ void main() {
           XPathSequence.empty,
         ]),
       ).isXPathSequence(['']);
+    });
+
+    test('tryFormatIntegerToken formats valid tokens and rejects invalid', () {
+      check(tryFormatIntegerToken(BigInt.from(2002), '9;999')).equals('2;002');
+      check(tryFormatIntegerToken(BigInt.from(31), '1', ordinal: true))
+          .equals('31st');
+      check(tryFormatIntegerToken(BigInt.from(-5), '00')).equals('-05');
+      check(tryFormatIntegerToken(BigInt.from(5), '0#')).isNull;
+      check(tryFormatIntegerToken(BigInt.from(5), '')).isNull;
     });
   });
 }
