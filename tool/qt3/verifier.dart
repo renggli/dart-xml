@@ -10,6 +10,8 @@ class TestFailure extends StateError {
   new(super.message);
 }
 
+final _whitespacePattern = RegExp(r'\s+');
+
 /// Verifies that [result] matches the expected assertion defined in [element].
 void verifyResult(XmlElement element, Object result, XPathContext context) {
   // First handle primitive operations.
@@ -48,6 +50,13 @@ void verifyResult(XmlElement element, Object result, XPathContext context) {
         }
       }
       throw errors.first;
+    case 'not':
+      try {
+        verifyResult(element.childElements.single, result, context);
+      } catch (_) {
+        return;
+      }
+      throw TestFailure('Expected assertion not to match: $element');
   }
 
   // If we don't have a sequence at this point, this must be an error.
@@ -106,9 +115,14 @@ void verifyResult(XmlElement element, Object result, XPathContext context) {
         throw TestFailure('Expected false, but got $result');
       }
     case 'assert-string-value':
-      final string = result.map((item) => item.stringValue).join(' ');
-      if (string != element.innerText) {
-        throw TestFailure('Expected ${element.innerText}, but got $result');
+      var string = result.map((item) => item.stringValue).join(' ');
+      var expected = element.innerText;
+      if (element.getAttribute('normalize-space') == 'true') {
+        string = string.trim().replaceAll(_whitespacePattern, ' ');
+        expected = expected.trim().replaceAll(_whitespacePattern, ' ');
+      }
+      if (string != expected) {
+        throw TestFailure('Expected $expected, but got $result');
       }
     case 'assert-number-value':
       final first = result.atomize().firstOrNull;
