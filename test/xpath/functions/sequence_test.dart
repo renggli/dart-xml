@@ -820,6 +820,32 @@ void main() {
       final xml = XmlDocument.parse('<r><a>1</a><b>2</b><c>3</c></r>');
       expectEvaluate(xml, 'max(/r/*)', isXPathSequence([3]));
     });
+
+    test('preserves xs:float and promotes numeric and URI types', () {
+      final doc = XmlDocument.parse('<r/>');
+      expectEvaluate(
+        doc,
+        'max((1, xs:float(2), xs:decimal(3))) instance of xs:float',
+        [true],
+      );
+      expectEvaluate(doc, 'max((3, xs:float("NaN"))) instance of xs:float', [
+        true,
+      ]);
+      expectEvaluate(doc, 'max((5, 3.0e0)) instance of xs:double', [true]);
+      expectEvaluate(
+        doc,
+        'max((xs:anyURI("http://c.com"), "http://b.com")) instance of xs:string',
+        [true],
+      );
+      expectEvaluate(
+        doc,
+        'avg((xs:float(1), xs:integer(3), xs:decimal(3))) instance of xs:float',
+        [true],
+      );
+      expectEvaluate(doc, 'avg((xs:float("1.01"))) instance of xs:float', [
+        true,
+      ]);
+    });
   });
 
   group('fn:min', () {
@@ -892,6 +918,24 @@ void main() {
     test('integration via xpathEvaluate', () {
       final xml = XmlDocument.parse('<r><a>1</a><b>2</b><c>3</c></r>');
       expectEvaluate(xml, 'min(/r/*)', isXPathSequence([1]));
+    });
+
+    test('preserves xs:float and promotes numeric and URI types', () {
+      final doc = XmlDocument.parse('<r/>');
+      expectEvaluate(
+        doc,
+        'min((1, xs:float(2), xs:decimal(3))) instance of xs:float',
+        [true],
+      );
+      expectEvaluate(doc, 'min((3, xs:float("NaN"))) instance of xs:float', [
+        true,
+      ]);
+      expectEvaluate(doc, 'min((5, 5.0e0)) instance of xs:double', [true]);
+      expectEvaluate(
+        doc,
+        'min((xs:anyURI("http://a.com"), "http://b.com")) instance of xs:string',
+        [true],
+      );
     });
   });
 

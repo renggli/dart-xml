@@ -220,6 +220,63 @@ void main() {
       check(sum.toDouble()).equals(4.5);
     });
 
+    test('xs:float preservation and promotion', () {
+      const f6 = XPathDouble(6.0, XPathType.float);
+      const f2 = XPathDouble(2.0, XPathType.float);
+      const d2 = XPathDouble(2.0);
+      final i2 = XPathInteger.fromInt(2);
+      final dec2 = XPathDecimal.fromInt(2);
+      final i6 = XPathInteger.fromInt(6);
+      final dec6 = XPathDecimal.fromInt(6);
+
+      for (final result in [
+        f6 + f2,
+        f6 + i2,
+        i6 + f2,
+        f6 + dec2,
+        dec6 + f2,
+        f6 - f2,
+        f6 - i2,
+        i6 - f2,
+        f6 - dec2,
+        dec6 - f2,
+        f6 * f2,
+        f6 * i2,
+        i6 * f2,
+        f6 * dec2,
+        dec6 * f2,
+        f6 / f2,
+        f6 / i2,
+        i6 / f2,
+        f6 / dec2,
+        dec6 / f2,
+        f6 % f2,
+        f6 % i2,
+        i6 % f2,
+        f6 % dec2,
+        dec6 % f2,
+      ]) {
+        check(result.type).equals(XPathType.float);
+      }
+
+      for (final result in [
+        f6 + d2,
+        d2 + f6,
+        f6 - d2,
+        f6 * d2,
+        f6 / d2,
+        f6 % d2,
+      ]) {
+        check(result.type).equals(XPathType.double);
+      }
+
+      final modZeroFloat =
+          const XPathDouble(-0.0, XPathType.float) %
+          const XPathDouble(-0.0, XPathType.float);
+      check(modZeroFloat.type).equals(XPathType.float);
+      check(modZeroFloat.toDouble().isNaN).isTrue;
+    });
+
     test('EBV', () {
       check(const XPathDouble(1.0).effectiveBooleanValue).isTrue;
       check(const XPathDouble(0.0).effectiveBooleanValue).isFalse;
@@ -313,11 +370,9 @@ void main() {
           .which(
             isXPathEvaluationException(errorCode: XPathErrorCode.FOAR0001),
           );
-      check(() => const XPathDouble(10.0) % const XPathDouble(0.0))
-          .throws<XPathEvaluationException>()
-          .which(
-            isXPathEvaluationException(errorCode: XPathErrorCode.FOAR0001),
-          );
+      final modZero = const XPathDouble(10.0) % const XPathDouble(0.0);
+      check(modZero).isA<XPathDouble>();
+      check(modZero.toDouble().isNaN).isTrue;
     });
 
     test('cross-type idiv and mod on XPathDecimal', () {

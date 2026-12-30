@@ -23,6 +23,7 @@ import '../xdm/functions/array.dart';
 import '../xdm/functions/map.dart';
 import '../xdm/item.dart';
 import '../xdm/sequence.dart';
+import '../xdm/types.dart';
 
 /// https://www.w3.org/TR/xpath-functions-31/#func-empty
 final fnEmpty = XPathFunctionItem.fn1(
@@ -575,10 +576,13 @@ final fnAvg = XPathFunctionItem.fn1(XmlName('fn:avg'), (context, arg) {
 
 /// https://www.w3.org/TR/xpath-functions-31/#func-max
 final fnMax = XPathFunctionItem.overloaded(XmlName('fn:max'), {
-  1: XPathFunctionItem.fn1(XmlName('fn:max'), (context, arg) => _evalMax(arg)),
+  1: XPathFunctionItem.fn1(
+    XmlName('fn:max'),
+    (context, arg) => _evalMinMax(arg, isMax: true),
+  ),
   2: XPathFunctionItem.fn2(
     XmlName('fn:max'),
-    (context, arg, collation) => _evalMax(arg),
+    (context, arg, collation) => _evalMinMax(arg, isMax: true),
   ),
 });
 
@@ -617,50 +621,62 @@ List<XPathAtomic> _prepareMinMax(XPathSequence arg) {
   return items;
 }
 
-XPathSequence _evalMax(XPathSequence arg) {
+XPathSequence _evalMinMax(XPathSequence arg, {required bool isMax}) {
   final items = _prepareMinMax(arg);
   if (items.isEmpty) return XPathSequence.empty;
+  XPathType? commonNumericType;
+  var hasString = false;
+  var hasNaN = false;
   for (final item in items) {
-    if (item is XPathDouble && item.value.isNaN) {
-      return const XPathSequence.single(XPathDouble.nan);
+    if (item is XPathDouble) {
+      if (item.type == xsDouble) {
+        commonNumericType = xsDouble;
+      } else {
+        commonNumericType ??= xsFloat;
+      }
+      if (item.value.isNaN) hasNaN = true;
+    } else if (item is XPathString) {
+      hasString = true;
     }
   }
-  var max = items.first;
+  if (hasNaN) {
+    return XPathSequence.single(
+      commonNumericType == xsFloat
+          ? const XPathDouble(double.nan, xsFloat)
+          : XPathDouble.nan,
+    );
+  }
+  var best = items.first;
   for (var i = 1; i < items.length; i++) {
     final item = items[i];
-    if (item.compareTo(max) > 0) {
-      max = item;
+    final cmp = item.compareTo(best);
+    if (isMax ? cmp > 0 : cmp < 0) {
+      best = item;
     }
   }
-  return XPathSequence.single(max);
+  if (best is XPathNumeric &&
+      commonNumericType != null &&
+      best.type != commonNumericType) {
+    best = commonNumericType == xsFloat
+        ? XPathDouble(roundToFloat(best.toDouble()), xsFloat)
+        : XPathDouble(best.toDouble());
+  } else if (best is XPathAnyUri && hasString) {
+    best = XPathString(best.value);
+  }
+  return XPathSequence.single(best);
 }
 
 /// https://www.w3.org/TR/xpath-functions-31/#func-min
 final fnMin = XPathFunctionItem.overloaded(XmlName('fn:min'), {
-  1: XPathFunctionItem.fn1(XmlName('fn:min'), (context, arg) => _evalMin(arg)),
+  1: XPathFunctionItem.fn1(
+    XmlName('fn:min'),
+    (context, arg) => _evalMinMax(arg, isMax: false),
+  ),
   2: XPathFunctionItem.fn2(
     XmlName('fn:min'),
-    (context, arg, collation) => _evalMin(arg),
+    (context, arg, collation) => _evalMinMax(arg, isMax: false),
   ),
 });
-
-XPathSequence _evalMin(XPathSequence arg) {
-  final items = _prepareMinMax(arg);
-  if (items.isEmpty) return XPathSequence.empty;
-  for (final item in items) {
-    if (item is XPathDouble && item.value.isNaN) {
-      return const XPathSequence.single(XPathDouble.nan);
-    }
-  }
-  var min = items.first;
-  for (var i = 1; i < items.length; i++) {
-    final item = items[i];
-    if (item.compareTo(min) < 0) {
-      min = item;
-    }
-  }
-  return XPathSequence.single(min);
-}
 
 /// https://www.w3.org/TR/xpath-functions-31/#func-sum
 final fnSum = XPathFunctionItem.overloaded(XmlName('fn:sum'), {

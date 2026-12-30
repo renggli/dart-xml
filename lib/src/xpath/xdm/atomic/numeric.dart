@@ -20,6 +20,13 @@ double roundToFloat(double value) {
   return _float32Holder[0];
 }
 
+double _asFloating(double value, XPathType type) =>
+    type == xsFloat ? roundToFloat(value) : value;
+
+XPathDouble _floatOrDouble(double result, XPathType type) => type == xsFloat
+    ? XPathDouble(roundToFloat(result), xsFloat)
+    : XPathDouble(result);
+
 /// Sealed base class for all XDM numeric atomic values.
 sealed class XPathNumeric extends XPathAtomic {
   /// Creates a numeric atomic value.
@@ -138,28 +145,40 @@ final class XPathInteger extends XPathNumeric {
   XPathNumeric operator +(XPathNumeric other) => switch (other) {
     final XPathInteger i => XPathInteger(value + i.value),
     final XPathDecimal d => toDecimal() + d,
-    final XPathDouble d => XPathDouble(toDouble() + d.value),
+    final XPathDouble d => _floatOrDouble(
+      _asFloating(toDouble(), d.type) + d.value,
+      d.type,
+    ),
   };
 
   @override
   XPathNumeric operator -(XPathNumeric other) => switch (other) {
     final XPathInteger i => XPathInteger(value - i.value),
     final XPathDecimal d => toDecimal() - d,
-    final XPathDouble d => XPathDouble(toDouble() - d.value),
+    final XPathDouble d => _floatOrDouble(
+      _asFloating(toDouble(), d.type) - d.value,
+      d.type,
+    ),
   };
 
   @override
   XPathNumeric operator *(XPathNumeric other) => switch (other) {
     final XPathInteger i => XPathInteger(value * i.value),
     final XPathDecimal d => toDecimal() * d,
-    final XPathDouble d => XPathDouble(toDouble() * d.value),
+    final XPathDouble d => _floatOrDouble(
+      _asFloating(toDouble(), d.type) * d.value,
+      d.type,
+    ),
   };
 
   @override
   XPathNumeric operator /(XPathNumeric other) => switch (other) {
     final XPathInteger i => toDecimal() / i.toDecimal(),
     final XPathDecimal d => toDecimal() / d,
-    final XPathDouble d => XPathDouble(toDouble() / d.value),
+    final XPathDouble d => _floatOrDouble(
+      _asFloating(toDouble(), d.type) / d.value,
+      d.type,
+    ),
   };
 
   @override
@@ -198,7 +217,10 @@ final class XPathInteger extends XPathNumeric {
             )
           : XPathInteger(value.remainder(i.value)),
     final XPathDecimal d => toDecimal() % d,
-    final XPathDouble d => XPathDouble(toDouble().remainder(d.value)),
+    final XPathDouble d => _floatOrDouble(
+      _asFloating(toDouble(), d.type).remainder(d.value),
+      d.type,
+    ),
   };
 
   @override
@@ -397,7 +419,10 @@ final class XPathDecimal extends XPathNumeric {
   XPathNumeric operator +(XPathNumeric other) => switch (other) {
     final XPathInteger i => this + i.toDecimal(),
     final XPathDecimal d => _addDecimal(d),
-    final XPathDouble d => XPathDouble(toDouble() + d.value),
+    final XPathDouble d => _floatOrDouble(
+      _asFloating(toDouble(), d.type) + d.value,
+      d.type,
+    ),
   };
 
   XPathDecimal _addDecimal(XPathDecimal other) {
@@ -414,7 +439,10 @@ final class XPathDecimal extends XPathNumeric {
   XPathNumeric operator -(XPathNumeric other) => switch (other) {
     final XPathInteger i => this - i.toDecimal(),
     final XPathDecimal d => _subDecimal(d),
-    final XPathDouble d => XPathDouble(toDouble() - d.value),
+    final XPathDouble d => _floatOrDouble(
+      _asFloating(toDouble(), d.type) - d.value,
+      d.type,
+    ),
   };
 
   XPathDecimal _subDecimal(XPathDecimal other) {
@@ -434,14 +462,20 @@ final class XPathDecimal extends XPathNumeric {
       unscaledValue * d.unscaledValue,
       scale + d.scale,
     ),
-    final XPathDouble d => XPathDouble(toDouble() * d.value),
+    final XPathDouble d => _floatOrDouble(
+      _asFloating(toDouble(), d.type) * d.value,
+      d.type,
+    ),
   };
 
   @override
   XPathNumeric operator /(XPathNumeric other) => switch (other) {
     final XPathInteger i => this / i.toDecimal(),
     final XPathDecimal d => _divDecimal(d),
-    final XPathDouble d => XPathDouble(toDouble() / d.value),
+    final XPathDouble d => _floatOrDouble(
+      _asFloating(toDouble(), d.type) / d.value,
+      d.type,
+    ),
   };
 
   XPathDecimal _divDecimal(XPathDecimal other) {
@@ -501,7 +535,10 @@ final class XPathDecimal extends XPathNumeric {
   XPathNumeric operator %(XPathNumeric other) => switch (other) {
     final XPathInteger i => this % i.toDecimal(),
     final XPathDecimal d => _modDecimal(d),
-    final XPathDouble d => XPathDouble(toDouble() % d.value),
+    final XPathDouble d => _floatOrDouble(
+      _asFloating(toDouble(), d.type).remainder(d.value),
+      d.type,
+    ),
   };
 
   XPathDecimal _modDecimal(XPathDecimal other) {
@@ -687,21 +724,46 @@ final class XPathDouble extends XPathNumeric {
     return XPathDecimal.parse(value.toString());
   }
 
-  @override
-  XPathNumeric operator +(XPathNumeric other) =>
-      XPathDouble(value + other.toDouble());
+  XPathType _resultType(XPathNumeric other) =>
+      type == xsFloat && (other is! XPathDouble || other.type == xsFloat)
+      ? xsFloat
+      : xsDouble;
 
   @override
-  XPathNumeric operator -(XPathNumeric other) =>
-      XPathDouble(value - other.toDouble());
+  XPathNumeric operator +(XPathNumeric other) {
+    final resultType = _resultType(other);
+    return _floatOrDouble(
+      value + _asFloating(other.toDouble(), resultType),
+      resultType,
+    );
+  }
 
   @override
-  XPathNumeric operator *(XPathNumeric other) =>
-      XPathDouble(value * other.toDouble());
+  XPathNumeric operator -(XPathNumeric other) {
+    final resultType = _resultType(other);
+    return _floatOrDouble(
+      value - _asFloating(other.toDouble(), resultType),
+      resultType,
+    );
+  }
 
   @override
-  XPathNumeric operator /(XPathNumeric other) =>
-      XPathDouble(value / other.toDouble());
+  XPathNumeric operator *(XPathNumeric other) {
+    final resultType = _resultType(other);
+    return _floatOrDouble(
+      value * _asFloating(other.toDouble(), resultType),
+      resultType,
+    );
+  }
+
+  @override
+  XPathNumeric operator /(XPathNumeric other) {
+    final resultType = _resultType(other);
+    return _floatOrDouble(
+      value / _asFloating(other.toDouble(), resultType),
+      resultType,
+    );
+  }
 
   @override
   XPathInteger idiv(XPathNumeric other) {
@@ -735,14 +797,11 @@ final class XPathDouble extends XPathNumeric {
 
   @override
   XPathNumeric operator %(XPathNumeric other) {
-    final otherD = other.toDouble();
-    if (otherD == 0.0) {
-      throw XPathEvaluationException(
-        XPathErrorCode.FOAR0001,
-        'Division by zero in mod',
-      );
-    }
-    return XPathDouble(value.remainder(otherD));
+    final resultType = _resultType(other);
+    return _floatOrDouble(
+      value.remainder(_asFloating(other.toDouble(), resultType)),
+      resultType,
+    );
   }
 
   @override
