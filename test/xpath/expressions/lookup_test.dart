@@ -48,8 +48,22 @@ void main() {
     test('array ? *', () {
       expectEvaluate(xml, '[4, 5, 6] ! ?*', [4, 5, 6]);
     });
-    test('array index out of bounds', () {
-      expectEvaluate(xml, '[4, 5, 6] ! ?4', isEmpty);
+    test('array index out of bounds throws FOAY0001', () {
+      for (final expr in [
+        '[4, 5, 6] ! ?4',
+        '[4, 5, 6] ! ?0',
+        '[4, 5, 6]?0',
+        '[4, 5, 6]?4',
+        '[4, 5, 6]?99999999999999999999999999',
+        '[]?1',
+      ]) {
+        check(
+          because: expr,
+          () => xml.xpathEvaluate(expr),
+        ).throws<XPathEvaluationException>().which(
+          isXPathEvaluationException(errorCode: XPathErrorCode.FOAY0001),
+        );
+      }
     });
     test('map ? NCName', () {
       expectEvaluate(xml, 'map {"a": 1, "b": 2} ! ?a', [1]);
@@ -132,15 +146,18 @@ void main() {
             ),
           );
     });
-    test('array lookup with non-numeric key throws XPTY0004', () {
-      check(() => xml.xpathEvaluate('[1, 2]?("a")'))
-          .throws<XPathEvaluationException>()
-          .which(
-            isXPathEvaluationException(
-              errorCode: XPathErrorCode.XPTY0004,
-              message: 'Array lookup key must be an integer',
-            ),
-          );
+    test('array lookup with non-integer key throws XPTY0004', () {
+      for (final expr in ['[1, 2]?("a")', '[1, 2]?(1.0)', '[1, 2] ! ?(1.0)']) {
+        check(
+          because: expr,
+          () => xml.xpathEvaluate(expr),
+        ).throws<XPathEvaluationException>().which(
+          isXPathEvaluationException(
+            errorCode: XPathErrorCode.XPTY0004,
+            message: 'Array lookup key must be an integer',
+          ),
+        );
+      }
     });
   });
 }

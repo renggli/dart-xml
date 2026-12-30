@@ -95,15 +95,18 @@ Iterable<XPathItem> _lookupMapKey(XPathMap map, XPathItem key) {
 
 Iterable<XPathItem> _lookupArrayKey(XPathArray array, XPathItem key) {
   final atomicKey = key.atomize();
-  if (atomicKey is! XPathNumeric) {
+  if (atomicKey is! XPathInteger) {
     throw XPathEvaluationException(
       XPathErrorCode.XPTY0004,
       'Array lookup key must be an integer, got ${atomicKey.type}',
     );
   }
-  final index = atomicKey.toBigInt().toInt();
-  if (index < 1 || index > array.length) {
-    return const [];
+  if (atomicKey.value < BigInt.one ||
+      atomicKey.value > BigInt.from(array.length)) {
+    throw XPathEvaluationException(
+      XPathErrorCode.FOAY0001,
+      'Array index out of bounds: ${atomicKey.value} (length: ${array.length})',
+    );
   }
-  return array[index - 1];
+  return array[atomicKey.asInt - 1];
 }
