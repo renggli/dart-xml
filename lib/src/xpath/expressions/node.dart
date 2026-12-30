@@ -7,6 +7,8 @@ import '../../xml/nodes/namespace.dart';
 import '../../xml/nodes/node.dart';
 import '../../xml/nodes/processing.dart';
 import '../../xml/nodes/text.dart';
+import '../../xml/utils/name_parser.dart';
+import '../evaluation/namespaces.dart';
 import '../xdm/item.dart';
 import '../xdm/types.dart';
 import 'axis.dart';
@@ -51,15 +53,10 @@ class NamespaceNodeTypeTest extends NodeTest {
   bool matches(XmlNode node) => node is XmlNamespace;
 }
 
-const _xsPrefix = 'xs:';
-const _xsBracedPrefix = 'Q{http://www.w3.org/2001/XMLSchema}';
-
 String? _xsTypeLocalName(String typeName) {
-  if (typeName.startsWith(_xsPrefix)) {
-    return typeName.substring(_xsPrefix.length);
-  }
-  if (typeName.startsWith(_xsBracedPrefix)) {
-    return typeName.substring(_xsBracedPrefix.length);
+  final (:prefix, :local, :uri) = parseEQNameParts(typeName);
+  if (uri == xpathXsNamespace || (uri == null && prefix == 'xs')) {
+    return local;
   }
   return null;
 }
