@@ -36,7 +36,7 @@ XPathSequence _evalFormatNumber(
     'fn:format-number',
     'picture',
   );
-  final format = _resolveDecimalFormat(context, decimalFormatName);
+  final format = _resolveDecimalFormat(context, decimalFormatName)..validate();
   final pictures = pictureString.split(format.patternSeparator);
   if (pictures.length > 2) {
     throw _invalidPicture(pictureString, 'more than one pattern separator');
@@ -121,6 +121,8 @@ XPathEvaluationException _invalidPicture(String picture, String reason) =>
     XPathEvaluationException(XPathErrorCode.FODF1310, '$reason: $picture');
 
 final _ten = BigInt.from(10);
+final _leadingZerosPattern = RegExp('^0+');
+final _trailingZerosPattern = RegExp(r'0+$');
 
 int _countRune(List<int> runes, int target) {
   var count = 0;
@@ -368,7 +370,10 @@ String _formatNumber(
     return '$prefix${format.infinity}${picture.suffix}';
   }
 
-  final decimal = XPathDecimal.parse(adjusted.stringValue);
+  final decimal = switch (adjusted) {
+    XPathInteger() || XPathDecimal() => adjusted.toDecimal(),
+    XPathDouble() => XPathDecimal.parse(adjusted.stringValue),
+  };
   final digits = decimal.unscaledValue.abs();
   var scale = decimal.scale;
   var exponent = 0;
@@ -386,11 +391,11 @@ String _formatNumber(
   final point = rounded.length - picture.maxFractionSize;
   final integer = rounded
       .substring(0, point)
-      .replaceFirst(RegExp('^0+'), '')
+      .replaceFirst(_leadingZerosPattern, '')
       .padLeft(picture.minIntegerSize, '0');
   final fraction = rounded
       .substring(point)
-      .replaceFirst(RegExp(r'0+$'), '')
+      .replaceFirst(_trailingZerosPattern, '')
       .padRight(picture.minFractionSize, '0');
 
   final zero = format.zeroDigit.runes.single;

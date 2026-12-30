@@ -55,4 +55,59 @@ final class XPathDecimalFormat {
 
   /// The pattern-separator sign separating positive and negative sub-pictures (default `;`).
   final String patternSeparator;
+
+  /// Validates that all single-character properties contain exactly one
+  /// Unicode code point.
+  void validate() {
+    _requireSingleChar(decimalSeparator, 'decimalSeparator');
+    _requireSingleChar(groupingSeparator, 'groupingSeparator');
+    _requireSingleChar(exponentSeparator, 'exponentSeparator');
+    _requireSingleChar(minusSign, 'minusSign');
+    _requireSingleChar(percent, 'percent');
+    _requireSingleChar(perMille, 'perMille');
+    _requireSingleChar(zeroDigit, 'zeroDigit');
+    _requireSingleChar(digit, 'digit');
+    _requireSingleChar(patternSeparator, 'patternSeparator');
+  }
+
+  static void _requireSingleChar(String value, String name) {
+    if (value.runes.length != 1) {
+      throw ArgumentError.value(
+        value,
+        name,
+        'Must be a single Unicode character',
+      );
+    }
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is XPathDecimalFormat &&
+          decimalSeparator == other.decimalSeparator &&
+          groupingSeparator == other.groupingSeparator &&
+          exponentSeparator == other.exponentSeparator &&
+          infinity == other.infinity &&
+          minusSign == other.minusSign &&
+          nan == other.nan &&
+          percent == other.percent &&
+          perMille == other.perMille &&
+          zeroDigit == other.zeroDigit &&
+          digit == other.digit &&
+          patternSeparator == other.patternSeparator;
+
+  @override
+  int get hashCode => Object.hash(
+    decimalSeparator,
+    groupingSeparator,
+    exponentSeparator,
+    infinity,
+    minusSign,
+    nan,
+    percent,
+    perMille,
+    zeroDigit,
+    digit,
+    patternSeparator,
+  );
 }
