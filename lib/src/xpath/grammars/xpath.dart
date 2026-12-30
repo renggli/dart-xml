@@ -1009,8 +1009,7 @@ class XPathGrammar {
         token(')'),
       ).map4((_, _, arg, _) {
         if (arg == null) return const AttributeTypeTest();
-        if (arg.$2 == null) return AttributeTypeTest(nameTest: arg.$1);
-        _unimplemented('AttributeTest with TypeName', arg.$2);
+        return AttributeTypeTest(nameTest: arg.$1, typeName: arg.$2?.$2);
       });
 
   // https://www.w3.org/TR/xpath-31/#doc-xpath31-AttribNameOrWildcard
@@ -1038,13 +1037,16 @@ class XPathGrammar {
         token('('),
         seq2(
           ref0(elementNameOrWildcard),
-          seq2(token(','), ref0(typeName)).optional(),
+          seq3(token(','), ref0(typeName), token('?').optional()).optional(),
         ).optional(),
         token(')'),
       ).map4((_, _, arg, _) {
         if (arg == null) return const ElementTypeTest();
-        if (arg.$2 == null) return ElementTypeTest(nameTest: arg.$1);
-        _unimplemented('ElementTest with TypeName', arg.$2);
+        return ElementTypeTest(
+          nameTest: arg.$1,
+          typeName: arg.$2?.$2,
+          nillable: arg.$2?.$3 != null,
+        );
       });
 
   // https://www.w3.org/TR/xpath-31/#doc-xpath31-ElementNameOrWildcard

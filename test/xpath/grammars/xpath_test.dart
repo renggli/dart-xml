@@ -166,12 +166,24 @@ void main() {
     }
   });
 
-  group('unimplemented', () {
+  group('kind tests with TypeName', () {
     final expressions = [
-      'document-node(schema-element(foo))',
-      'attribute(foo, xs:integer)',
-      'element(foo, xs:integer)',
+      'element(foo, xs:untyped)',
+      'element(foo, xs:integer?)',
+      'element(*, xs:anyType)',
+      'attribute(foo, xs:untypedAtomic)',
+      'attribute(*, xs:integer)',
     ];
+    for (final expression in expressions) {
+      test(expression, () {
+        final result = parser.parse(expression);
+        check(result.value).isA<XPathExpression>();
+      });
+    }
+  });
+
+  group('unimplemented', () {
+    final expressions = ['document-node(schema-element(foo))'];
     for (final expression in expressions) {
       test(expression, () {
         check(() => parser.parse(expression)).throws<UnimplementedError>();

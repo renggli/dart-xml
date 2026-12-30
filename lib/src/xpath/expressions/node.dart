@@ -51,26 +51,61 @@ class NamespaceNodeTypeTest extends NodeTest {
   bool matches(XmlNode node) => node is XmlNamespace;
 }
 
+const _xsPrefix = 'xs:';
+const _xsBracedPrefix = 'Q{http://www.w3.org/2001/XMLSchema}';
+
+String? _xsTypeLocalName(String typeName) {
+  if (typeName.startsWith(_xsPrefix)) {
+    return typeName.substring(_xsPrefix.length);
+  }
+  if (typeName.startsWith(_xsBracedPrefix)) {
+    return typeName.substring(_xsBracedPrefix.length);
+  }
+  return null;
+}
+
 /// `element()` matches any element node.
 class ElementTypeTest extends NodeTest {
-  const new({this.nameTest});
+  const new({this.nameTest, this.typeName, this.nillable = false});
 
   final NameTest? nameTest;
+  final String? typeName;
+  final bool nillable;
 
   @override
-  bool matches(XmlNode node) =>
-      node is XmlElement && (nameTest == null || nameTest!.matchesName(node));
+  bool matches(XmlNode node) {
+    if (node is! XmlElement ||
+        (nameTest != null && !nameTest!.matchesName(node))) {
+      return false;
+    }
+    final type = typeName;
+    if (type == null) return true;
+    final local = _xsTypeLocalName(type);
+    return local == 'untyped' || local == 'anyType';
+  }
 }
 
 /// `attribute()` matches any attribute node.
 class AttributeTypeTest extends NodeTest {
-  const new({this.nameTest});
+  const new({this.nameTest, this.typeName});
 
   final NameTest? nameTest;
+  final String? typeName;
 
   @override
-  bool matches(XmlNode node) =>
-      node is XmlAttribute && (nameTest == null || nameTest!.matchesName(node));
+  bool matches(XmlNode node) {
+    if (node is! XmlAttribute ||
+        (nameTest != null && !nameTest!.matchesName(node))) {
+      return false;
+    }
+    final type = typeName;
+    if (type == null) return true;
+    final local = _xsTypeLocalName(type);
+    return local == 'untypedAtomic' ||
+        local == 'anyAtomicType' ||
+        local == 'anySimpleType' ||
+        local == 'anyType';
+  }
 }
 
 /// `document-node()` matches any document node.

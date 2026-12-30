@@ -75,6 +75,50 @@ void main() {
   test('element(e1)', () {
     expectXPath(current, 'element(e1)', ['<e1 a="1"/>']);
   });
+  test('element with TypeName', () {
+    final elem = current.findElements('e1').first;
+    check(const ElementTypeTest(typeName: 'xs:untyped').matches(elem)).isTrue;
+    check(const ElementTypeTest(typeName: 'xs:anyType').matches(elem)).isTrue;
+    check(
+      const ElementTypeTest(
+        typeName: 'Q{http://www.w3.org/2001/XMLSchema}untyped',
+      ).matches(elem),
+    ).isTrue;
+    check(
+      const ElementTypeTest(typeName: 'xs:int', nillable: true).matches(elem),
+    ).isFalse;
+    check(const ElementTypeTest(typeName: 'other:untyped').matches(elem))
+        .isFalse;
+    check(current.xpathEvaluate('e1 instance of element(e1, xs:untyped)'))
+        .isXPathSequence([true]);
+    check(current.xpathEvaluate('e1 instance of element(*, xs:int?)'))
+        .isXPathSequence([false]);
+  });
+  test('attribute with TypeName', () {
+    final attr = current.findElements('e1').first.attributes.first;
+    check(const AttributeTypeTest(typeName: 'xs:untypedAtomic').matches(attr))
+        .isTrue;
+    check(const AttributeTypeTest(typeName: 'xs:anyAtomicType').matches(attr))
+        .isTrue;
+    check(const AttributeTypeTest(typeName: 'xs:anySimpleType').matches(attr))
+        .isTrue;
+    check(const AttributeTypeTest(typeName: 'xs:anyType').matches(attr)).isTrue;
+    check(
+      const AttributeTypeTest(
+        typeName: 'Q{http://www.w3.org/2001/XMLSchema}untypedAtomic',
+      ).matches(attr),
+    ).isTrue;
+    check(const AttributeTypeTest(typeName: 'xs:integer').matches(attr))
+        .isFalse;
+    check(
+      const AttributeTypeTest(typeName: 'other:untypedAtomic').matches(attr),
+    ).isFalse;
+    check(
+      current.xpathEvaluate('e1/@a instance of attribute(a, xs:untypedAtomic)'),
+    ).isXPathSequence([true]);
+    check(current.xpathEvaluate('e1/@a instance of attribute(*, xs:integer)'))
+        .isXPathSequence([false]);
+  });
   test('element(ns2:e3)', () {
     expectXPath(current, 'element(ns2:e3)', ['<ns2:e3/>']);
   });
