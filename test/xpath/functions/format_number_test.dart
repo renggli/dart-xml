@@ -78,6 +78,8 @@ void main() {
       (-5, '(0)', '-(5)'),
       (1, 'a0b', 'a1b'),
       (1, 'e0e', 'e1e'),
+      (1, '0e', '1e'),
+      (1234, ',000', '1,234'),
     ]);
   });
 
@@ -229,6 +231,19 @@ void main() {
     ).isXPathSequence([
       '\u{104A1}\u{104A2}\u{104A3}\u{104A4}\u{1ADB0}\u{104A5}',
     ]);
+    check(
+      fnFormatNumber(customContext, [
+        seq(1234.5),
+        seq(
+          '\u{1F4B0}\u{104A0}\u{1ADB1}\u{104A0}\u{104A0}\u{104A0}'
+          '\u{1ADB0}\u{104A0}\u{1F30D}',
+        ),
+        seq('a:test'),
+      ]),
+    ).isXPathSequence([
+      '\u{1F4B0}\u{104A1}\u{1ADB1}\u{104A2}\u{104A3}\u{104A4}'
+          '\u{1ADB0}\u{104A5}\u{1F30D}',
+    ]);
     check(() => fnFormatNumber(customContext, [seq(1), seq('0.0')]))
         .throws<XPathEvaluationException>()
         .which(isXPathEvaluationException(errorCode: XPathErrorCode.FODF1310));
@@ -248,9 +263,13 @@ void main() {
       '0x0',
       '0,,0',
       '0,',
+      '#,',
+      '#,.0',
+      ',.0',
       '0,.0',
       '0.,0',
       '0.0,,0',
+      '0.00,,',
       '0#',
       '0.#0',
       '0e0%',

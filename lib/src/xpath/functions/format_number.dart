@@ -1,4 +1,7 @@
+import 'package:petitparser/petitparser.dart';
+
 import '../../xml/exceptions/parser_exception.dart';
+import '../../xml/utils/cache.dart';
 import '../../xml/utils/name.dart';
 import '../evaluation/context.dart';
 import '../evaluation/decimal_format.dart';
@@ -37,13 +40,8 @@ XPathSequence _evalFormatNumber(
     'picture',
   );
   final format = _resolveDecimalFormat(context, decimalFormatName)..validate();
-  final pictures = pictureString.split(format.patternSeparator);
-  if (pictures.length > 2) {
-    throw _invalidPicture(pictureString, 'more than one pattern separator');
-  }
-  final subPictures = [
-    for (final part in pictures) _SubPicture.parse(part, format),
-  ];
+  final subPictures =
+      _parsedNumberPictureCache[(format: format, picture: pictureString)];
   return XPathSequence.single(
     XPathString(_formatNumber(number, subPictures, format)),
   );
@@ -124,36 +122,328 @@ final _ten = BigInt.from(10);
 final _leadingZerosPattern = RegExp('^0+');
 final _trailingZerosPattern = RegExp(r'0+$');
 
-int _countRune(List<int> runes, int target) {
+class _CodePointRangePredicate extends CharacterPredicate {
+  const new(this.min, this.max);
+
+  final int min;
+  final int max;
+
+  @override
+  bool test(int value) => value >= min && value <= max;
+
+  @override
+  bool isEqualTo(CharacterPredicate other) =>
+      other is _CodePointRangePredicate && min == other.min && max == other.max;
+
+  @override
+  int get equalHash => Object.hash(super.equalHash, min, max);
+}
+
+class _PassiveCharPredicate extends CharacterPredicate {
+  const new(
+    this.zero,
+    this.digit,
+    this.decimalSep,
+    this.groupingSep,
+    this.patternSep,
+  );
+
+  final int zero;
+  final int digit;
+  final int decimalSep;
+  final int groupingSep;
+  final int patternSep;
+
+  @override
+  bool test(int value) =>
+      !(value >= zero && value <= zero + 9) &&
+      value != digit &&
+      value != decimalSep &&
+      value != groupingSep &&
+      value != patternSep;
+
+  @override
+  bool isEqualTo(CharacterPredicate other) =>
+      other is _PassiveCharPredicate &&
+      zero == other.zero &&
+      digit == other.digit &&
+      decimalSep == other.decimalSep &&
+      groupingSep == other.groupingSep &&
+      patternSep == other.patternSep;
+
+  @override
+  int get equalHash => Object.hash(
+    super.equalHash,
+    zero,
+    digit,
+    decimalSep,
+    groupingSep,
+    patternSep,
+  );
+}
+
+int _countRune(String text, int target) {
   var count = 0;
-  for (final rune in runes) {
+  for (final rune in text.runes) {
     if (rune == target) count++;
   }
   return count;
 }
 
-List<int> _indicesOf(List<int> runes, int target) => [
-  for (var i = 0; i < runes.length; i++)
-    if (runes[i] == target) i,
-];
+typedef _DigitRun = SeparatedList<String, String?>;
 
-List<List<int>> _splitRunes(List<int> runes, int separator) {
-  final parts = <List<int>>[];
-  var start = 0;
-  for (var i = 0; i < runes.length; i++) {
-    if (runes[i] == separator) {
-      parts.add(runes.sublist(start, i));
-      start = i + 1;
-    }
+final class _IntegerPattern {
+  const new({
+    required this.leadingSeparator,
+    required this.optionalRun,
+    required this.middleSeparator,
+    required this.mandatoryRun,
+  });
+
+  final String? leadingSeparator;
+  final _DigitRun? optionalRun;
+  final String? middleSeparator;
+  final _DigitRun? mandatoryRun;
+
+  int get optionalCount => optionalRun?.elements.length ?? 0;
+  int get mandatoryCount => mandatoryRun?.elements.length ?? 0;
+  int get digitCount => optionalCount + mandatoryCount;
+
+  String? Function(int) grouping(String groupingSeparator) {
+    final mandCount = mandatoryCount;
+    final optCount = optionalCount;
+    final total = optCount + mandCount;
+    final separators = <(int, String)>[
+      if (leadingSeparator != null) (total, groupingSeparator),
+      if (optionalRun case final opt?)
+        for (var i = 0; i < opt.separators.length; i++)
+          if (opt.separators[i] != null)
+            ((optCount - 1 - i) + mandCount, groupingSeparator),
+      if (middleSeparator != null) (mandCount, groupingSeparator),
+      if (mandatoryRun case final mand?)
+        for (var i = 0; i < mand.separators.length; i++)
+          if (mand.separators[i] != null)
+            (mandCount - 1 - i, groupingSeparator),
+    ];
+    return groupingSeparatorAt(separators, total);
   }
-  parts.add(runes.sublist(start));
-  return parts;
+}
+
+final class _FractionPattern {
+  const new({
+    required this.mandatoryRun,
+    required this.middleSeparator,
+    required this.optionalRun,
+  });
+
+  final _DigitRun? mandatoryRun;
+  final String? middleSeparator;
+  final _DigitRun? optionalRun;
+
+  int get mandatoryCount => mandatoryRun?.elements.length ?? 0;
+  int get optionalCount => optionalRun?.elements.length ?? 0;
+  int get digitCount => mandatoryCount + optionalCount;
+
+  Set<int> grouping() {
+    final positions = <int>{};
+    var position = 0;
+    if (mandatoryRun case final mand?) {
+      for (var i = 0; i < mand.elements.length; i++) {
+        position++;
+        if (i < mand.separators.length && mand.separators[i] != null) {
+          positions.add(position);
+        }
+      }
+    }
+    if (middleSeparator != null) positions.add(position);
+    if (optionalRun case final opt?) {
+      for (var i = 0; i < opt.elements.length; i++) {
+        position++;
+        if (i < opt.separators.length && opt.separators[i] != null) {
+          positions.add(position);
+        }
+      }
+    }
+    return positions;
+  }
+}
+
+final _numberPictureParserCache =
+    XmlCache<XPathDecimalFormat, Parser<List<_SubPicture>>>(
+      _buildNumberPictureParser,
+      16,
+    );
+
+final _parsedNumberPictureCache =
+    XmlCache<({XPathDecimalFormat format, String picture}), List<_SubPicture>>(
+      (key) => _parseNumberPicture(key.picture, key.format),
+      64,
+    );
+
+Parser<List<_SubPicture>> _buildNumberPictureParser(XPathDecimalFormat format) {
+  format.validate();
+  final zero = format.zeroDigit.runes.single;
+  final digit = format.digit.runes.single;
+  final decimalSep = format.decimalSeparator.runes.single;
+  final groupingSep = format.groupingSeparator.runes.single;
+  final percent = format.percent.runes.single;
+  final perMille = format.perMille.runes.single;
+  final patternSep = format.patternSeparator.runes.single;
+
+  final mandatoryDigit = CharacterParser(
+    _CodePointRangePredicate(zero, zero + 9),
+    'digit expected',
+    unicode: true,
+  );
+  final optionalDigit = char(format.digit, unicode: true);
+  final decimalSepParser = char(format.decimalSeparator, unicode: true);
+  final groupingSepParser = char(format.groupingSeparator, unicode: true);
+  final exponentSepParser = char(format.exponentSeparator, unicode: true);
+  final patternSepParser = char(format.patternSeparator, unicode: true);
+  final passiveChar = CharacterParser(
+    _PassiveCharPredicate(zero, digit, decimalSep, groupingSep, patternSep),
+    'passive character expected',
+    unicode: true,
+  );
+
+  final optRun = optionalDigit.plusSeparated(groupingSepParser.optional());
+  final mandRun = mandatoryDigit.plusSeparated(groupingSepParser.optional());
+
+  final integerPart =
+      seq2(
+        groupingSepParser.optional(),
+        [
+          seq3(
+            optRun,
+            groupingSepParser.optional(),
+            mandRun,
+          ).map3((opt, sep, mand) => (opt: opt, sep: sep, mand: mand)),
+          optRun.map((opt) => (opt: opt, sep: null, mand: null)),
+          mandRun.map((mand) => (opt: null, sep: null, mand: mand)),
+        ].toChoiceParser(),
+      ).map2(
+        (leading, body) => _IntegerPattern(
+          leadingSeparator: leading,
+          optionalRun: body.opt,
+          middleSeparator: body.sep,
+          mandatoryRun: body.mand,
+        ),
+      );
+
+  final fractionPart =
+      seq2(
+        [
+          seq3(
+            mandRun,
+            groupingSepParser.optional(),
+            optRun,
+          ).map3((mand, sep, opt) => (mand: mand, sep: sep, opt: opt)),
+          mandRun.map((mand) => (mand: mand, sep: null, opt: null)),
+          optRun.map((opt) => (mand: null, sep: null, opt: opt)),
+        ].toChoiceParser(),
+        groupingSepParser.optional(),
+      ).map2(
+        (body, _) => _FractionPattern(
+          mandatoryRun: body.mand,
+          middleSeparator: body.sep,
+          optionalRun: body.opt,
+        ),
+      );
+
+  final exponentPart = seq2(
+    exponentSepParser,
+    mandatoryDigit.plusString(),
+  ).map2((_, digits) => digits.runes.length).optionalWith(0);
+
+  final subPicture =
+      seq5(
+            passiveChar.starString(),
+            integerPart.optional(),
+            seq2(
+              decimalSepParser,
+              fractionPart.optional(),
+            ).map2((_, fraction) => fraction).optional(),
+            exponentPart,
+            passiveChar.starString(),
+          )
+          .where((parts) {
+            final (prefix, integer, fraction, minExponentSize, suffix) = parts;
+            final hasDigitSign =
+                (integer?.digitCount ?? 0) + (fraction?.digitCount ?? 0) > 0;
+            if (!hasDigitSign) return false;
+            final affixCount =
+                _countRune(prefix, percent) +
+                _countRune(suffix, percent) +
+                _countRune(prefix, perMille) +
+                _countRune(suffix, perMille);
+            if (affixCount > 1) return false;
+            if (minExponentSize > 0 && affixCount > 0) return false;
+            return true;
+          }, message: 'invalid sub-picture')
+          .map5((prefix, integer, fraction, minExponentSize, suffix) {
+            final percents =
+                _countRune(prefix, percent) + _countRune(suffix, percent);
+            final perMilles =
+                _countRune(prefix, perMille) + _countRune(suffix, perMille);
+            final scalingFactor = integer?.mandatoryCount ?? 0;
+            var minIntegerSize = scalingFactor;
+            var minFractionSize = fraction?.mandatoryCount ?? 0;
+            var maxFractionSize = fraction?.digitCount ?? 0;
+            if (minIntegerSize == 0 && maxFractionSize == 0) {
+              if (minExponentSize > 0) {
+                minFractionSize = maxFractionSize = 1;
+              } else {
+                minIntegerSize = 1;
+              }
+            }
+            if (minExponentSize > 0 &&
+                minIntegerSize == 0 &&
+                (integer?.optionalCount ?? 0) > 0) {
+              minIntegerSize = 1;
+            }
+            if (minIntegerSize == 0 && minFractionSize == 0) {
+              minFractionSize = 1;
+            }
+
+            return _SubPicture(
+              prefix: prefix,
+              suffix: suffix,
+              factor: percents > 0 ? 100 : (perMilles > 0 ? 1000 : 1),
+              integerGrouping: integer != null
+                  ? integer.grouping(format.groupingSeparator)
+                  : (_) => null,
+              fractionGrouping: fraction != null
+                  ? fraction.grouping()
+                  : const {},
+              scalingFactor: scalingFactor,
+              minIntegerSize: minIntegerSize,
+              minFractionSize: minFractionSize,
+              maxFractionSize: maxFractionSize,
+              minExponentSize: minExponentSize,
+            );
+          });
+
+  return subPicture
+      .repeatSeparated(patternSepParser, 1, 2)
+      .map((list) => list.elements)
+      .end();
+}
+
+List<_SubPicture> _parseNumberPicture(
+  String picture,
+  XPathDecimalFormat format,
+) {
+  final result = _numberPictureParserCache[format].parse(picture);
+  if (result is Failure) {
+    throw _invalidPicture(picture, result.message);
+  }
+  return result.value;
 }
 
 /// The variables derived from the analysis of a sub-picture, see
 /// https://www.w3.org/TR/xpath-functions-31/#analyzing-picture-string
 final class _SubPicture {
-  new({
+  const new({
     required this.prefix,
     required this.suffix,
     required this.factor,
@@ -165,107 +455,6 @@ final class _SubPicture {
     required this.maxFractionSize,
     required this.minExponentSize,
   });
-
-  factory parse(String picture, XPathDecimalFormat format) {
-    Never fail(String reason) => throw _invalidPicture(picture, reason);
-
-    final zero = format.zeroDigit.runes.single;
-    final digit = format.digit.runes.single;
-    final decimalSep = format.decimalSeparator.runes.single;
-    final groupingSep = format.groupingSeparator.runes.single;
-    final exponentSep = format.exponentSeparator.runes.single;
-    final percent = format.percent.runes.single;
-    final perMille = format.perMille.runes.single;
-
-    bool isDigit(int cp) => cp >= zero && cp <= zero + 9;
-    bool isDigitSign(int cp) => isDigit(cp) || cp == digit;
-    bool isActive(int cp) =>
-        isDigitSign(cp) || cp == decimalSep || cp == groupingSep;
-
-    final runes = picture.runes.toList();
-    final start = runes.indexWhere(isActive);
-    if (start < 0) fail('No digit');
-    final end = runes.lastIndexWhere(isActive) + 1;
-    final active = runes.sublist(start, end);
-
-    // Splits the part between the prefix and the suffix.
-    final exponents = [
-      for (var i = 1; i < active.length - 1; i++)
-        if (active[i] == exponentSep) i,
-    ];
-    if (exponents.length > 1) fail('More than one exponent separator');
-    final mantissa = exponents.isEmpty
-        ? active
-        : active.sublist(0, exponents.first);
-    final exponent = exponents.isEmpty
-        ? const <int>[]
-        : active.sublist(exponents.first + 1);
-    final decimalIndices = _indicesOf(mantissa, decimalSep);
-    if (decimalIndices.length > 1) fail('More than one decimal separator');
-    final integer = decimalIndices.isEmpty
-        ? mantissa
-        : mantissa.sublist(0, decimalIndices.first);
-    final fraction = decimalIndices.isEmpty
-        ? const <int>[]
-        : mantissa.sublist(decimalIndices.first + 1);
-
-    // Validates the picture.
-    final percents = _countRune(runes, percent);
-    final perMilles = _countRune(runes, perMille);
-    if (percents + perMilles > 1) fail('More than one percent or per-mille');
-    if (!mantissa.any(isDigitSign)) fail('No digit');
-    if (exponents.isNotEmpty) {
-      if (percents + perMilles > 0) fail('Exponent with percent or per-mille');
-      if (!exponent.every(isDigit)) fail('Invalid exponent');
-    }
-    if (!integer.every(isActive) || !fraction.every(isActive)) {
-      fail('Invalid character between digits');
-    }
-    if (_hasInvalidGrouping(integer, groupingSep, isInteger: true) ||
-        _hasInvalidGrouping(fraction, groupingSep, isInteger: false)) {
-      fail('Invalid grouping separator');
-    }
-    if (_hasInvalidOptionalDigit(integer, digit, isDigit, isInteger: true) ||
-        _hasInvalidOptionalDigit(fraction, digit, isDigit, isInteger: false)) {
-      fail('Invalid optional digit');
-    }
-
-    // Derives the sizes.
-    final scalingFactor = integer.where(isDigit).length;
-    var minIntegerSize = scalingFactor;
-    var minFractionSize = fraction.where(isDigit).length;
-    var maxFractionSize = fraction.where(isDigitSign).length;
-    if (minIntegerSize == 0 && maxFractionSize == 0) {
-      if (exponents.isNotEmpty) {
-        minFractionSize = maxFractionSize = 1;
-      } else {
-        minIntegerSize = 1;
-      }
-    }
-    if (exponents.isNotEmpty &&
-        minIntegerSize == 0 &&
-        integer.contains(digit)) {
-      minIntegerSize = 1;
-    }
-    if (minIntegerSize == 0 && minFractionSize == 0) minFractionSize = 1;
-
-    return _SubPicture(
-      prefix: String.fromCharCodes(runes.sublist(0, start)),
-      suffix: String.fromCharCodes(runes.sublist(end)),
-      factor: percents > 0 ? 100 : (perMilles > 0 ? 1000 : 1),
-      integerGrouping: _integerGrouping(
-        integer,
-        format.groupingSeparator,
-        groupingSep,
-      ),
-      fractionGrouping: _fractionGrouping(fraction, groupingSep),
-      scalingFactor: scalingFactor,
-      minIntegerSize: minIntegerSize,
-      minFractionSize: minFractionSize,
-      maxFractionSize: maxFractionSize,
-      minExponentSize: exponent.length,
-    );
-  }
 
   /// The literal text before and after the number.
   final String prefix, suffix;
@@ -286,65 +475,6 @@ final class _SubPicture {
 
   /// The minimal number of exponent digits, or 0 without an exponent.
   final int minExponentSize;
-}
-
-bool _hasInvalidGrouping(
-  List<int> runes,
-  int groupingSep, {
-  required bool isInteger,
-}) {
-  if (runes.isEmpty) return false;
-  if (isInteger ? runes.last == groupingSep : runes.first == groupingSep) {
-    return true;
-  }
-  for (var i = 1; i < runes.length; i++) {
-    if (runes[i] == groupingSep && runes[i - 1] == groupingSep) return true;
-  }
-  return false;
-}
-
-bool _hasInvalidOptionalDigit(
-  List<int> runes,
-  int optionalDigit,
-  bool Function(int) isDigit, {
-  required bool isInteger,
-}) {
-  var seen = false;
-  for (final rune in runes) {
-    if (isInteger ? isDigit(rune) : rune == optionalDigit) {
-      seen = true;
-    } else if (seen && (isInteger ? rune == optionalDigit : isDigit(rune))) {
-      return true;
-    }
-  }
-  return false;
-}
-
-String? Function(int) _integerGrouping(
-  List<int> integer,
-  String groupingSeparator,
-  int groupingSep,
-) {
-  final groups = _splitRunes(integer, groupingSep);
-  final separators = <(int, String)>[];
-  var digitSignCount = groups.first.length;
-  var position = 0;
-  for (final group in groups.skip(1).toList().reversed) {
-    position += group.length;
-    digitSignCount += group.length;
-    separators.add((position, groupingSeparator));
-  }
-  return groupingSeparatorAt(separators, digitSignCount);
-}
-
-Set<int> _fractionGrouping(List<int> fraction, int groupingSep) {
-  final positions = <int>{};
-  var position = 0;
-  for (final group in _splitRunes(fraction, groupingSep)) {
-    position += group.length;
-    positions.add(position);
-  }
-  return positions;
 }
 
 /// https://www.w3.org/TR/xpath-functions-31/#formatting-the-number
