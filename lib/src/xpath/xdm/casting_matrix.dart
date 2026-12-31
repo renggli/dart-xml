@@ -301,6 +301,12 @@ XPathAtomic castAtomic(XPathAtomic item, XPathType targetType) {
     );
   }
 
+  // xs:numeric is a union type: numbers are kept as they are, everything else
+  // is cast to xs:double, its first member type.
+  if (targetType == xsNumeric) {
+    return item is XPathNumeric ? item : castAtomic(item, xsDouble);
+  }
+
   final sourcePrimitive = primitiveCastingType(item.type);
   final targetPrimitive = primitiveCastingType(targetType);
 

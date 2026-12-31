@@ -2,7 +2,6 @@ import '../../xml/utils/name.dart';
 import '../exceptions/error_code.dart';
 import '../exceptions/evaluation_exception.dart';
 import '../xdm/atomic.dart';
-import '../xdm/atomic/numeric.dart';
 import '../xdm/atomic/string.dart';
 import '../xdm/casting_matrix.dart';
 import '../xdm/function_item.dart';
@@ -47,20 +46,9 @@ final xsDoubleConstructor = _atomicConstructor(XmlName('xs:double'), xsDouble);
 final xsFloatConstructor = _atomicConstructor(XmlName('xs:float'), xsFloat);
 
 /// https://www.w3.org/TR/xpath-functions-31/#func-numeric
-final xsNumericConstructor = XPathFunctionItem.overloaded(
+final xsNumericConstructor = _atomicConstructor(
   XmlName('xs:numeric'),
-  {
-    0: XPathFunctionItem.fn0(
-      XmlName('xs:numeric'),
-      (context) => XPathSequence.empty,
-    ),
-    1: XPathFunctionItem.fn1(XmlName('xs:numeric'), (context, arg) {
-      final value = arg.atomize().firstOrNull;
-      if (value == null) return XPathSequence.empty;
-      if (value is XPathNumeric) return XPathSequence.single(value);
-      return XPathSequence.single(castAtomic(value, xsDouble));
-    }),
-  },
+  xsNumeric,
 );
 
 /// https://www.w3.org/TR/xpath-functions-31/#func-byte
