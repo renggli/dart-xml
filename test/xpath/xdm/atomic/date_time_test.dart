@@ -208,6 +208,24 @@ void main() {
       check(timeNeg.toString()).equals('12:30:00-05:30');
     });
 
+    test('toUtc conversion', () {
+      final plus = XPathDateTime.tryParse('2021-01-01T01:30:15.123456+02:00')!;
+      check(plus.toUtc().toString()).equals('2020-12-31T23:30:15.123456Z');
+
+      final minus = XPathDateTime.tryParse('2020-12-31T23:30:00-05:30')!;
+      check(minus.toUtc().toString()).equals('2021-01-01T05:00:00Z');
+
+      const time = XPathDateTime.time(1, 0, 0, 0, 0, 120);
+      check(time.toUtc().type).equals(xsTime);
+      check(time.toUtc().toString()).equals('23:00:00Z');
+
+      // toUtc without an offset or in UTC returns itself
+      const noOffset = XPathDateTime(2021, 1, 1, 12, 0, 0);
+      check(noOffset.toUtc()).identicalTo(noOffset);
+      final utc = XPathDateTime.tryParse('2021-01-01T12:00:00Z')!;
+      check(utc.toUtc()).identicalTo(utc);
+    });
+
     test('hashCode and equality', () {
       final dt1 = XPathDateTime.tryParse('2021-01-01T12:00:00Z')!;
       final dt1Clone = XPathDateTime.tryParse('2021-01-01T12:00:00Z')!;
