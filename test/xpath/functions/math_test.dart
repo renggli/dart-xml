@@ -2,10 +2,9 @@ import 'dart:math' as math;
 
 import 'package:checks/checks.dart';
 import 'package:test/scaffolding.dart';
-import 'package:xml/src/xpath/evaluation/configuration.dart';
 import 'package:xml/src/xpath/functions/math.dart';
-import 'package:xml/src/xpath/xdm/sequence.dart';
 import 'package:xml/xml.dart';
+import 'package:xml/xpath.dart';
 
 import '../helpers.dart';
 
@@ -180,6 +179,143 @@ void main() {
   group('math:atan2', () {
     test('returns arctangent2', () {
       check(mathAtan2(context, [seq(0), seq(1)])).isXPathSequence([0.0]);
+    });
+  });
+
+  group('argument conversion', () {
+    final document = XmlDocument.parse(
+      '<r a="0.5"><n>0.5</n><n> 4 </n><n>abc</n><n/></r>',
+    );
+    final unary = [
+      mathExp,
+      mathExp10,
+      mathLog,
+      mathLog10,
+      mathSqrt,
+      mathSin,
+      mathCos,
+      mathTan,
+      mathAsin,
+      mathAcos,
+      mathAtan,
+    ];
+
+    test('accepts an element and an attribute', () {
+      final element = seq(document.rootElement.childElements.first);
+      final attribute = seq(document.rootElement.attributes.first);
+      for (final function in unary) {
+        final expected = function(context, [seq(0.5)]).toList();
+        check(
+          because: function.name.qualified,
+          function(context, [element]),
+        ).isXPathSequence(expected);
+        check(
+          because: function.name.qualified,
+          function(context, [attribute]),
+        ).isXPathSequence(expected);
+      }
+      check(mathPow(context, [element, seq(2)])).isXPathSequence([0.25]);
+      check(mathPow(context, [seq(4), attribute])).isXPathSequence([2.0]);
+      check(mathAtan2(context, [element, attribute]))
+          .isXPathSequence([math.pi / 4]);
+    });
+
+    test('accepts an untyped atomic value', () {
+      const half = XPathSequence.single(XPathUntypedAtomic('0.5'));
+      for (final function in unary) {
+        check(
+          because: function.name.qualified,
+          function(context, [half]),
+        ).isXPathSequence(function(context, [seq(0.5)]).toList());
+      }
+      check(mathPow(context, [half, half])).isXPathSequence([math.sqrt(0.5)]);
+      check(mathAtan2(context, [half, half])).isXPathSequence([math.pi / 4]);
+      check(
+        mathSqrt(context, [
+          const XPathSequence.single(XPathUntypedAtomic(' 1e2 ')),
+        ]),
+      ).isXPathSequence([10.0]);
+      check(
+        mathSqrt(context, [
+          const XPathSequence.single(XPathUntypedAtomic('INF')),
+        ]),
+      ).isXPathSequence([double.infinity]);
+    });
+
+    test('accepts an array with one member', () {
+      check(
+        mathSqrt(context, [
+          seq([
+            [4],
+          ]),
+        ]),
+      ).isXPathSequence([2.0]);
+    });
+
+    test('integration via xpathEvaluate', () {
+      expectEvaluate(document, 'math:sqrt(/r/n[2])', [2.0]);
+      expectEvaluate(document, 'math:sqrt(/r/n[2]/text())', [2.0]);
+      expectEvaluate(document, 'math:pow(/r/n[2], /r/@a)', [2.0]);
+      expectEvaluate(document, 'math:atan2(/r/n[1], /r/@a)', [math.pi / 4]);
+      expectEvaluate(document, '/r/n[2]/math:sqrt(.)', [2.0]);
+      expectEvaluate(
+        document,
+        '/r/n[position() < 3][math:sqrt(.) > 1]/string()',
+        [' 4 '],
+      );
+      expectEvaluate(document, 'for-each(/r/n[2], math:sqrt#1)', [2.0]);
+    });
+
+    void checkFails(
+      XPathFunctionItem function,
+      List<XPathSequence> arguments,
+      XPathErrorCode errorCode,
+    ) =>
+        check(
+          because: function.name.qualified,
+          () => function(context, arguments),
+        ).throws<XPathEvaluationException>().which(
+          isXPathEvaluationException(errorCode: errorCode),
+        );
+
+    test('fails for a value that is not a number', () {
+      final texts = [
+        seq(document.rootElement.childElements.elementAt(2)),
+        seq(document.rootElement.childElements.elementAt(3)),
+        const XPathSequence.single(XPathUntypedAtomic('Infinity')),
+      ];
+      for (final text in texts) {
+        for (final function in unary) {
+          checkFails(function, [text], XPathErrorCode.FORG0001);
+        }
+        checkFails(mathPow, [text, seq(2)], XPathErrorCode.FORG0001);
+        checkFails(mathPow, [seq(2), text], XPathErrorCode.FORG0001);
+        checkFails(mathAtan2, [text, seq(1)], XPathErrorCode.FORG0001);
+        checkFails(mathAtan2, [seq(1), text], XPathErrorCode.FORG0001);
+      }
+    });
+
+    test('type errors on other arguments', () {
+      final invalid = [
+        seq([4, 9]),
+        seq('4'),
+        seq(true),
+      ];
+      for (final argument in invalid) {
+        for (final function in unary) {
+          checkFails(function, [argument], XPathErrorCode.XPTY0004);
+        }
+        checkFails(mathPow, [argument, seq(2)], XPathErrorCode.XPTY0004);
+      }
+      for (final argument in [...invalid, XPathSequence.empty]) {
+        checkFails(mathPow, [seq(2), argument], XPathErrorCode.XPTY0004);
+        checkFails(mathPow, [
+          XPathSequence.empty,
+          argument,
+        ], XPathErrorCode.XPTY0004);
+        checkFails(mathAtan2, [argument, seq(1)], XPathErrorCode.XPTY0004);
+        checkFails(mathAtan2, [seq(1), argument], XPathErrorCode.XPTY0004);
+      }
     });
   });
 }

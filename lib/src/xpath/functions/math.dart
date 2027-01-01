@@ -3,9 +3,52 @@ import 'dart:typed_data';
 
 import '../../xml/utils/name.dart';
 import '../evaluation/context.dart';
+import '../exceptions/error_code.dart';
+import '../exceptions/evaluation_exception.dart';
 import '../xdm/atomic/numeric.dart';
+import '../xdm/atomic/string.dart';
 import '../xdm/function_item.dart';
 import '../xdm/sequence.dart';
+
+/// Returns the `xs:double?` argument [arg] of [fnName], or `null` if it is the
+/// empty sequence.
+///
+/// Atomizes the argument and casts `xs:untypedAtomic` to `xs:double` as
+/// function conversion does, so that a node can be passed directly.
+double? _optionalDoubleArg(XPathSequence arg, String fnName) {
+  final items = arg.atomize();
+  if (items.isEmpty) return null;
+  if (items.length > 1) {
+    throw XPathEvaluationException(
+      XPathErrorCode.XPTY0004,
+      'Expected at most one numeric argument for $fnName, got ${items.length}',
+    );
+  }
+  final item = items.first;
+  if (item is XPathNumeric) return item.toDouble();
+  if (item is XPathUntypedAtomic) {
+    final parsed = XPathDouble.tryParse(item.value);
+    if (parsed != null) return parsed.value;
+    throw XPathEvaluationException(
+      XPathErrorCode.FORG0001,
+      'Cannot cast untypedAtomic "${item.value}" to xs:double',
+    );
+  }
+  throw XPathEvaluationException(
+    XPathErrorCode.XPTY0004,
+    'Expected numeric argument for $fnName, got ${item.type}',
+  );
+}
+
+/// Returns the `xs:double` argument [arg] of [fnName], which can't be empty.
+double _requiredDoubleArg(XPathSequence arg, String fnName) {
+  final value = _optionalDoubleArg(arg, fnName);
+  if (value != null) return value;
+  throw XPathEvaluationException(
+    XPathErrorCode.XPTY0004,
+    'Expected a single numeric argument for $fnName, got an empty sequence',
+  );
+}
 
 /// https://www.w3.org/TR/xpath-functions-31/#func-math-pi
 final mathPi = XPathFunctionItem.fn0(XmlName('math:pi'), _mathPi);
@@ -17,44 +60,36 @@ XPathSequence _mathPi(XPathContext context) =>
 final mathExp = XPathFunctionItem.fn1(XmlName('math:exp'), _mathExp);
 
 XPathSequence _mathExp(XPathContext context, XPathSequence arg) {
-  final val = arg.firstOrNull;
-  if (val == null) return XPathSequence.empty;
-  return XPathSequence.single(
-    XPathDouble(math.exp((val as XPathNumeric).toDouble())),
-  );
+  final value = _optionalDoubleArg(arg, 'math:exp');
+  if (value == null) return XPathSequence.empty;
+  return XPathSequence.single(XPathDouble(math.exp(value)));
 }
 
 /// https://www.w3.org/TR/xpath-functions-31/#func-math-exp10
 final mathExp10 = XPathFunctionItem.fn1(XmlName('math:exp10'), _mathExp10);
 
 XPathSequence _mathExp10(XPathContext context, XPathSequence arg) {
-  final val = arg.firstOrNull;
-  if (val == null) return XPathSequence.empty;
-  return XPathSequence.single(
-    XPathDouble(math.pow(10, (val as XPathNumeric).toDouble()).toDouble()),
-  );
+  final value = _optionalDoubleArg(arg, 'math:exp10');
+  if (value == null) return XPathSequence.empty;
+  return XPathSequence.single(XPathDouble(math.pow(10, value).toDouble()));
 }
 
 /// https://www.w3.org/TR/xpath-functions-31/#func-math-log
 final mathLog = XPathFunctionItem.fn1(XmlName('math:log'), _mathLog);
 
 XPathSequence _mathLog(XPathContext context, XPathSequence arg) {
-  final val = arg.firstOrNull;
-  if (val == null) return XPathSequence.empty;
-  return XPathSequence.single(
-    XPathDouble(math.log((val as XPathNumeric).toDouble())),
-  );
+  final value = _optionalDoubleArg(arg, 'math:log');
+  if (value == null) return XPathSequence.empty;
+  return XPathSequence.single(XPathDouble(math.log(value)));
 }
 
 /// https://www.w3.org/TR/xpath-functions-31/#func-math-log10
 final mathLog10 = XPathFunctionItem.fn1(XmlName('math:log10'), _mathLog10);
 
 XPathSequence _mathLog10(XPathContext context, XPathSequence arg) {
-  final val = arg.firstOrNull;
-  if (val == null) return XPathSequence.empty;
-  return XPathSequence.single(
-    XPathDouble(_log10((val as XPathNumeric).toDouble())),
-  );
+  final value = _optionalDoubleArg(arg, 'math:log10');
+  if (value == null) return XPathSequence.empty;
+  return XPathSequence.single(XPathDouble(_log10(value)));
 }
 
 final _doubleBytes = ByteData(8);
@@ -100,91 +135,73 @@ XPathSequence _mathPow(
   XPathSequence arg1,
   XPathSequence arg2,
 ) {
-  final val1 = arg1.firstOrNull;
-  if (val1 == null) return XPathSequence.empty;
-  final val2 = arg2.first as XPathNumeric;
-  return XPathSequence.single(
-    XPathDouble(
-      math.pow((val1 as XPathNumeric).toDouble(), val2.toDouble()).toDouble(),
-    ),
-  );
+  final base = _optionalDoubleArg(arg1, 'math:pow');
+  final exponent = _requiredDoubleArg(arg2, 'math:pow');
+  if (base == null) return XPathSequence.empty;
+  return XPathSequence.single(XPathDouble(math.pow(base, exponent).toDouble()));
 }
 
 /// https://www.w3.org/TR/xpath-functions-31/#func-math-sqrt
 final mathSqrt = XPathFunctionItem.fn1(XmlName('math:sqrt'), _mathSqrt);
 
 XPathSequence _mathSqrt(XPathContext context, XPathSequence arg) {
-  final val = arg.firstOrNull;
-  if (val == null) return XPathSequence.empty;
-  return XPathSequence.single(
-    XPathDouble(math.sqrt((val as XPathNumeric).toDouble())),
-  );
+  final value = _optionalDoubleArg(arg, 'math:sqrt');
+  if (value == null) return XPathSequence.empty;
+  return XPathSequence.single(XPathDouble(math.sqrt(value)));
 }
 
 /// https://www.w3.org/TR/xpath-functions-31/#func-math-sin
 final mathSin = XPathFunctionItem.fn1(XmlName('math:sin'), _mathSin);
 
 XPathSequence _mathSin(XPathContext context, XPathSequence arg) {
-  final val = arg.firstOrNull;
-  if (val == null) return XPathSequence.empty;
-  return XPathSequence.single(
-    XPathDouble(math.sin((val as XPathNumeric).toDouble())),
-  );
+  final value = _optionalDoubleArg(arg, 'math:sin');
+  if (value == null) return XPathSequence.empty;
+  return XPathSequence.single(XPathDouble(math.sin(value)));
 }
 
 /// https://www.w3.org/TR/xpath-functions-31/#func-math-cos
 final mathCos = XPathFunctionItem.fn1(XmlName('math:cos'), _mathCos);
 
 XPathSequence _mathCos(XPathContext context, XPathSequence arg) {
-  final val = arg.firstOrNull;
-  if (val == null) return XPathSequence.empty;
-  return XPathSequence.single(
-    XPathDouble(math.cos((val as XPathNumeric).toDouble())),
-  );
+  final value = _optionalDoubleArg(arg, 'math:cos');
+  if (value == null) return XPathSequence.empty;
+  return XPathSequence.single(XPathDouble(math.cos(value)));
 }
 
 /// https://www.w3.org/TR/xpath-functions-31/#func-math-tan
 final mathTan = XPathFunctionItem.fn1(XmlName('math:tan'), _mathTan);
 
 XPathSequence _mathTan(XPathContext context, XPathSequence arg) {
-  final val = arg.firstOrNull;
-  if (val == null) return XPathSequence.empty;
-  return XPathSequence.single(
-    XPathDouble(math.tan((val as XPathNumeric).toDouble())),
-  );
+  final value = _optionalDoubleArg(arg, 'math:tan');
+  if (value == null) return XPathSequence.empty;
+  return XPathSequence.single(XPathDouble(math.tan(value)));
 }
 
 /// https://www.w3.org/TR/xpath-functions-31/#func-math-asin
 final mathAsin = XPathFunctionItem.fn1(XmlName('math:asin'), _mathAsin);
 
 XPathSequence _mathAsin(XPathContext context, XPathSequence arg) {
-  final val = arg.firstOrNull;
-  if (val == null) return XPathSequence.empty;
-  return XPathSequence.single(
-    XPathDouble(math.asin((val as XPathNumeric).toDouble())),
-  );
+  final value = _optionalDoubleArg(arg, 'math:asin');
+  if (value == null) return XPathSequence.empty;
+  return XPathSequence.single(XPathDouble(math.asin(value)));
 }
 
 /// https://www.w3.org/TR/xpath-functions-31/#func-math-acos
 final mathAcos = XPathFunctionItem.fn1(XmlName('math:acos'), _mathAcos);
 
 XPathSequence _mathAcos(XPathContext context, XPathSequence arg) {
-  final val = arg.firstOrNull;
-  if (val == null) return XPathSequence.empty;
-  return XPathSequence.single(
-    XPathDouble(math.acos((val as XPathNumeric).toDouble())),
-  );
+  final value = _optionalDoubleArg(arg, 'math:acos');
+  if (value == null) return XPathSequence.empty;
+  return XPathSequence.single(XPathDouble(math.acos(value)));
 }
 
 /// https://www.w3.org/TR/xpath-functions-31/#func-math-atan
 final mathAtan = XPathFunctionItem.fn1(XmlName('math:atan'), _mathAtan);
 
 XPathSequence _mathAtan(XPathContext context, XPathSequence arg) {
-  final val = arg.firstOrNull;
-  if (val == null) return XPathSequence.empty;
-  return XPathSequence.single(
-    XPathDouble(math.atan((val as XPathNumeric).toDouble())),
-  );
+  final value = _optionalDoubleArg(arg, 'math:atan');
+  if (value == null) return XPathSequence.empty;
+  return XPathSequence.single(XPathDouble(math.atan(value)));
 }
 
 /// https://www.w3.org/TR/xpath-functions-31/#func-math-atan2
@@ -195,9 +212,7 @@ XPathSequence _mathAtan2(
   XPathSequence y,
   XPathSequence x,
 ) {
-  final valY = y.first as XPathNumeric;
-  final valX = x.first as XPathNumeric;
-  return XPathSequence.single(
-    XPathDouble(math.atan2(valY.toDouble(), valX.toDouble())),
-  );
+  final valY = _requiredDoubleArg(y, 'math:atan2');
+  final valX = _requiredDoubleArg(x, 'math:atan2');
+  return XPathSequence.single(XPathDouble(math.atan2(valY, valX)));
 }
