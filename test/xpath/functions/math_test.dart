@@ -65,6 +65,45 @@ void main() {
     test('returns empty for empty sequence', () {
       check(mathLog10(context, [XPathSequence.empty])).isXPathSequence(<num>[]);
     });
+
+    test('returns the values of the specification', () {
+      check(mathLog10(context, [seq(0)]))
+          .isXPathSequence([double.negativeInfinity]);
+      check(mathLog10(context, [seq(1.0e3)])).isXPathSequence([3.0]);
+      check(mathLog10(context, [seq(1.0e-3)])).isXPathSequence([-3.0]);
+      check(mathLog10(context, [seq(2)])).isXPathSequence([0.3010299956639812]);
+      check(mathLog10(context, [seq(-1)])).isXPathSequence([double.nan]);
+      check(mathLog10(context, [seq(double.nan)]))
+          .isXPathSequence([double.nan]);
+      check(mathLog10(context, [seq(double.infinity)]))
+          .isXPathSequence([double.infinity]);
+      check(mathLog10(context, [seq(double.negativeInfinity)]))
+          .isXPathSequence([double.nan]);
+    });
+
+    test('returns whole numbers for powers of ten', () {
+      for (var exponent = -307; exponent <= 308; exponent++) {
+        check(
+          because: 'math:log10(1e$exponent)',
+          mathLog10(context, [seq(double.parse('1e$exponent'))]),
+        ).isXPathSequence([exponent.toDouble()]);
+      }
+    });
+
+    test('returns log10 of the smallest and largest numbers', () {
+      check(mathLog10(context, [seq(double.minPositive)]))
+          .isXPathSequence([-323.3062153431158]);
+      check(mathLog10(context, [seq(1e-310)])).isXPathSequence([-310.0]);
+      check(mathLog10(context, [seq(double.maxFinite)]))
+          .isXPathSequence([308.25471555991675]);
+    });
+
+    test('returns log10 of numbers just below one', () {
+      check(mathLog10(context, [seq(0.8)]))
+          .isXPathSequence([-0.09691001300805639]);
+      check(mathLog10(context, [seq(0.999)]))
+          .isXPathSequence([-0.0004345117740176917]);
+    });
   });
 
   group('math:pow', () {
