@@ -406,7 +406,38 @@ void main() {
           XPathString('Wed, 20 Aug 2014 14:36:01 -05:00 (EST)'),
         ),
       ]);
-      check(result.first.stringValue).equals('2014-08-20T19:36:01Z');
+      check(result.first.stringValue).equals('2014-08-20T14:36:01-05:00');
+    });
+
+    test('keeps the timezone of the input', () {
+      const examples = {
+        'Wed Jun 06 11:54:45 EST 2013': '2013-06-06T11:54:45-05:00',
+        'Wed, 6 Jun 94 07:29:35 +0500': '1994-06-06T07:29:35+05:00',
+        'Wed, 06 Mar 2024 21:15:00 -0800': '2024-03-06T21:15:00-08:00',
+        'Mon, 01 Jan 2024 03:00:00.25 +0530': '2024-01-01T03:00:00.25+05:30',
+        'Sun, 31 Dec 2023 23:59:59 PST': '2023-12-31T23:59:59-08:00',
+        'Sun, 31 Dec 2023 24:00:00 PST': '2024-01-01T00:00:00-08:00',
+      };
+      for (final MapEntry(:key, :value) in examples.entries) {
+        final result = fnParseIetfDate(context, [
+          XPathSequence.single(XPathString(key)),
+        ]);
+        check(because: key, result.first.stringValue).equals(value);
+      }
+    });
+
+    test('components are those of the input', () {
+      final document = XmlDocument.parse(
+        '<item><pubDate>Wed, 06 Mar 2024 21:15:00 -0500</pubDate></item>',
+      );
+      String evaluate(String expression) =>
+          document.xpathEvaluate(expression).single.stringValue;
+      check(evaluate('day-from-dateTime(parse-ietf-date(//pubDate))'))
+          .equals('6');
+      check(evaluate('hours-from-dateTime(parse-ietf-date(//pubDate))'))
+          .equals('21');
+      check(evaluate('timezone-from-dateTime(parse-ietf-date(//pubDate))'))
+          .equals('-PT5H');
     });
 
     test('handles 24:00:00 midnight rollover', () {

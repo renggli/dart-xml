@@ -472,30 +472,17 @@ final fnParseIetfDate = XPathFunctionItem.fn1(XmlName('fn:parse-ietf-date'), (
     );
   }
 
-  final result = XPathDateTime(
-    year,
-    month,
-    day,
-    hr,
-    mn,
-    sec,
-    ms,
-    us,
-    offsetMinutes,
-    xsDateTimeStamp,
-  );
-  final utc = result.toUtc();
   return XPathSequence.single(
     XPathDateTime(
-      utc.year,
-      utc.month,
-      utc.day,
-      utc.hour,
-      utc.minute,
-      utc.second,
-      utc.millisecond,
-      utc.microsecond,
-      0,
+      year,
+      month,
+      day,
+      hr,
+      mn,
+      sec,
+      ms,
+      us,
+      offsetMinutes,
       xsDateTimeStamp,
     ),
   );
